@@ -1,0 +1,3 @@
+campusbridge:
+  demo:
+    seed-enabled: ${DEMO_SEED_ENABLED:false}

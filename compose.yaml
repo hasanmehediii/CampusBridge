@@ -1,0 +1,65 @@
+name: campusbridge
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusbridge}
+      POSTGRES_USER: ${POSTGRES_USER:-campusbridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-campusbridge}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-campusbridge}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-local}
+      CV_STORAGE_PATH: ${CV_STORAGE_PATH:-/data/cvs}
+      MAX_CV_BYTES: ${MAX_CV_BYTES:-5242880}
+      JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
+    volumes:
+      - cv-data:${CV_STORAGE_PATH:-/data/cvs}
+    networks:
+      - data
+      - web
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 12
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infra/gateway/Dockerfile
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    networks:
+      - web
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  data:
+    internal: true
+  web:
+
+volumes:
+  postgres-data:
+  cv-data:
