@@ -14,6 +14,7 @@ Updated 2026-11-30.
 
 ## Pending product work
 
+- **Open handoff (blocks V2):** [Sojib → Akram, decisions needed before V2](handoffs/2026-12-02-sojib-to-akram.md). It covers `skills` table ownership, migration numbers, the CSRF token format, `CurrentUser` and the error shape. Agents working with Akram should raise it before changing V1 or authentication.
 - Phase 1 starts with versioned identity, profile, and organization migrations, followed by session authentication, CSRF token handling, organization approval, and private CV upload.
 - The migration and fixture directories are ready for feature slices. Demo seeding and business API routes are pending. The optional judge Compose configuration is deferred until isolated infrastructure is available.
 
