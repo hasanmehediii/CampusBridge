@@ -1,0 +1,436 @@
+track:
+  slug: sql
+  skill: sql
+  title: SQL and Databases
+  summary: >-
+    Read data with SELECT, combine tables with JOIN, summarise with GROUP BY, and understand the
+    keys, normalization, transactions and indexes that keep real databases correct and fast.
+  modules:
+    - title: Querying data
+      lessons:
+        - slug: select-where-order-by
+          title: SELECT, WHERE and ORDER BY
+          minutes: 12
+          body: |
+            # SELECT, WHERE and ORDER BY
+
+            This track uses two small fictional tables. Every example and exercise refers to them.
+
+            **students**
+
+            | id | name | dept | year |
+            | --- | --- | --- | --- |
+            | 1 | Ayesha | CSE | 3 |
+            | 2 | Rafi | CSE | 4 |
+            | 3 | Nusrat | EEE | 3 |
+            | 4 | Tanvir | CSE | 2 |
+            | 5 | Mitu | BBA | 1 |
+
+            **enrollments**
+
+            | student_id | course | grade |
+            | --- | --- | --- |
+            | 1 | DB101 | 85 |
+            | 1 | NET201 | 72 |
+            | 2 | DB101 | 64 |
+            | 3 | DB101 | 91 |
+            | 4 | ALG110 | 58 |
+            | 2 | ALG110 | 77 |
+
+            `id` is the **primary key** of `students`: unique and never null. `enrollments.student_id`
+            is a **foreign key**: every value must match an existing `students.id`.
+
+            ## Choosing columns and rows
+
+            ```sql
+            SELECT name, year
+            FROM students
+            WHERE dept = 'CSE' AND year >= 3;
+            ```
+
+            - `SELECT` picks the **columns**.
+            - `FROM` names the table.
+            - `WHERE` keeps only the **rows** where the condition is true. Text values use single quotes.
+
+            Result: Ayesha (3) and Rafi (4). Tanvir is CSE but in year 2, so `year >= 3` removes him.
+
+            ## Sorting
+
+            ```sql
+            SELECT name, year FROM students ORDER BY year DESC, name;
+            ```
+
+            `ORDER BY` sorts the result. `DESC` means largest first. The second key, `name`, breaks ties:
+            Ayesha comes before Nusrat because both are in year 3.
+
+            **Without `ORDER BY`, the database may return rows in any order.** Never rely on the
+            order rows were inserted.
+
+            ## NULL is not a value
+
+            `NULL` means "unknown". Comparisons with `NULL` are never true, not even `NULL = NULL`.
+            Use `IS NULL` and `IS NOT NULL` instead.
+
+            ```sql
+            SELECT name FROM students WHERE dept IS NULL;
+            ```
+
+            ## The order SQL thinks in
+
+            You write `SELECT` first, but the database evaluates the clauses in this logical order:
+
+            `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`
+
+            That is why `WHERE` cannot use a column alias defined in `SELECT`, while `ORDER BY` can.
+        - slug: joins-and-grouping
+          title: JOIN and GROUP BY
+          minutes: 15
+          body: |
+            # JOIN and GROUP BY
+
+            This lesson uses the `students` and `enrollments` tables from the previous lesson.
+
+            ## INNER JOIN keeps matching pairs
+
+            ```sql
+            SELECT s.name, e.course, e.grade
+            FROM students s
+            JOIN enrollments e ON e.student_id = s.id;
+            ```
+
+            Each enrollment row is paired with its student. The result has **6 rows**, one per
+            enrollment. Mitu has no enrollments, so she does not appear.
+
+            ## LEFT JOIN keeps every row from the left table
+
+            ```sql
+            SELECT s.name, e.course
+            FROM students s
+            LEFT JOIN enrollments e ON e.student_id = s.id;
+            ```
+
+            Now Mitu appears once, with `NULL` for `course`. The result has **7 rows**.
+            Use `LEFT JOIN` when the question is "for every student…", including those with no match.
+
+            ## GROUP BY summarises rows
+
+            `GROUP BY` collapses rows that share a value into one row per group. Aggregate functions
+            then work on each group: `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`.
+
+            ```sql
+            SELECT course, COUNT(*) AS students, AVG(grade) AS avg_grade
+            FROM enrollments
+            GROUP BY course;
+            ```
+
+            | course | students | avg_grade |
+            | --- | --- | --- |
+            | ALG110 | 2 | 67.5 |
+            | DB101 | 3 | 80 |
+            | NET201 | 1 | 72 |
+
+            ### COUNT(*) versus COUNT(column)
+
+            `COUNT(*)` counts rows. `COUNT(column)` counts rows where that column is **not NULL**.
+            After a `LEFT JOIN`, Mitu's row has `course = NULL`, so `COUNT(e.course)` gives 0 for her
+            while `COUNT(*)` gives 1.
+
+            ## HAVING filters groups
+
+            `WHERE` filters rows **before** grouping. `HAVING` filters groups **after** aggregation.
+
+            ```sql
+            SELECT course, AVG(grade) AS avg_grade
+            FROM enrollments
+            GROUP BY course
+            HAVING COUNT(*) >= 2;
+            ```
+
+            NET201 has only one enrollment, so `HAVING` removes it.
+
+            ## Keeping data correct
+
+            - **Normalization** stores each fact once. Course titles belong in a `courses` table, not
+              repeated in every enrollment row, so a title change is one update.
+            - A **transaction** groups statements so they all succeed or all fail (atomicity). A fee
+              payment that debits one account and credits another must never do only half.
+            - An **index** on `enrollments(student_id)` lets the database find one student's rows without
+              scanning the whole table. Indexes speed up reads but slow down writes slightly.
+
+practice:
+  - slug: sql-p-having
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which clause filters **groups** after aggregation, such as "courses with an average above 70"?
+    options:
+      - key: a
+        label: WHERE
+      - key: b
+        label: HAVING
+      - key: c
+        label: ORDER BY
+      - key: d
+        label: LIMIT
+    answer: b
+    explanation: |
+      `WHERE` runs before grouping, so it cannot see `AVG(grade)`. `HAVING` runs after `GROUP BY`
+      and can filter on aggregates.
+  - slug: sql-p-primary-key
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does a primary key guarantee for its column?
+    options:
+      - key: a
+        label: Values are unique and never NULL
+      - key: b
+        label: Values are sorted on disk
+      - key: c
+        label: Values are always numbers
+      - key: d
+        label: Values can repeat but cannot be NULL
+    answer: a
+    explanation: |
+      A primary key identifies each row, so it must be unique and not null. It can be text or a UUID,
+      and it says nothing about storage order.
+  - slug: sql-p-left-join
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      You want every student listed, including students with no enrollments. Which join do you use
+      with `students` on the left?
+    options:
+      - key: a
+        label: INNER JOIN
+      - key: b
+        label: LEFT JOIN
+      - key: c
+        label: CROSS JOIN
+      - key: d
+        label: Any join gives the same result
+    answer: b
+    explanation: |
+      `LEFT JOIN` keeps every row from the left table and fills missing matches with `NULL`.
+      `INNER JOIN` drops students without enrollments, and `CROSS JOIN` pairs every row with every row.
+  - slug: sql-p-predict-filter
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Using the `students` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT name FROM students
+      WHERE dept = 'CSE' AND year >= 3
+      ORDER BY name;
+      ```
+    options:
+      - key: a
+        label: "Ayesha, Rafi"
+      - key: b
+        label: "Ayesha, Rafi, Tanvir"
+      - key: c
+        label: "Ayesha, Nusrat, Rafi"
+      - key: d
+        label: "Rafi"
+    answer: a
+    explanation: |
+      Three students are in CSE, but Tanvir is in year 2. Nusrat is in year 3 but in EEE.
+      Sorted by name, the result is Ayesha, Rafi.
+  - slug: sql-p-predict-left-count
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the lesson tables, what does the row for **Mitu** contain?
+
+      ```sql
+      SELECT s.name, COUNT(e.course) AS courses
+      FROM students s
+      LEFT JOIN enrollments e ON e.student_id = s.id
+      GROUP BY s.id, s.name
+      ORDER BY courses DESC, s.name;
+      ```
+    options:
+      - key: a
+        label: "Mitu | 0"
+      - key: b
+        label: "Mitu | 1"
+      - key: c
+        label: "Mitu | NULL"
+      - key: d
+        label: Mitu does not appear
+    answer: a
+    explanation: |
+      `LEFT JOIN` keeps Mitu with `course = NULL`. `COUNT(e.course)` skips NULLs, so her count is 0.
+      With `COUNT(*)` it would be 1. The full result is Ayesha 2, Rafi 2, Nusrat 1, Tanvir 1, Mitu 0.
+  - slug: sql-p-predict-having
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the `enrollments` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT course, AVG(grade) AS avg_grade
+      FROM enrollments
+      GROUP BY course
+      HAVING COUNT(*) >= 2
+      ORDER BY course;
+      ```
+    options:
+      - key: a
+        label: "ALG110 67.5; DB101 80"
+      - key: b
+        label: "ALG110 67.5; DB101 80; NET201 72"
+      - key: c
+        label: "DB101 80"
+      - key: d
+        label: "ALG110 135; DB101 240"
+    answer: a
+    explanation: |
+      DB101 has three grades (85, 64, 91; average 80) and ALG110 has two (58, 77; average 67.5).
+      NET201 has one enrollment, so `HAVING COUNT(*) >= 2` removes it. Option (d) shows sums, not averages.
+
+assessment:
+  slug: sql-level-1
+  title: SQL and Databases, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: sql-a-inner-count
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        `students` has 5 rows. `enrollments` has 6 rows, and every `student_id` matches a student.
+        One student has no enrollments. How many rows does this return?
+
+        ```sql
+        SELECT s.name, e.course
+        FROM students s
+        JOIN enrollments e ON e.student_id = s.id;
+        ```
+      options:
+        - key: a
+          label: "5"
+        - key: b
+          label: "6"
+        - key: c
+          label: "7"
+        - key: d
+          label: "30"
+      answer: b
+      explanation: |
+        An inner join produces one row per matching pair. Every enrollment matches exactly one student,
+        so there are 6 rows. The student without enrollments is dropped.
+    - slug: sql-a-left-count
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Same tables as the previous question. How many rows does the `LEFT JOIN` version return?
+
+        ```sql
+        SELECT s.name, e.course
+        FROM students s
+        LEFT JOIN enrollments e ON e.student_id = s.id;
+        ```
+      options:
+        - key: a
+          label: "5"
+        - key: b
+          label: "6"
+        - key: c
+          label: "7"
+        - key: d
+          label: "11"
+      answer: c
+      explanation: |
+        The 6 matched rows stay, and the student with no enrollments is added once with NULLs: 7 rows.
+    - slug: sql-a-count-star
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        After `students LEFT JOIN enrollments`, a student with no enrollments has one row with
+        `e.course = NULL`. Grouped by student, what do `COUNT(*)` and `COUNT(e.course)` give for that student?
+      options:
+        - key: a
+          label: "COUNT(*) = 0, COUNT(e.course) = 0"
+        - key: b
+          label: "COUNT(*) = 1, COUNT(e.course) = 0"
+        - key: c
+          label: "COUNT(*) = 1, COUNT(e.course) = 1"
+        - key: d
+          label: "Both are NULL"
+      answer: b
+      explanation: |
+        `COUNT(*)` counts rows, and there is one row. `COUNT(column)` ignores NULL values, so it gives 0.
+    - slug: sql-a-normalization
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Every enrollment row stores the full course title next to the course code. What problem does
+        this design cause?
+      options:
+        - key: a
+          label: Queries cannot filter by course
+        - key: b
+          label: Changing a course title means updating many rows, and missed rows become inconsistent
+        - key: c
+          label: The table cannot have a primary key
+        - key: d
+          label: Joins stop working
+      answer: b
+      explanation: |
+        Repeating a fact in many rows causes update anomalies. Normalization moves the title to a
+        `courses` table so it is stored once.
+    - slug: sql-a-atomicity
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        A fee payment debits a student's wallet and credits the university account. Either both must
+        happen or neither. Which transaction property guarantees this?
+      options:
+        - key: a
+          label: Atomicity
+        - key: b
+          label: Isolation
+        - key: c
+          label: Durability
+        - key: d
+          label: Normalization
+      answer: a
+      explanation: |
+        Atomicity makes a transaction all-or-nothing. Isolation is about concurrent transactions, and
+        durability keeps committed data after a crash.
+    - slug: sql-a-index
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Which query benefits most from an index on `enrollments(student_id)`?
+      options:
+        - key: a
+          label: "SELECT * FROM enrollments WHERE student_id = 42;"
+        - key: b
+          label: "SELECT COUNT(*) FROM enrollments;"
+        - key: c
+          label: "SELECT * FROM enrollments WHERE grade > 80;"
+        - key: d
+          label: "INSERT INTO enrollments VALUES (4, 'DB101', 70);"
+      answer: a
+      explanation: |
+        The index lets the database jump straight to rows for one `student_id`. Counting all rows,
+        filtering on `grade` and inserting do not use it, and inserts must also update the index.

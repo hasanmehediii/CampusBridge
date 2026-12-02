@@ -30,3 +30,13 @@ Updated 2026-12-02. Plan: [learning, assessment and judge](plans/learning-assess
 - Output rule for all problems: line endings become `\n`, trailing whitespace per line and trailing blank lines are ignored.
 - `sh ./mvnw test` on macOS with Java 21.0.8: 22 tests, 0 failures (20 new, 2 existing). Docker was not running, so Compose and PostgreSQL checks were not run.
 - Next: V2/V3 migrations after the `skills` table ownership decision with Akram, then learning and practice APIs on real auth.
+
+## Demo learning content: programming, DSA, SQL (Sojib)
+
+Updated 2026-12-02. Format and rules: [demo content README](../backend/src/main/resources/demo/README.md).
+
+- Added original synthetic content in `backend/src/main/resources/demo/learning/`: 3 tracks, 6 lessons, 12 practice MCQs with explanations (3 labelled SQL output-prediction theory exercises), 5 Python coding prompts with sample and hidden cases, and 3 level-1 platform assessments of 6 MCQs each.
+- Coding outputs come from reference solutions run locally. SQL predictions were checked against the same fixture tables in SQLite. The app never executes SQL.
+- `ContentFixturesTest` validates every `demo/learning/*.yml`, including teammates' future files: structure, unique slugs, answer keys, case rules, no raw HTML and the demo counts. A deliberately broken answer key made it fail as expected.
+- `sh ./mvnw clean test` on macOS with Java 21.0.8: 6 tests, 0 failures on this branch. No loader yet: seeding needs the V2/V3 migrations.
+- Skill slugs `programming-fundamentals`, `dsa` and `sql` are proposed until agreed with Mim.
