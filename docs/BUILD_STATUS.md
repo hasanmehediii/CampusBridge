@@ -50,3 +50,12 @@ Updated 2026-12-02.
 - Added a minimal typed client (`src/api/client.ts`, `errors.ts`, `csrf.ts`), shared loading, error, empty and progress components, and an app header. These are placeholders for Akram's client and Mim's shared UI to replace or restyle. The CSRF helper assumes `GET /api/v1/auth/csrf` returns Spring's `{headerName, token}`; this needs confirming.
 - Added `react-markdown` 10.1.0 and `remark-gfm` 4.0.1. `npm audit` reports 0 vulnerabilities. `@tailwindcss/typography` was tried and removed because it pulled in a moderate advisory.
 - `npm run lint`, `npm run test` (18 tests, 0 failures) and `npm run build` passed on macOS with Node 25.2.1, which is outside the `engines` range of Node 22 or 24. A headless Chromium check against `vite preview`, with API responses stubbed from the demo content, confirmed rendering in light, dark and 375 px views, one h1 per page, mark complete with the CSRF header, lesson navigation, the error state and the 404 page. The stubs were only for this check and are not committed. Compose and the e2e suite were not run because Docker was not running.
+
+## Dev integration and release workflow
+
+Updated 2026-12-02.
+
+- Integrated PRs #2–#5 into `dev`. Closed PR #1 contains the same proposal text as #2. The proposal remains open for review. The project instructions and system design govern architecture and scope.
+- Windows Maven Wrapper `verify` passed 26 tests. On Node 22, `npm ci`, lint, all 18 Vitest tests, and the production build passed. A fresh Compose build, HTTP smoke check, and Chromium Playwright smoke test passed.
+- Added the [release workflow](../.github/workflows/release.yml) for promotions to `main`. Local Git fixtures verified annotated tag numbering, commit notes for direct and rewritten histories, retries, and skipped unrelated pushes using a mocked GitHub API. GitHub publication awaits the first promotion.
+- Phase 1 identity and the learning API are pending. The [Sojib to Akram handoff](handoffs/2026-12-02-sojib-to-akram.md) still tracks the V2 decisions.

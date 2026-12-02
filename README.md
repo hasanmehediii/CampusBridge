@@ -2,7 +2,7 @@
 
 CampusBridge connects practical learning, skills assessments, and recruitment for CSE students in Bangladesh.
 
-This repository contains the Phase 0 scaffold. Local startup serves the React shell and its live backend health check. The student and recruiter workflows are scheduled in the build plan.
+Local startup serves the React shell and its live backend health check. The repository also includes assessment grading rules, synthetic learning content, and learning pages. The learning API and full student and recruiter workflows are pending.
 
 | Path | Contents |
 | --- | --- |
@@ -50,3 +50,9 @@ Use `sh ./mvnw verify` and `npm` on macOS or Linux. Run `npm run dev` from `fron
 With Compose running, run `bash scripts/smoke-test.sh` from the root, or run `npx playwright install chromium` followed by `npm run test:e2e` from `frontend/`. Set `CAMPUSBRIDGE_BASE_URL` to use a different gateway address. To export the PostgreSQL database, run `bash scripts/backup.sh > campusbridge.dump` in Bash and store the dump privately.
 
 See the [build status](docs/BUILD_STATUS.md), [build plan](PROJECT_STRUCTURE_AND_BUILD_PLAN.md), and [system design](SYSTEM_DESIGN.md) for scope and progress.
+
+## Releases
+
+Promote `dev` to `main` with a GitHub pull request or a direct Git merge or fast-forward from the published `dev` branch. The [release workflow](.github/workflows/release.yml) runs on the resulting push to `main`. It publishes **CampusBridge V1**, **CampusBridge V2**, and so on, using annotated Git tags `CampusBridge-V1`, `CampusBridge-V2`, and so on.
+
+Each release note lists the original commit IDs and subjects introduced from `dev` in that promotion. GitHub squash and rebase merges use the pull request's original `dev` history. For a direct promotion, publish `dev` first and push each promotion to `main` separately so the workflow can identify its source.

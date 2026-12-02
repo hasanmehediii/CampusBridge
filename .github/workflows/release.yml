@@ -1,0 +1,27 @@
+name: CampusBridge Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: campusbridge-release
+  queue: max
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted && !github.event.forced }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish the dev promotion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_MAIN: ${{ github.event.before }}
+        run: bash scripts/publish-release.sh
