@@ -21,3 +21,12 @@ Updated 2026-11-30.
 ## Team implementation plan
 
 - The [48-hour team allocation](../team%20work%20allocation.md) assigns feature ownership, integration handoffs, verification, and demo delivery to Akram, Sojib, and Mim. Phase 1 is the next implementation step. Verification for this update covers Markdown structure and internal links.
+
+## Assessment grading domain (Sojib)
+
+Updated 2026-12-02. Plan: [learning, assessment and judge](plans/learning-assessment-judge-plan.md).
+
+- Added pure domain rules with no database or HTTP yet. `GradingService` covers MCQ and coding grades, percent and pass threshold, and pending grades for queued or infrastructure-failed coding. `EvidencePolicy` lets only passed platform assessments create evidence and never lowers a verified level. `AttemptTiming` handles server deadlines and invitation expiry. `OutputNormalizer` compares judge output. `SubmissionState` holds the judge states.
+- Output rule for all problems: line endings become `\n`, trailing whitespace per line and trailing blank lines are ignored.
+- `sh ./mvnw test` on macOS with Java 21.0.8: 22 tests, 0 failures (20 new, 2 existing). Docker was not running, so Compose and PostgreSQL checks were not run.
+- Next: V2/V3 migrations after the `skills` table ownership decision with Akram, then learning and practice APIs on real auth.
