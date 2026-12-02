@@ -1,0 +1,59 @@
+# CampusBridge team work allocation
+
+**Team:** Akram, Mehedi, Sojib, and Mim. This plan assumes four teammates and assigns work by feature. The hours are elapsed from the hackathon kickoff. Stagger breaks and keep the final two hours for fixes and submission.
+
+**Starting point:** Phase 0 is in the repository. Compose, the React shell, the health endpoint, and foundation smoke checks are in place. Start with Phase 1 authentication and migrations. The product APIs and demo data are pending. [Current build status](docs/BUILD_STATUS.md)
+
+## Feature ownership
+
+| Owner | Backend and infrastructure | Frontend, testing, and delivery |
+| --- | --- | --- |
+| **Akram** | `identity`, `profile`, `organization`, `admin`, and shared `common` contracts. Own session authentication, CSRF, role and membership checks, admin approval, private CV storage, shared Flyway numbering, Compose, gateway, CI, and demo seed runner. | Own shared routing and role guards, API client and error handling, authentication, profile/CV, and admin approval screens. Lead security checks, clean startup, and persistence verification. |
+| **Sojib** | `learning`, `practice`, `assessment`, and `judge`. Own skill catalog, progress, question bank, server grading, verified evidence, company assessment versions, invitation and attempt rules, and the `JudgePort` implementation or disabled mode. | Own learning, practice, assessment, evidence, and recruiter test builder/results screens. Coordinate track content and test grading, timing, data visibility, and judge availability. |
+| **Mim** | `recruitment` and `matching`. Own job CRUD, publication and discovery, weighted matching, application snapshots and status history, recruiter applicant access, and the application-to-invitation handoff. | Own student and recruiter dashboards, job search and details, match breakdown, application timeline, recruiter onboarding and applicant pages, and the main Playwright journey. Lead demo rehearsal. |
+
+Feature owners deliver their own migrations, services, APIs, screens, and tests. Akram maintains shared client and role guards. Mim owns shared presentation components and navigation styling. Sojib owns assessment-specific UI components. Feature owners use the intended Spring Boot and React stack and serve the real API through the same-origin gateway. [System design](SYSTEM_DESIGN.md) · [Repository and build plan](PROJECT_STRUCTURE_AND_BUILD_PLAN.md)
+
+## Handoffs to agree at kickoff
+
+| Producer → consumer | Contract and checkpoint |
+| --- | --- |
+| Akram → Sojib and Mim | By hour 2, agree on session and CSRF behavior, `/auth/me`, role and membership checks, API error shape, and UUID/UTC conventions. By hour 8, integrate against real auth and admin organization approval. |
+| Akram → Mim | Agree by hour 8 on the private CV reference and authorized download. By hour 24, applying captures the selected CV reference and job requirements. Downloads enforce student ownership or authorized recruiter access to that application's snapshot. |
+| Sojib → Mim | Agree by hour 2 on shared skill IDs, levels, evidence dates, and track links. By hour 24, matching reads verified platform evidence through Sojib's service. Keep declared skills and private company results outside the match calculation. |
+| Mim ↔ Sojib | Agree by hour 16 on the application association and invitation/result status updates. By hour 32, Sojib's assessment service verifies candidate eligibility and controls attempts and results. Mim owns application transitions and records invitation and assessment events. Keep writes consistent under retries. |
+
+Keep endpoint DTOs, enums, and authorization rules aligned in [OpenAPI](docs/openapi.yaml) and the [API contract](docs/API_CONTRACT.md), using the planned `/api/v1` routes. Review and merge short feature branches every 4–6 hours. Akram coordinates edits to shared files and allocates migration numbers before creation. Use the planned V1 identity/organization/profile, V2 learning/practice, V3 assessment/evidence, V4 jobs/applications, and V5 judge/audit sequence as a starting point. If job work lands before assessment work, agree on a dependency-safe order before the first migration is applied and record the decision in [build status](docs/BUILD_STATUS.md). Append new migrations after application.
+
+## 48-hour schedule
+
+| Hours | Akram | Sojib | Mim | Exit gate |
+| --- | --- | --- | --- | --- |
+| **0–2** | Check the scaffold and local startup. Agree on sessions, API conventions, and migration ownership. | Agree on skill, grade, and attempt contracts. Outline lesson and question seeds. | Sketch role dashboards, job search, and the application journey. Agree on job and application enums and the demo scenario. | The team knows the scope, file ownership, and contracts. The local gateway is healthy. |
+| **2–8** | Build identity, session login/logout, CSRF, role guards, pending organization registration and admin approval. Start profile and private CV flow. | Define skill, learning, and assessment models and seed format. Prepare original content and draft grading tests while access work proceeds. | Build shared UI patterns and recruiter onboarding screens. Prepare job schema, query and match test cases, and synthetic jobs. | Student and recruiter sessions work. Admin approval, wrong-role denial, and org membership checks are verified. |
+| **8–16** | Complete academic profile and private PDF upload/download, demo seed runner, and access tests. | Build tracks, modules, sanitized lessons, progress, and MCQ practice with feedback. Integrate the seven-track content. | Build job creation/editing and publishing, plus student search, filters, pagination, and job detail. | Lesson completion survives reload. An approved organization's open job appears in real search. A student can upload and retrieve their private CV. |
+| **16–24** | Verify end-to-end access checks, CV validation and snapshot download, and database constraints. Help resolve cross-feature integration. | Implement versioned, server-timed platform theory assessments, answer saves, idempotent final submission, grading, and verified evidence UI. | Wire verified evidence into matching. Show match details and track links. Implement applying once with CV and requirements snapshots and show student status. | A real theory pass changes verified evidence and job match. The student applies successfully and a duplicate is handled without creating a second row. |
+| **24–32** | Verify organization boundaries and review the judge isolation decision. Back up the integrated dataset. | Build company question authoring, assessment publish/version freeze, invitations, timed attempts, and restricted results. Add lazy-loaded Monaco and decide judge mode with Akram. | Wire applicant review, invites, and application status updates into recruiter screens. Extend the student timeline and Playwright flow. | A recruiter invites an applicant, the student completes a timed theory test, and the authorized recruiter sees the actual grade. Judge mode is decided by hour 32. |
+| **32–40** | Run security, CI, restart persistence, and backup/restore checks. | Verify assessment edge cases, hidden answer protection, coding mode, and labels for SQL exercises. | Finish status transitions and filters. Run browser smoke checks and fix responsive, keyboard, loading, empty, and error states. | The integrated journeys work against Compose. Negative tests cover permissions and data integrity. Database records and CV files persist after restart. |
+| **40–46** | Verify clean-clone startup and resettable synthetic seed. Update README, build status, and known limitations. | Verify the content counts and rehearse the learning, timed assessment, and coding portions. | Rehearse the five-minute demo, update the demo script, and prepare screenshots or a recording as backup. | A fresh local environment runs the full demo without paid or mandatory cloud services. |
+| **46–48** | Coordinate freeze, capture final verification results, and save the database backup privately. | Confirm grades, evidence, judge mode, and final demo content on the frozen build. | Run the final Playwright journey and assemble submission materials and known gaps. | The team has a reproducible build, demo instructions, and a list of remaining limitations. |
+
+## Demo content and execution
+
+- **Akram** prepares networking and operating systems content, plus synthetic logins and a synthetic PDF CV. **Sojib** prepares programming, DSA, and SQL. **Mim** prepares AI/ML theory and backend design/logic, plus three fictional companies and eight local job listings. Each track gets at least one original lesson and three MCQs, for 21 questions total. Sojib coordinates five original coding prompts and the three SQL exercises. Use labeled SQL output-prediction theory exercises when an isolated read-only fixture is unavailable. Keep seed data resettable and gated to the demo profile.
+- **Sojib and Akram** keep arbitrary execution disabled by default. Enable the Python 3 judge only with a patched, verified isolated Judge0 CE host, bounded resources, private connectivity, denied outbound access for submissions, and separation from app secrets and the database. If the gate is unmet at hour 32, ship the editor with sample expected outputs and manual practice, explicitly label coding as unverified, and use theory for graded company assessments. No coding verdict or verified evidence comes from a fixture or an infrastructure failure. [Judge guide](infra/judge/README.md)
+- **Mim** leads the demo. Walk through student registration, private CV upload, lesson completion, and a server-graded theory pass. Show the updated match on an approved recruiter's published job and apply. Have the recruiter review the application and send an invitation. Complete the test as the student, then show the server-generated grade and update the application status as the recruiter. Show the student's updated timeline and denial for a second organization. [Demo script](docs/DEMO_SCRIPT.md)
+
+## Verification and sign-off
+
+| Owner | Required checks |
+| --- | --- |
+| **Akram** | Test invalid credentials, missing CSRF, wrong roles, cross-org reads/writes, CV file type/signature/size limits, and unauthorized downloads. Verify clean Compose startup, persistent PostgreSQL and CV volumes on restart, and backup restoration. |
+| **Sojib** | Test deterministic grading, immutable published versions, deadline enforcement, one attempt per invitation, repeat final submission, private results, hidden answer exclusion, and judge unavailability. Verify platform evidence updates and company test privacy. |
+| **Mim** | Test approved-org publication, job deadline, weighted match math, unavailable match with no requirements, low-score applications, duplicate apply, immutable snapshots, allowed status transitions, and cross-org denial. Exercise the complete role-switching journey in Playwright. |
+
+Run `./mvnw test` from `backend/` (`.\mvnw.cmd test` on Windows), and `npm ci`, `npm run lint`, `npm run test`, and `npm run build` from `frontend/`. Run the HTTP smoke script and `npm run test:e2e` against Compose. Use PostgreSQL for integration checks covering constraints and persistence. Each owner records commands, actual results, and blockers in [build status](docs/BUILD_STATUS.md). [README commands](README.md#development-checks)
+
+## If time runs short
+
+Keep the verified theory-to-job flow, private CVs, application tracking, recruiter invitations and grades, authorization, and local startup. Use the documented judge and SQL fallbacks if isolation is unavailable. Simplify visual polish and secondary screens before cutting the core journey. Leave cloud preview, extra languages, mentoring, AI recommendations/CV parsing, email, chat, gamification, video, advanced proctoring, interviews, analytics, and richer admin for after the P0 acceptance gates pass.
