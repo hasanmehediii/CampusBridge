@@ -1,0 +1,486 @@
+track:
+  slug: programming-fundamentals
+  skill: programming-fundamentals
+  title: Programming Fundamentals
+  summary: >-
+    Variables, conditions, loops and functions in Python, plus a repeatable way to debug
+    your own code. The base every other track builds on.
+  modules:
+    - title: Core building blocks
+      lessons:
+        - slug: variables-conditions-loops
+          title: Variables, conditions and loops
+          minutes: 12
+          body: |
+            # Variables, conditions and loops
+
+            Almost every program does three things: it **stores** values, it **decides** what to do,
+            and it **repeats** work. Python gives you one tool for each.
+
+            ## Variables store values
+
+            A variable is a name that points to a value. The value has a type.
+
+            ```python
+            semester = 5            # int
+            cgpa = 3.42             # float
+            name = "Nusrat"         # str
+            is_enrolled = True      # bool
+            ```
+
+            Python decides the type from the value. You can check it with `type(semester)`.
+            Mixing types needs a conversion: `"Semester " + str(semester)` works, while
+            `"Semester " + semester` raises a `TypeError`.
+
+            Input from the keyboard is always text. Convert it before doing arithmetic:
+
+            ```python
+            n = int(input())                      # one number on a line
+            marks = list(map(int, input().split()))  # several numbers on one line
+            ```
+
+            ## Conditions choose a path
+
+            ```python
+            if mark >= 80:
+                grade = "Excellent"
+            elif mark >= 60:
+                grade = "Good"
+            elif mark >= 40:
+                grade = "Pass"
+            else:
+                grade = "Fail"
+            ```
+
+            Python checks the branches from top to bottom and runs **only the first** one that is true.
+            Order matters: if you test `mark >= 40` first, a mark of 85 becomes "Pass" instead of "Excellent".
+
+            ## Loops repeat work
+
+            Use `for` when you know what to walk over, and `while` when you repeat until something changes.
+
+            ```python
+            total = 0
+            for m in marks:
+                total += m
+
+            countdown = 3
+            while countdown > 0:
+                print(countdown)
+                countdown -= 1
+            ```
+
+            `range(a, b)` produces `a, a+1, ..., b-1`. The end is **excluded**, so `range(1, 5)`
+            gives four numbers: 1, 2, 3, 4.
+
+            ## Common mistakes
+
+            | Mistake | What happens | Fix |
+            | --- | --- | --- |
+            | Forgetting to convert `input()` | `"5" + "3"` gives `"53"` | Wrap with `int()` |
+            | Wrong branch order | High marks fall into a lower branch | Test the strictest condition first |
+            | `while` condition never changes | Infinite loop | Update the variable inside the loop |
+            | Off-by-one in `range` | One item too few or too many | Remember the end is excluded |
+
+            **Try it:** the practice problem *Sum of even numbers* uses input conversion, a loop and a condition.
+        - slug: functions-and-debugging
+          title: Functions and debugging
+          minutes: 14
+          body: |
+            # Functions and debugging
+
+            ## Functions name a piece of work
+
+            A function takes inputs (parameters), does one job and returns a result.
+
+            ```python
+            def result_label(mark):
+                if mark >= 80:
+                    return "Excellent"
+                if mark >= 40:
+                    return "Pass"
+                return "Fail"
+
+            print(result_label(72))   # Pass
+            ```
+
+            Good functions are **small**, do **one thing** and are named after what they return or do.
+            `return` ends the function immediately. A function without `return` gives back `None`.
+
+            ### Scope
+
+            Variables created inside a function exist only inside it.
+
+            ```python
+            def add_bonus(mark):
+                bonus = 5
+                return mark + bonus
+
+            add_bonus(70)
+            print(bonus)   # NameError: bonus only lives inside add_bonus
+            ```
+
+            Pass data in through parameters and get it out through `return`. Avoid changing global
+            variables from inside functions; it makes bugs hard to trace.
+
+            ## Debugging is a method, not luck
+
+            When the output is wrong, follow the same four steps every time.
+
+            1. **Reproduce.** Find the smallest input that shows the bug.
+            2. **Predict.** Before running, write down what each variable *should* hold.
+            3. **Observe.** Print the real values, or step through with a debugger.
+            4. **Compare.** The first place where prediction and reality differ is where the bug is.
+
+            ```python
+            def average(marks):
+                total = 0
+                for m in marks:
+                    total += m
+                return total / len(marks)
+
+            print(average([]))   # ZeroDivisionError
+            ```
+
+            The smallest failing input is an empty list. The fix is to decide what an empty
+            list should return and handle it first:
+
+            ```python
+            def average(marks):
+                if not marks:
+                    return 0.0
+                return sum(marks) / len(marks)
+            ```
+
+            ## Reading an error message
+
+            Read a Python traceback **from the bottom**. The last line says *what* went wrong
+            (`ZeroDivisionError: division by zero`). The lines above say *where*, ending with the
+            line in your own file.
+
+            **Try it:** the practice problem *Taka change* is easiest with one small function per step.
+
+practice:
+  - slug: prog-p-range-count
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      How many times does this loop print?
+
+      ```python
+      for i in range(2, 10, 3):
+          print(i)
+      ```
+    options:
+      - key: a
+        label: "2"
+      - key: b
+        label: "3"
+      - key: c
+        label: "4"
+      - key: d
+        label: "8"
+    answer: b
+    explanation: |
+      `range(2, 10, 3)` starts at 2 and adds 3 while staying below 10: 2, 5, 8. The next value, 11,
+      is past the end, so the loop prints three times.
+  - slug: prog-p-branch-order
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does this print when `mark = 85`?
+
+      ```python
+      if mark >= 40:
+          print("Pass")
+      elif mark >= 80:
+          print("Excellent")
+      else:
+          print("Fail")
+      ```
+    options:
+      - key: a
+        label: Excellent
+      - key: b
+        label: Pass
+      - key: c
+        label: "Pass, then Excellent"
+      - key: d
+        label: Fail
+    answer: b
+    explanation: |
+      Python runs only the first true branch. `85 >= 40` is true, so it prints `Pass` and skips the
+      rest. Put the strictest condition (`mark >= 80`) first to get `Excellent`.
+  - slug: prog-p-return-none
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      def double(x):
+          result = x * 2
+
+      print(double(4))
+      ```
+    options:
+      - key: a
+        label: "8"
+      - key: b
+        label: "4"
+      - key: c
+        label: None
+      - key: d
+        label: An error, because result is not defined
+    answer: c
+    explanation: |
+      The function computes `result` but never returns it. A function without a `return` statement
+      gives back `None`, so `print` shows `None`.
+  - slug: prog-c-even-sum
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Sum of even numbers
+
+      Read `n`, then `n` integers on the next line. Print the sum of the **even** numbers.
+      Print `0` if there are none. Negative even numbers and zero count as even.
+
+      **Input**
+
+      ```
+      5
+      1 2 3 4 5
+      ```
+
+      **Output**
+
+      ```
+      6
+      ```
+
+      Constraints: `1 ≤ n ≤ 1000`, each number between `-1000000` and `1000000`.
+    explanation: |
+      Loop over the numbers and add those where `x % 2 == 0`. In Python, `-4 % 2` is `0`, so negative
+      even numbers are handled without a special case.
+    cases:
+      - input: "5\n1 2 3 4 5\n"
+        expected: "6\n"
+        hidden: false
+        weight: 1
+      - input: "3\n7 9 11\n"
+        expected: "0\n"
+        hidden: false
+        weight: 1
+      - input: "6\n-4 -3 0 8 10 1\n"
+        expected: "14\n"
+        hidden: true
+        weight: 2
+      - input: "1\n1000000\n"
+        expected: "1000000\n"
+        hidden: true
+        weight: 1
+      - input: "4\n2 2 2 2\n"
+        expected: "8\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-taka-change
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Taka change
+
+      A shop pays out an amount `N` using the fewest notes and coins. The available
+      denominations are 1000, 500, 200, 100, 50, 20, 10, 5, 2 and 1 taka.
+
+      Print the total number of notes and coins on the first line. Then, from the largest
+      denomination to the smallest, print one line `D x C` for each denomination `D` used `C` times.
+      Skip denominations that are not used.
+
+      **Input**
+
+      ```
+      45
+      ```
+
+      **Output**
+
+      ```
+      3
+      20 x 2
+      5 x 1
+      ```
+
+      Constraints: `1 ≤ N ≤ 1000000`.
+    explanation: |
+      For this set of denominations, always taking the largest one that fits (greedy) gives the
+      fewest pieces. Use `divmod(N, d)` to get the count and the remainder in one step.
+    cases:
+      - input: "45\n"
+        expected: "3\n20 x 2\n5 x 1\n"
+        hidden: false
+        weight: 1
+      - input: "1786\n"
+        expected: "8\n1000 x 1\n500 x 1\n200 x 1\n50 x 1\n20 x 1\n10 x 1\n5 x 1\n1 x 1\n"
+        hidden: false
+        weight: 1
+      - input: "1\n"
+        expected: "1\n1 x 1\n"
+        hidden: true
+        weight: 1
+      - input: "2999\n"
+        expected: "11\n1000 x 2\n500 x 1\n200 x 2\n50 x 1\n20 x 2\n5 x 1\n2 x 2\n"
+        hidden: true
+        weight: 2
+      - input: "1000000\n"
+        expected: "1000\n1000 x 1000\n"
+        hidden: true
+        weight: 1
+
+assessment:
+  slug: programming-fundamentals-level-1
+  title: Programming Fundamentals, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: prog-a-int-input
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        The user types `7` and then `5` on two lines. What does this print?
+
+        ```python
+        a = input()
+        b = input()
+        print(a + b)
+        ```
+      options:
+        - key: a
+          label: "12"
+        - key: b
+          label: "75"
+        - key: c
+          label: A TypeError
+        - key: d
+          label: "7 5"
+      answer: b
+      explanation: |
+        `input()` returns text, so `a + b` joins the strings `"7"` and `"5"` into `"75"`.
+    - slug: prog-a-while-count
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        What is the value of `count` after the loop?
+
+        ```python
+        count = 0
+        n = 20
+        while n > 1:
+            n = n // 2
+            count += 1
+        ```
+      options:
+        - key: a
+          label: "3"
+        - key: b
+          label: "4"
+        - key: c
+          label: "5"
+        - key: d
+          label: "10"
+      answer: b
+      explanation: |
+        `n` goes 20 → 10 → 5 → 2 → 1. That is four halvings, then `n > 1` is false.
+    - slug: prog-a-scope
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        What happens when this runs?
+
+        ```python
+        def set_total():
+            total = 50
+
+        total = 10
+        set_total()
+        print(total)
+        ```
+      options:
+        - key: a
+          label: Prints 50
+        - key: b
+          label: Prints 10
+        - key: c
+          label: Raises NameError
+        - key: d
+          label: Prints None
+      answer: b
+      explanation: |
+        Assigning `total` inside the function creates a new local variable. The global `total`
+        stays 10.
+    - slug: prog-a-list-index
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        `marks = [55, 72, 90]`. Which expression gives `90`?
+      options:
+        - key: a
+          label: marks[3]
+        - key: b
+          label: marks[-1]
+        - key: c
+          label: marks[len(marks)]
+        - key: d
+          label: marks[1]
+      answer: b
+      explanation: |
+        Indexes start at 0, so the valid indexes are 0, 1 and 2. `marks[-1]` is the last item.
+        `marks[3]` and `marks[len(marks)]` raise `IndexError`.
+    - slug: prog-a-debug-first-step
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        A function returns a wrong answer for some inputs. What should you do first?
+      options:
+        - key: a
+          label: Rewrite the function from scratch
+        - key: b
+          label: Find the smallest input that reproduces the wrong answer
+        - key: c
+          label: Add more comments
+        - key: d
+          label: Try random changes until it works
+      answer: b
+      explanation: |
+        A small, reliable failing input makes every later step (predict, observe, compare) quick.
+    - slug: prog-a-traceback
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Where in a Python traceback do you find the type of error, such as `ZeroDivisionError`?
+      options:
+        - key: a
+          label: The first line
+        - key: b
+          label: The last line
+        - key: c
+          label: The middle line
+        - key: d
+          label: It is not shown
+      answer: b
+      explanation: |
+        Read a traceback from the bottom. The last line names the error and its message. The lines
+        above show the call chain, ending at the failing line.
