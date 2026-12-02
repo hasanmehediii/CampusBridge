@@ -40,3 +40,13 @@ Updated 2026-12-02. Format and rules: [demo content README](../backend/src/main/
 - `ContentFixturesTest` validates every `demo/learning/*.yml`, including teammates' future files: structure, unique slugs, answer keys, case rules, no raw HTML and the demo counts. A deliberately broken answer key made it fail as expected.
 - `sh ./mvnw clean test` on macOS with Java 21.0.8: 6 tests, 0 failures on this branch. No loader yet: seeding needs the V2/V3 migrations.
 - Skill slugs `programming-fundamentals`, `dsa` and `sql` are proposed until agreed with Mim.
+
+## Learning pages (Sojib)
+
+Updated 2026-12-02.
+
+- Added `/learn` (track cards with progress), `/learn/tracks/:trackId` (modules, lessons, continue button) and `/learn/lessons/:lessonId` (Markdown lesson, mark complete, previous and next). The lesson route is lazy-loaded with its Markdown renderer. Raw HTML in lessons is dropped.
+- Defined the four learning endpoints and the standard error shape in `docs/openapi.yaml`, marked `x-implementation-status: planned`. The backend does not serve them yet, so the pages show the "Please sign in" error state against the real API until the learning API and auth land.
+- Added a minimal typed client (`src/api/client.ts`, `errors.ts`, `csrf.ts`), shared loading, error, empty and progress components, and an app header. These are placeholders for Akram's client and Mim's shared UI to replace or restyle. The CSRF helper assumes `GET /api/v1/auth/csrf` returns Spring's `{headerName, token}`; this needs confirming.
+- Added `react-markdown` 10.1.0 and `remark-gfm` 4.0.1. `npm audit` reports 0 vulnerabilities. `@tailwindcss/typography` was tried and removed because it pulled in a moderate advisory.
+- `npm run lint`, `npm run test` (18 tests, 0 failures) and `npm run build` passed on macOS with Node 25.2.1, which is outside the `engines` range of Node 22 or 24. A headless Chromium check against `vite preview`, with API responses stubbed from the demo content, confirmed rendering in light, dark and 375 px views, one h1 per page, mark complete with the CSRF header, lesson navigation, the error state and the 404 page. The stubs were only for this check and are not committed. Compose and the e2e suite were not run because Docker was not running.

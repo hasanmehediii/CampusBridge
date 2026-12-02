@@ -20,7 +20,126 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthStatus'
+  /api/v1/tracks:
+    get:
+      operationId: listTracks
+      summary: List published learning tracks with the current student's progress
+      description: Planned. Not implemented yet. Requires a signed-in session.
+      x-implementation-status: planned
+      tags: [learning]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of published tracks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackSummaryPage'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/tracks/{trackId}:
+    get:
+      operationId: getTrack
+      summary: Get a published track with its ordered modules and lessons
+      description: Planned. Not implemented yet. Requires a signed-in session.
+      x-implementation-status: planned
+      tags: [learning]
+      parameters:
+        - $ref: '#/components/parameters/TrackId'
+      responses:
+        '200':
+          description: The track outline with lesson completion for the current student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackDetail'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/lessons/{lessonId}:
+    get:
+      operationId: getLesson
+      summary: Get a published lesson
+      description: >-
+        Planned. Not implemented yet. Requires a signed-in session. `bodyMarkdown` is rendered
+        without raw HTML.
+      x-implementation-status: planned
+      tags: [learning]
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: The lesson content and the current student's completion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonDetail'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/lessons/{lessonId}/progress:
+    put:
+      operationId: setLessonProgress
+      summary: Mark a lesson complete or not complete for the current student
+      description: >-
+        Planned. Not implemented yet. Student role only, own progress only, CSRF token required.
+        Idempotent. Completion records progress only; it never creates verified skill evidence.
+      x-implementation-status: planned
+      tags: [learning]
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonProgressRequest'
+      responses:
+        '200':
+          description: The saved progress.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonProgress'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
 components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    TrackId:
+      name: trackId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Error:
+      description: Standard error response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
   schemas:
     HealthStatus:
       type: object
@@ -32,3 +151,108 @@ components:
           examples:
             - UP
             - DOWN
+    ApiError:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: {type: string}
+              message: {type: string}
+        requestId: {type: string}
+    SkillRef:
+      type: object
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    TrackSummary:
+      type: object
+      required: [id, slug, title, summary, skill, lessonCount, completedLessonCount]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        title: {type: string}
+        summary: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        lessonCount: {type: integer, minimum: 0}
+        completedLessonCount: {type: integer, minimum: 0}
+    TrackSummaryPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TrackSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    LessonOutline:
+      type: object
+      required: [id, slug, title, minutes, position, completed]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        title: {type: string}
+        minutes: {type: integer, minimum: 1}
+        position: {type: integer}
+        completed: {type: boolean}
+    ModuleOutline:
+      type: object
+      required: [id, title, position, lessons]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        position: {type: integer}
+        lessons:
+          type: array
+          items: {$ref: '#/components/schemas/LessonOutline'}
+    TrackDetail:
+      allOf:
+        - $ref: '#/components/schemas/TrackSummary'
+        - type: object
+          required: [modules]
+          properties:
+            modules:
+              type: array
+              items: {$ref: '#/components/schemas/ModuleOutline'}
+    TitleRef:
+      type: object
+      required: [id, title]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+    LessonDetail:
+      type: object
+      required: [id, slug, title, minutes, bodyMarkdown, completed, completedAt, track, module,
+        previousLessonId, nextLessonId]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        title: {type: string}
+        minutes: {type: integer, minimum: 1}
+        bodyMarkdown: {type: string}
+        completed: {type: boolean}
+        completedAt: {type: [string, 'null'], format: date-time}
+        track: {$ref: '#/components/schemas/TitleRef'}
+        module: {$ref: '#/components/schemas/TitleRef'}
+        previousLessonId: {type: [string, 'null'], format: uuid}
+        nextLessonId: {type: [string, 'null'], format: uuid}
+    LessonProgressRequest:
+      type: object
+      required: [completed]
+      properties:
+        completed: {type: boolean}
+    LessonProgress:
+      type: object
+      required: [lessonId, completed, completedAt]
+      properties:
+        lessonId: {type: string, format: uuid}
+        completed: {type: boolean}
+        completedAt: {type: [string, 'null'], format: date-time}
