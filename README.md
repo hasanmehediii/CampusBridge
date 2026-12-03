@@ -26,6 +26,16 @@ On macOS or Linux, copy `.env.example` to `.env`, set `POSTGRES_PASSWORD` to a l
 
 Open the gateway URL and check for **Backend connected**. Use `docker compose down` from the repository root to stop services and keep the PostgreSQL and CV volumes.
 
+## Demo accounts
+
+Demo accounts are off by default. To create them, set `DEMO_SEED_ENABLED=true` in `.env` and restart. `scripts/run.ps1` generates `DEMO_PASSWORD` on its first run. Every demo account uses that password, and the bootstrap admin approves the demo organizations. All names are fictional and marked "(Demo)". Running the seed again skips existing accounts. Use it only locally, never on a public deployment.
+
+| Email (`@demo.campusbridge.local`) | Role | Notes |
+| --- | --- | --- |
+| `nadia`, `tanvir`, `farhana` | Student | Profiles filled in |
+| `hr.lumen`, `hr.padma`, `hr.meghna` | Recruiter | Organization approved |
+| `hr.pending` | Recruiter | Organization pending, to show admin approval |
+
 ## Development checks
 
 Use Java 21 and Node 22.13+ or Node 24. Run each block from the repository root.

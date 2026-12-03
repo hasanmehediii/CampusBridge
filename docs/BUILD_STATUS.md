@@ -138,3 +138,21 @@ Updated 2026-12-03. Branch `feature/frontend-auth`.
 
 **Not done:** editing declared skills needs Sojib's `GET /skills`.
 
+## Phase 1 demo accounts (Akram)
+
+Updated 2026-12-03. Branch `feature/demo-seed`.
+
+**Done:**
+
+- `DemoSeedRunner` runs only with `DEMO_SEED_ENABLED=true` and a `DEMO_PASSWORD` of at least 10 characters.
+- It creates 3 students with profiles, 3 recruiters whose organizations are approved by the bootstrap admin, and 1 recruiter with a pending organization. All accounts use `@demo.campusbridge.local` and every name is marked "(Demo)".
+- It is idempotent, and it runs after `AdminBootstrap`.
+- `run.ps1` generates `DEMO_PASSWORD`. Compose passes it to the API.
+
+**Verification:**
+
+- `mvnw verify`: 52 tests, 0 failures, 0 skipped. `DemoSeedRunnerIntegrationTest` (2) covers running twice, labels, statuses, sign-in, a weak password and the no-admin case.
+- Compose project `cbseed` with the seed enabled: the first start created 7 accounts and the restart created 0. The demo recruiter signed in with an APPROVED organization. The stack was removed with `down -v`.
+
+**Not here:** learning content, jobs and assessments seeds belong to their modules (Sojib, Mim).
+

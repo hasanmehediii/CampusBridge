@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
  * when both are set and the email is unused. There is no default password and no admin self-registration.
  */
 @Component
+@org.springframework.core.annotation.Order(0)
 public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
