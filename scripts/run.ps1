@@ -20,6 +20,7 @@ try {
         $template = Get-Content -LiteralPath '.env.example' -Raw
         $password = [Guid]::NewGuid().ToString('N')
         $adminPassword = [Guid]::NewGuid().ToString('N')
+        $demoPassword = [Guid]::NewGuid().ToString('N')
         $settings = $template.Replace(
             'POSTGRES_PASSWORD=replace_with_local_secret',
             "POSTGRES_PASSWORD=$password"
@@ -29,10 +30,14 @@ try {
         ).Replace(
             'CAMPUSBRIDGE_ADMIN_PASSWORD=',
             "CAMPUSBRIDGE_ADMIN_PASSWORD=$adminPassword"
+        ).Replace(
+            'DEMO_PASSWORD=',
+            "DEMO_PASSWORD=$demoPassword"
         )
         New-Item -Path '.env' -ItemType File -Value $settings | Out-Null
         Write-Host 'Created .env with a generated local database password and admin account.'
         Write-Host 'Admin sign-in: admin@campusbridge.local (password is CAMPUSBRIDGE_ADMIN_PASSWORD in .env)'
+        Write-Host 'Demo accounts are off. Set DEMO_SEED_ENABLED=true in .env to create them (password is DEMO_PASSWORD).'
     }
 
     docker compose up --build --wait --wait-timeout 120
