@@ -108,6 +108,26 @@ public class StudentSkillService {
         return levels;
     }
 
+    /** Declared and verified levels of one skill. Only the verified level counts towards a job match. */
+    public record SkillLevels(int declaredLevel, int verifiedLevel, Instant evidenceAt) {
+    }
+
+    /**
+     * For matching: declared and verified levels per skill id, with the evidence time of the verified level.
+     * Skills the student has no row for are absent (both levels 0).
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, SkillLevels> skillLevels(UUID studentId) {
+        Map<UUID, SkillLevels> levels = new HashMap<>();
+        jdbc.query("SELECT skill_id, declared_level, verified_level, evidence_at FROM student_skills WHERE student_id = ?",
+                rs -> {
+                    Timestamp evidence = rs.getTimestamp("evidence_at");
+                    levels.put(rs.getObject("skill_id", UUID.class), new SkillLevels(rs.getInt("declared_level"),
+                            rs.getInt("verified_level"), evidence == null ? null : evidence.toInstant()));
+                }, studentId);
+        return levels;
+    }
+
     private List<StudentSkillResponse> list(UUID studentId) {
         return jdbc.query("""
                 SELECT s.id, s.slug, s.name, s.category, ss.declared_level, ss.verified_level, ss.evidence_at

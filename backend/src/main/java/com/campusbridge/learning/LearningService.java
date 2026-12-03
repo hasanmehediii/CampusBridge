@@ -12,7 +12,6 @@ import com.campusbridge.learning.dto.LearningDtos.LessonDetail;
 import com.campusbridge.learning.dto.LearningDtos.LessonOutline;
 import com.campusbridge.learning.dto.LearningDtos.LessonProgress;
 import com.campusbridge.learning.dto.LearningDtos.ModuleOutline;
-import com.campusbridge.learning.dto.LearningDtos.SkillResponse;
 import com.campusbridge.learning.dto.LearningDtos.TitleRef;
 import com.campusbridge.learning.dto.LearningDtos.TrackDetail;
 import com.campusbridge.learning.dto.LearningDtos.TrackSummary;
@@ -38,11 +37,6 @@ public class LearningService {
     public LearningService(LearningRepository repository, Clock clock) {
         this.repository = repository;
         this.clock = clock;
-    }
-
-    @Transactional(readOnly = true)
-    public List<SkillResponse> skills() {
-        return repository.findAllSkills();
     }
 
     @Transactional(readOnly = true)

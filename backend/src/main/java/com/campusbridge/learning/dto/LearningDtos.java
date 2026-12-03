@@ -12,9 +12,6 @@ public final class LearningDtos {
     private LearningDtos() {
     }
 
-    public record SkillResponse(UUID id, String slug, String name, String category) {
-    }
-
     public record SkillRef(String slug, String name) {
     }
 

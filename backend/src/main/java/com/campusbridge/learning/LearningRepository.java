@@ -1,7 +1,6 @@
 package com.campusbridge.learning;
 
 import com.campusbridge.learning.dto.LearningDtos.SkillRef;
-import com.campusbridge.learning.dto.LearningDtos.SkillResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -56,12 +55,6 @@ public class LearningRepository {
 
     public LearningRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-    }
-
-    public List<SkillResponse> findAllSkills() {
-        return jdbc.query("SELECT id, slug, name, category FROM skills ORDER BY category, name",
-                (rs, i) -> new SkillResponse(rs.getObject("id", UUID.class), rs.getString("slug"),
-                        rs.getString("name"), rs.getString("category")));
     }
 
     public long countPublishedTracks() {

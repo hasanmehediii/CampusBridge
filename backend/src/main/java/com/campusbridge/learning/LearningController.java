@@ -5,7 +5,6 @@ import com.campusbridge.identity.AuthenticatedUser;
 import com.campusbridge.learning.dto.LearningDtos.LessonDetail;
 import com.campusbridge.learning.dto.LearningDtos.LessonProgress;
 import com.campusbridge.learning.dto.LearningDtos.LessonProgressRequest;
-import com.campusbridge.learning.dto.LearningDtos.SkillResponse;
 import com.campusbridge.learning.dto.LearningDtos.TrackDetail;
 import com.campusbridge.learning.dto.LearningDtos.TrackSummary;
 import jakarta.validation.Valid;
@@ -18,10 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
-/** Skill catalog, published tracks and lessons, and the student's own lesson progress. Signed-in only. */
+/** Published tracks and lessons, and the student's own lesson progress. Signed-in only. GET /skills is in {@link SkillController}. */
 @RestController
 @RequestMapping("/api/v1")
 public class LearningController {
@@ -30,11 +28,6 @@ public class LearningController {
 
     public LearningController(LearningService service) {
         this.service = service;
-    }
-
-    @GetMapping("/skills")
-    List<SkillResponse> skills() {
-        return service.skills();
     }
 
     @GetMapping("/tracks")
