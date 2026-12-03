@@ -9,6 +9,7 @@ import { JobDetailPage } from '../features/jobs/pages/JobDetailPage';
 import { JobSearchPage } from '../features/jobs/pages/JobSearchPage';
 import { LearnPage } from '../features/learning/pages/LearnPage';
 import { TrackPage } from '../features/learning/pages/TrackPage';
+import { PracticePage } from '../features/practice/pages/PracticePage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { ApplicantPage } from '../features/recruiter/jobs/ApplicantPage';
 import { EditJobPage, NewJobPage } from '../features/recruiter/jobs/JobEditorPage';
@@ -45,6 +46,15 @@ export const router = createBrowserRouter([
           { path: '/jobs', Component: JobSearchPage },
           { path: '/jobs/:jobId', Component: JobDetailPage },
           { path: '/applications', Component: MyApplicationsPage },
+          { path: '/practice', Component: PracticePage },
+          {
+            // Lazy so the Markdown renderer loads only when a question is opened.
+            path: '/practice/:questionId',
+            lazy: () =>
+              import('../features/practice/pages/PracticeQuestionPage').then((m) => ({
+                Component: m.PracticeQuestionPage,
+              })),
+          },
         ],
       },
       {

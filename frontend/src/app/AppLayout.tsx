@@ -6,6 +6,7 @@ const NAV: Record<Role, { to: string; label: string; end?: boolean }[]> = {
   STUDENT: [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/learn', label: 'Learn' },
+    { to: '/practice', label: 'Practice' },
     { to: '/jobs', label: 'Jobs' },
     { to: '/applications', label: 'Applications' },
     { to: '/profile', label: 'Profile' },

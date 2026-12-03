@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { describeError } from '../../../api/errors';
 import { ErrorState, LoadingState } from '../../../components/feedback';
+import { useMe } from '../../auth/api';
 import { useLesson, useLessonProgress } from '../api';
 import { MarkdownContent } from '../components/MarkdownContent';
 import { ArrowIcon, CheckCircleIcon } from '../components/icons';
@@ -75,7 +76,7 @@ function LessonContent({ lesson }: { lesson: LessonDetail }) {
         <MarkdownContent markdown={stripLeadingTitle(lesson.bodyMarkdown, lesson.title)} />
       </div>
 
-      <CompletionPanel lesson={lesson} />
+      <CompletionSection lesson={lesson} />
 
       <nav aria-label="Lesson navigation" className="mt-8 flex justify-between gap-4 text-sm font-medium">
         {lesson.previousLessonId ? (
@@ -104,6 +105,19 @@ function LessonContent({ lesson }: { lesson: LessonDetail }) {
         )}
       </nav>
     </article>
+  );
+}
+
+/** Only students have lesson progress; other roles can read lessons but have nothing to save. */
+function CompletionSection({ lesson }: { lesson: LessonDetail }) {
+  const me = useMe();
+  if (me.data?.role === 'STUDENT') {
+    return <CompletionPanel lesson={lesson} />;
+  }
+  return (
+    <p className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      Lesson progress is saved for student accounts only.
+    </p>
   );
 }
 
