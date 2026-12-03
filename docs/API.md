@@ -1,6 +1,6 @@
-# CampusBridge API contract
+# CampusBridge API
 
-The [OpenAPI specification](openapi.yaml) has the request and response schemas. The gateway forwards `/api` and `/api/*` to the API and forwards the exact health path. The React client calls the same origin.
+Every `/api/v1` endpoint and its access rule. The [OpenAPI specification](openapi.yaml) has the request and response schemas; [ARCHITECTURE.md](ARCHITECTURE.md) has the domain rules behind them. The gateway forwards `/api` and `/api/*` to the API and forwards the exact health path. The React client calls the same origin.
 
 ## Conventions
 
@@ -30,7 +30,6 @@ The [OpenAPI specification](openapi.yaml) has the request and response schemas. 
 | GET, PATCH | `/api/v1/organizations/{orgId}` | Recruiter member of that organization only |
 | GET | `/api/v1/admin/organizations?status=` | Admin only. Paginated, oldest first |
 | PATCH | `/api/v1/admin/organizations/{orgId}/status` | Admin only. PENDING → APPROVED or REJECTED; APPROVED → SUSPENDED; SUSPENDED or REJECTED → APPROVED. Audited |
-| GET | `/api/v1/skills` | Signed in. The skill catalog `[{id,slug,name,category}]`, not paginated |
 | GET | `/api/v1/jobs?q=&skill=&type=&mode=&level=&location=&organizationId=&minMatch=&sort=&page=&size=` | Signed in. Published jobs of approved organizations before the deadline. `skill` repeats and every listed slug must be on the job. `minMatch` and `sort=MATCH` are students only (400 `MATCH_STUDENTS_ONLY` otherwise). `sort` is `RECENT` (default), `DEADLINE` or `MATCH`. Students also get `match` and their `applicationId`/`applicationStatus` |
 | GET | `/api/v1/jobs/{jobId}` | Signed in. Hidden jobs (draft, closed, expired, unapproved organization) are 404 |
 | GET | `/api/v1/jobs/{jobId}/match` | Student only. Explained match from verified levels: required weight 2, preferred 1, `min(verified/required,1)`, rounded half up. No skills → `available:false`, `score:null` |
@@ -56,7 +55,7 @@ Content comes from `backend/src/main/resources/demo/learning/*.yml` and loads wi
 
 | Method | Path | Rule |
 | --- | --- | --- |
-| GET | `/api/v1/skills` | Any signed-in role. The skill catalog, one skill per track |
+| GET | `/api/v1/skills` | Any signed-in role. The skill catalog `[{id,slug,name,category}]`, one skill per track, not paginated |
 | GET | `/api/v1/tracks?page=&size=` | Any signed-in role. Published tracks in catalog order with the student's lesson counts (0 for other roles). Paginated |
 | GET | `/api/v1/tracks/{trackId}` | Any signed-in role. Ordered modules and published lessons with completion. Unpublished → 404 |
 | GET | `/api/v1/lessons/{lessonId}` | Any signed-in role. Markdown body, completion, previous and next lesson. Unpublished → 404 |
@@ -72,6 +71,21 @@ Platform practice questions only. Assessment and company questions return 404. P
 | GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options, or coding sample cases with `judgeAvailable: false` |
 | POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
 
-## Planned product API
+## Planned
 
-Section 10 of the [system design](../SYSTEM_DESIGN.md#10-rest-api-contract) lists the other planned `/api/v1` resource paths. Add their schemas to OpenAPI as each feature lands.
+These routes are agreed but not built. Add their OpenAPI schemas as each one lands. Rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §6 and §8.
+
+| Method | Path | Rule |
+| --- | --- | --- |
+| GET | `/api/v1/assessments`, `/api/v1/assessments/{id}` | Student. Platform tests, plus company tests the student is invited to |
+| POST | `/api/v1/assessments/{id}/attempts` | Student. Server sets the deadline; returns the open attempt if one exists |
+| PUT | `/api/v1/attempts/{id}/answers/{questionId}` | Own attempt. 409 `ATTEMPT_EXPIRED` after the deadline |
+| POST | `/api/v1/attempts/{id}/submit` | Own attempt, idempotent. Grades and writes evidence on a platform pass |
+| GET | `/api/v1/attempts/{id}/result` | Own attempt. Company results follow the organization's policy |
+| POST, GET | `/api/v1/submissions`, `/api/v1/submissions/{id}` | Own attempts. 202 and poll. 503 `JUDGE_DISABLED` while the judge is off |
+| POST | `/api/v1/organizations/{orgId}/questions` | Approved member. Company question authoring |
+| GET, POST | `/api/v1/organizations/{orgId}/assessments` | Approved member. Company tests |
+| PUT | `/api/v1/organizations/{orgId}/assessments/{testId}/questions` | Approved member. Draft tests only |
+| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/publish` | Approved member. Freezes question versions |
+| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/invitations` | Approved member. `{applicationIds, expiresAt}`; moves applications to INVITED |
+| GET | `/api/v1/organizations/{orgId}/assessments/{testId}/results` | Approved member. Results for that organization only |

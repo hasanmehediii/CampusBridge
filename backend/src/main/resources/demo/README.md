@@ -14,7 +14,7 @@ Original, synthetic content for the CampusBridge demo. All names, data and probl
 | `learning/ai-ml.yml` | AI and machine learning theory (Mim) | `ai-ml` |
 | `learning/backend-design.yml` | Backend design and logic (Mim) | `backend-design` |
 
-Matching uses these seven skill slugs. Each track's slug equals its skill slug, so a match gap can link to the track. The skill catalog for these slugs and the eight demo jobs are seeded by `com.campusbridge.recruitment.RecruitmentDemoSeed` with the demo profile.
+Matching uses these seven skill slugs. Each track's slug equals its skill slug, so a match gap can link to the track. `learning.SkillCatalog` upserts these seven skills on every start, and `LearningContentImporter` loads these files when `DEMO_SEED_ENABLED=true`. The eight demo jobs come from `recruitment.RecruitmentDemoSeed`.
 
 ## Format
 
