@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `fe60ff1` (PR #23, platform tests). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `1f00bd3` (PR #24, diagrams). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -43,6 +43,11 @@ Company tests and invitations (Sojib, with Mim's invite screens). The full list 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `ci/run-full-e2e` (Sojib).**
+  - Before this, the CI smoke job started Compose without the demo seed or an admin, so Playwright ran 4 specs and skipped 5: learning, practice, platform tests, the recruitment journey and admin approval. The smoke job now sets CI-only demo and admin values, so all specs run.
+  - Pushes run only on `dev` and `main`. Pull requests no longer run every check twice.
+  - A newer push cancels the older run. Jobs have timeouts. Playwright results are uploaded when the smoke job fails.
 
 - **2026-12-04 · `docs/er-diagram` (Sojib).**
   - ARCHITECTURE §4 gets a map of all 25 tables and one ER diagram per migration (V1–V4), with columns, keys and relationships taken from the migration files.
