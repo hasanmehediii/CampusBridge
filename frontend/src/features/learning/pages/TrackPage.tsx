@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState, ProgressBar } from '../../../components/feedback';
+import { useMe } from '../../auth/api';
 import { useTrack } from '../api';
 import { CheckCircleIcon, CircleIcon } from '../components/icons';
 import { continueLabel, lessonToContinue, percentComplete } from '../progress';
@@ -31,6 +32,7 @@ export function TrackPage() {
 }
 
 function TrackContent({ track }: { track: TrackDetail }) {
+  const me = useMe();
   const percent = percentComplete(track.completedLessonCount, track.lessonCount);
   const next = lessonToContinue(track.modules);
   const modules = [...track.modules].sort((a, b) => a.position - b.position);
@@ -43,6 +45,14 @@ function TrackContent({ track }: { track: TrackDetail }) {
         </span>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{track.title}</h1>
         <p className="mt-3 max-w-2xl text-slate-600 dark:text-slate-400">{track.summary}</p>
+        {me.data?.role === 'STUDENT' && (
+          <Link
+            to={`/practice?skill=${encodeURIComponent(track.skill.slug)}`}
+            className="mt-4 inline-block text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+          >
+            Practice {track.skill.name} questions →
+          </Link>
+        )}
       </header>
 
       <section

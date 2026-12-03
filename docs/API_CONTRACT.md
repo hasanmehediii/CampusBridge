@@ -45,6 +45,16 @@ Content comes from `backend/src/main/resources/demo/learning/*.yml` and loads wi
 | GET | `/api/v1/lessons/{lessonId}` | Any signed-in role. Markdown body, completion, previous and next lesson. Unpublished → 404 |
 | PUT | `/api/v1/lessons/{lessonId}/progress` | Student only (403 otherwise), own progress, CSRF required, idempotent. Never creates verified evidence |
 
+## Practice
+
+Platform practice questions only. Assessment and company questions return 404. Practice is stateless: nothing is stored and no verified evidence is created.
+
+| Method | Path | Rule |
+| --- | --- | --- |
+| GET | `/api/v1/practice/questions?skill=&page=&size=` | Student only. No answer keys, explanations or hidden cases. Paginated |
+| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options, or coding sample cases with `judgeAvailable: false` |
+| POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
+
 ## Planned product API
 
 Section 10 of the [system design](../SYSTEM_DESIGN.md#10-rest-api-contract) lists the other planned `/api/v1` resource paths. Add their schemas to OpenAPI as each feature lands.

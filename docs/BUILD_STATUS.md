@@ -216,3 +216,33 @@ Updated 2026-12-04.
 - With an empty catalog the form shows "Skill catalog is empty". The `skills` table has no seed rows yet; the catalog seed belongs to the learning module (Sojib).
 - Checks: lint clean, build passed, Vitest 29/29. Playwright against Compose: `declared-skills.spec.ts` passed with an empty catalog and again after inserting two temporary rows into the local DB (removed afterwards); full e2e suite 4 passed, 1 skipped (admin test without admin env vars).
 - Also added `run.py` (PR #14): one-command launcher for all services, verified fresh `.env`, health UP, frontend 200, demo login 200 and `--stop`.
+
+## Phase 2 practice (Sojib)
+
+Updated 2026-12-04. Branch `feature/practice`, based on `feature/learning-v2` (PR #15).
+
+**Done:**
+
+- `dev` was merged into PR #15. `dev` already served `GET /skills` from Mim's `SkillController`, so the duplicate mapping was removed from `LearningController`.
+- `GET /practice/questions` (filter by skill slug, paginated), `GET /practice/questions/{id}` and `POST /practice/questions/{id}/answer`, for students only.
+  - Only platform PRACTICE questions are visible; assessment questions return 404.
+  - Payloads never contain answer keys, explanations or hidden cases.
+  - The answer returns correctness, the correct option and the explanation.
+  - Practice is stateless and never creates evidence. No new migration.
+- Coding questions show the prompt and sample cases with "Code execution is unavailable in this build". The answer endpoint returns 400 `UNSUPPORTED_QUESTION_KIND` for them, because the judge is not wired yet.
+- `/practice` lists questions with skill filters and paging. `/practice/:questionId` handles MCQ answers with feedback, or shows the coding samples. Students get a Practice menu item and a practice link on each track page.
+
+**Verification:**
+
+- `sh ./mvnw verify` with Docker: 86 tests, 0 failures, 0 skipped. `PracticeIntegrationTest` (5) covers:
+  - track order, filtering and paging
+  - no answers in lists or detail
+  - sample-only coding cases
+  - correct and wrong answers with feedback
+  - no evidence
+  - assessment questions returning 404
+  - unknown option, validation, CSRF, recruiter 403 and anonymous 401
+- `npm run lint`, `npm run test` (29 passed) and `npm run build` passed.
+- Compose project `cbpractice` with the demo seed: Playwright 5 passed, including the new `practice.spec.ts`. `admin-approval.spec.ts` was skipped because no admin variables were set. Screenshots of the list and a coding question were checked. The stack was removed with `down -v`.
+
+**Next:** V3 platform assessments: start, save, submit, grade, evidence and the test workspace.
