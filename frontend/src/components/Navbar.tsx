@@ -7,7 +7,7 @@ import { useTheme } from '../lib/theme';
 import { BrandLogo } from './BrandLogo';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+  `rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
     isActive
       ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-200'
       : 'text-slate-600 hover:bg-emerald-50/70 hover:text-emerald-950 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
@@ -32,6 +32,7 @@ export function Navbar() {
       { to: '/dashboard', label: t.nav.dashboard },
       { to: '/learn', label: t.nav.learn },
       { to: '/practice', label: t.nav.practice },
+      { to: '/skills', label: t.nav.skills },
       { to: '/jobs', label: t.nav.jobs },
       { to: '/applications', label: t.nav.applications },
       { to: '/profile', label: t.nav.profile },
@@ -173,7 +174,7 @@ export function Navbar() {
                   <span className="sr-only max-w-32 truncate text-xs font-medium text-slate-800 2xl:not-sr-only dark:text-slate-200">
                     {user.displayName}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-slate-900 dark:text-emerald-300">
+                  <span className="hidden rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-800 2xl:inline dark:bg-slate-900 dark:text-emerald-300">
                     {t.common.roles[user.role]}
                   </span>
                 </div>
@@ -181,7 +182,7 @@ export function Navbar() {
                   type="button"
                   disabled={logout.isPending}
                   onClick={handleSignOut}
-                  className="rounded-full px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-slate-700 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   {t.common.signOut}
                 </button>

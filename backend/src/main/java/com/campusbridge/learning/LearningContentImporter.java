@@ -35,8 +35,8 @@ import java.util.regex.Pattern;
  *       them. To change a question, give it a new slug.</li>
  *   <li>Each file is imported in its own transaction. A file with an unknown skill, raw HTML or a malformed
  *       structure is rolled back and reported; the other files still load.</li>
- *   <li>Assessment definitions (slug, level, duration, pass mark) wait for the V3 migration. Their questions
- *       are stored now with purpose ASSESSMENT.</li>
+ *   <li>Each file's platform assessment is insert-only by slug and published at once: its questions (purpose
+ *       ASSESSMENT), points, duration and pass mark are frozen. To change a test, give it a new slug.</li>
  * </ul>
  */
 @Component
@@ -156,10 +156,53 @@ public class LearningContentImporter {
             newQuestions += importQuestion(question, skillId, "PRACTICE", now, file) ? 1 : 0;
         }
         Map<String, Object> assessment = map(fixture.get("assessment"), file + " assessment");
-        for (Map<String, Object> question : list(assessment.get("questions"), file + " assessment questions")) {
+        List<Map<String, Object>> testQuestions = list(assessment.get("questions"), file + " assessment questions");
+        for (Map<String, Object> question : testQuestions) {
             newQuestions += importQuestion(question, skillId, "ASSESSMENT", now, file) ? 1 : 0;
         }
+        importAssessment(assessment, testQuestions, skillId, now, file);
         return new FileResult(lessonCount, newQuestions);
+    }
+
+    /** Inserts the published platform test once. An existing test with this slug is never changed. */
+    private void importAssessment(Map<String, Object> assessment, List<Map<String, Object>> questions, UUID skillId,
+                                  Timestamp now, String file) {
+        String slug = text(assessment, "slug", file + " assessment");
+        String where = file + " assessment " + slug;
+        int level = integer(assessment, "level", where);
+        if (level < 1 || level > 3) {
+            throw new ContentException(where + " level must be between 1 and 3");
+        }
+        if (questions.isEmpty()) {
+            throw new ContentException(where + " needs at least one question");
+        }
+        String description = optionalText(assessment, "description");
+        UUID id = UUID.randomUUID();
+        List<UUID> inserted = jdbc.queryForList("""
+                INSERT INTO assessments (id, slug, type, owner_org_id, skill_id, level, title, description_md,
+                                         duration_seconds, pass_percent, status, published_at, created_by,
+                                         created_at, updated_at)
+                VALUES (?, ?, 'PLATFORM', NULL, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?, NULL, ?, ?)
+                ON CONFLICT (slug) WHERE slug IS NOT NULL DO NOTHING
+                RETURNING id
+                """, UUID.class, id, slug, skillId, level, text(assessment, "title", where),
+                description == null ? "" : description, integer(assessment, "durationSeconds", where),
+                integer(assessment, "passPercent", where), now, now, now);
+        if (inserted.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < questions.size(); i++) {
+            String questionSlug = text(questions.get(i), "slug", where + " question");
+            int linked = jdbc.update("""
+                    INSERT INTO assessment_questions (assessment_id, question_id, position, points)
+                    SELECT ?, q.id, ?, q.points FROM questions q
+                    WHERE q.slug = ? AND q.purpose = 'ASSESSMENT' AND q.owner_org_id IS NULL AND q.skill_id = ?
+                    """, id, i, questionSlug, skillId);
+            if (linked != 1) {
+                throw new ContentException(where + " question " + questionSlug
+                        + " is not an assessment question of this skill");
+            }
+        }
     }
 
     private void importLesson(Map<String, Object> lesson, UUID moduleId, int position, Timestamp now, String where) {

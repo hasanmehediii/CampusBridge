@@ -9,10 +9,10 @@ It is a 48-hour hackathon MVP, not a production service. The UI is in English an
 - student profiles and private PDF CVs
 - seven learning tracks with interactive labs
 - practice questions with feedback
+- timed platform tests that turn a pass into verified skill evidence
 - job search with an explained match, applications, and recruiter applicant review
 
 **Not built yet:**
-- timed platform tests and verified evidence
 - company tests and invitations
 - the code judge, which is disabled by design
 

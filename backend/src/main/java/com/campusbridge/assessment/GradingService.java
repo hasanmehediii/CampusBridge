@@ -70,7 +70,7 @@ public class GradingService {
 
     private QuestionGrade gradeQuestion(GradableAnswer answer) {
         return switch (answer) {
-            case GradableAnswer.Mcq mcq -> graded(mcq, mcq.correctOptionId().equals(mcq.selectedOptionId())
+            case GradableAnswer.Mcq mcq -> graded(mcq, mcq.correctOptionKey().equals(mcq.selectedOptionKey())
                     ? BigDecimal.valueOf(mcq.points())
                     : BigDecimal.ZERO);
             case GradableAnswer.Coding coding -> gradeCoding(coding);

@@ -19,12 +19,16 @@ Everything shown is synthetic and marked "(Demo)". Simulations, such as the labs
    - subnet calculator and TCP handshake (**Computer Networking**)
    - SQL playground (**SQL and Databases**)
 4. **Practice**: filter by a skill, open a question, press `1`–`4` and Enter, read the explanation, and go to **Next question**. Coding questions show their samples with the "execution unavailable" banner.
-5. Switch to **বাংলা** and to dark mode at any point.
+5. **Skills**: open **SQL and Databases, Level 1**, read "Before you start" and choose **Start now**.
+   - The countdown comes from the server. Press `1`–`4` to answer; each answer shows **Saved**. Reload the page: the answers and the timer stay.
+   - Submit. A pass shows the score ring and "SQL and Databases is now verified at level 1". The answer keys are in `backend/src/main/resources/demo/learning/sql.yml`; rehearse with them.
+   - Back on **Skills**, the card shows **Verified L1**, and the evidence history lists the pass. A failed test shows the retake time instead (24 hours; set `ASSESSMENT_RETAKE_COOLDOWN=5m` in `.env` for rehearsals).
+6. Switch to **বাংলা** and to dark mode at any point.
 
 **Recruitment:**
 1. As Nadia, open **Jobs**, filter by skill or location, and open **Junior Backend Engineer**.
    - The match table shows the verified level, the declared level and gap links for each skill.
-   - The match is 0% until platform tests create evidence.
+   - After the SQL pass above, the SQL row counts verified level 1 and the match goes up. Without a pass it stays 0%.
 2. Apply with the seeded CV. **Applications** shows the status and timeline.
 3. As `hr.lumen@demo.campusbridge.local`, open **Jobs**, then the job, then the applicant. Download the submitted CV, review the match and choose **Shortlist**.
 4. As Nadia again, **Applications** shows *Shortlisted*.
@@ -35,7 +39,7 @@ Everything shown is synthetic and marked "(Demo)". Simulations, such as the labs
 
 ## Target MVP walkthrough
 
-This needs V3 platform tests and company tests (see [PLAN.md](PLAN.md#remaining-work)).
+Steps 1–3 work today. Step 4 needs company tests (see [PLAN.md](PLAN.md#remaining-work)).
 
 1. A student signs up, fills in the profile and uploads a synthetic CV.
 2. The student completes a lesson and passes a platform theory test. The verified skill appears, and the job match goes up.

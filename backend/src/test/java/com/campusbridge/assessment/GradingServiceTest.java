@@ -23,10 +23,10 @@ class GradingServiceTest {
 
     @Test
     void mcqEarnsFullPointsOnlyForTheCorrectOption() {
-        UUID correct = UUID.randomUUID();
+        String correct = "b";
         AttemptGrade grade = grading.grade(List.of(
                 new Mcq(UUID.randomUUID(), 2, correct, correct),
-                new Mcq(UUID.randomUUID(), 3, correct, UUID.randomUUID()),
+                new Mcq(UUID.randomUUID(), 3, correct, "a"),
                 new Mcq(UUID.randomUUID(), 5, correct, null)), 50);
 
         assertThat(grade.questions()).extracting(q -> q.earned())
@@ -81,7 +81,7 @@ class GradingServiceTest {
     @ParameterizedTest
     @EnumSource(value = SubmissionState.class, names = {"QUEUED", "RUNNING", "INFRA_ERROR"})
     void unfinishedOrInfrastructureFailureLeavesTheAttemptPending(SubmissionState state) {
-        UUID correct = UUID.randomUUID();
+        String correct = "b";
         AttemptGrade grade = grading.grade(List.of(
                 new Mcq(UUID.randomUUID(), 10, correct, correct),
                 new Coding(UUID.randomUUID(), 10, state, List.of(new CaseResult(1, false)))), 40);
@@ -93,7 +93,7 @@ class GradingServiceTest {
 
     @Test
     void passesExactlyAtTheThreshold() {
-        UUID correct = UUID.randomUUID();
+        String correct = "b";
         AttemptGrade grade = grading.grade(List.of(
                 new Mcq(UUID.randomUUID(), 3, correct, correct),
                 new Mcq(UUID.randomUUID(), 1, correct, null)), 75);
@@ -105,7 +105,7 @@ class GradingServiceTest {
     @Test
     void sameInputGivesSameGrade() {
         UUID question = UUID.randomUUID();
-        UUID correct = UUID.randomUUID();
+        String correct = "b";
         List<GradableAnswer> answers = List.of(
                 new Mcq(question, 2, correct, correct),
                 new Coding(UUID.randomUUID(), 6, SubmissionState.ACCEPTED, List.of(new CaseResult(3, true))));
@@ -116,7 +116,7 @@ class GradingServiceTest {
     @Test
     void rejectsInvalidInput() {
         UUID id = UUID.randomUUID();
-        UUID option = UUID.randomUUID();
+        String option = "a";
 
         assertThatThrownBy(() -> grading.grade(List.of(), 50)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> grading.grade(List.of(new Mcq(id, 1, option, option)), 101))

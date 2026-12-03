@@ -9,6 +9,7 @@ import { JobDetailPage } from '../features/jobs/pages/JobDetailPage';
 import { JobSearchPage } from '../features/jobs/pages/JobSearchPage';
 import { LearnPage } from '../features/learning/pages/LearnPage';
 import { TrackPage } from '../features/learning/pages/TrackPage';
+import { SkillsPage } from '../features/assessments/pages/SkillsPage';
 import { PracticePage } from '../features/practice/pages/PracticePage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { ApplicantPage } from '../features/recruiter/jobs/ApplicantPage';
@@ -51,6 +52,19 @@ export const router = createBrowserRouter([
           { path: '/jobs/:jobId', Component: JobDetailPage },
           { path: '/applications', Component: MyApplicationsPage },
           { path: '/practice', Component: PracticePage },
+          { path: '/skills', Component: SkillsPage },
+          {
+            // Lazy so the Markdown renderer loads only when a test is opened.
+            path: '/tests/attempts/:attemptId',
+            lazy: () => import('../features/assessments/pages/AttemptPage').then((m) => ({ Component: m.AttemptPage })),
+          },
+          {
+            path: '/tests/attempts/:attemptId/result',
+            lazy: () =>
+              import('../features/assessments/pages/AttemptResultPage').then((m) => ({
+                Component: m.AttemptResultPage,
+              })),
+          },
           {
             // Lazy so the Markdown renderer loads only when a question is opened.
             path: '/practice/:questionId',
