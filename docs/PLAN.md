@@ -64,18 +64,28 @@ Who owns what, how the team works, what is left and which proposals are still op
 **Sojib: assessments**
 1. ~~V3 migration and the platform tests from the YAML files.~~ Done.
 2. ~~Platform tests: start, save, submit, expiry, grading, evidence, the workspace, the result page and `/skills`.~~ Done, with tests for saving after the deadline, a repeated start and submit, another student's attempt, missing CSRF and no answer keys in any payload.
-3. **Next:** company tests. Question authoring, publish and freeze, invitations (with Mim's hooks) and restricted results, then the recruiter builder and results screens. The V3 tables are already there. Tests for another organization's test.
+3. **Next:** company tests and `JudgePort`.
+   - Backend: question authoring, publish and freeze, the invitation API (calling Mim's hooks) and restricted results. The V3 tables are already there.
+   - Screens: the recruiter test builder, the company results page and the student's invited test.
+   - Tests for another organization's test.
+   - `JudgePort` with a disabled adapter, replacing the `JUDGE_AVAILABLE` constant.
 4. The coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.
+5. A cleanup PR. It changes no behaviour.
+   - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
+   - Remove stale `.gitkeep` files and empty folders.
+6. Propose whether learning content and platform tests load without the demo seed (see Open proposals), for the team to decide.
 
 **Mim**
-- The recruiter "invite to test" screen and the student invitation view, once the company tests above exist. The application hooks are ready.
+- The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. They call Sojib's invitation API once it lands. The application hooks are ready.
+  - Split agreed on 2026-12-04: Sojib builds the test builder, the company results page and the student's test. Mim builds the invite entry point on the applicant page and the timeline.
+- Issue #20: job search considers only the newest 500 candidates (`PublicJobQueries.MAX_CANDIDATES`). Filter, sort and count over all eligible jobs.
 - Point match-gap links at the matching track. `GET /tracks` now returns each track's id and slug, and the track slug equals the skill slug. Today the links go to `/learn`.
 
 **Akram**
 - Student sign-in lands on `/profile` (`homeFor`). Decide whether it should go to `/dashboard`.
 - Final security, restart, backup and clean-clone checks.
 
-**Everyone, before the demo:** the full journey in Playwright, the demo rehearsal and the known-limitations list in STATUS.
+**Everyone, before the demo:** the full journey in Playwright, the demo rehearsal and the known-limitations list in STATUS. Mim leads the rehearsal and records the fallback run.
 
 **Cut order if time runs short:**
 1. Optional UI extras such as the skill radar and the what-if match.
