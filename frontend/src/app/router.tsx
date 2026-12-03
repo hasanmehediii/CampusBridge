@@ -1,12 +1,20 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { AdminOrganizationsPage } from '../features/admin/AdminOrganizationsPage';
+import { MyApplicationsPage } from '../features/applications/pages/MyApplicationsPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { RequireRole } from '../features/auth/RequireRole';
+import { StudentDashboardPage } from '../features/dashboard/StudentDashboardPage';
+import { JobDetailPage } from '../features/jobs/pages/JobDetailPage';
+import { JobSearchPage } from '../features/jobs/pages/JobSearchPage';
 import { LearnPage } from '../features/learning/pages/LearnPage';
 import { TrackPage } from '../features/learning/pages/TrackPage';
 import { PracticePage } from '../features/practice/pages/PracticePage';
 import { ProfilePage } from '../features/profile/ProfilePage';
+import { ApplicantPage } from '../features/recruiter/jobs/ApplicantPage';
+import { EditJobPage, NewJobPage } from '../features/recruiter/jobs/JobEditorPage';
+import { RecruiterJobDetailPage } from '../features/recruiter/jobs/RecruiterJobDetailPage';
+import { RecruiterJobsPage } from '../features/recruiter/jobs/RecruiterJobsPage';
 import { RecruiterHomePage } from '../features/recruiter/RecruiterHomePage';
 import { AppLayout, NotFoundPage } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -38,6 +46,10 @@ export const router = createBrowserRouter([
         element: <RequireRole roles={['STUDENT']} />,
         children: [
           { path: '/profile', Component: ProfilePage },
+          { path: '/dashboard', Component: StudentDashboardPage },
+          { path: '/jobs', Component: JobSearchPage },
+          { path: '/jobs/:jobId', Component: JobDetailPage },
+          { path: '/applications', Component: MyApplicationsPage },
           { path: '/practice', Component: PracticePage },
           {
             // Lazy so the Markdown renderer loads only when a question is opened.
@@ -51,7 +63,14 @@ export const router = createBrowserRouter([
       },
       {
         element: <RequireRole roles={['RECRUITER']} />,
-        children: [{ path: '/recruiter', Component: RecruiterHomePage }],
+        children: [
+          { path: '/recruiter', Component: RecruiterHomePage },
+          { path: '/recruiter/jobs', Component: RecruiterJobsPage },
+          { path: '/recruiter/jobs/new', Component: NewJobPage },
+          { path: '/recruiter/jobs/:jobId', Component: RecruiterJobDetailPage },
+          { path: '/recruiter/jobs/:jobId/edit', Component: EditJobPage },
+          { path: '/recruiter/applications/:applicationId', Component: ApplicantPage },
+        ],
       },
       {
         element: <RequireRole roles={['ADMIN']} />,

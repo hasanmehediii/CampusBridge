@@ -52,6 +52,23 @@ class LearningIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void legacyAiMlSlugIsRenamedInPlaceOrDroppedWhenUnused() {
+        // A database seeded by an early build has ai-ml-theory with tracks and questions pointing at it.
+        UUID id = jdbc.queryForObject("SELECT id FROM skills WHERE slug = 'ai-ml'", UUID.class);
+        jdbc.update("UPDATE skills SET slug = 'ai-ml-theory' WHERE id = ?", id);
+
+        catalog.ensureSeeded();
+        assertThat(jdbc.queryForObject("SELECT id FROM skills WHERE slug = 'ai-ml'", UUID.class)).isEqualTo(id);
+        assertThat(count("skills")).isEqualTo(SkillCatalog.SKILLS.size());
+
+        // When ai-ml already exists, an unused legacy row is removed.
+        jdbc.update("INSERT INTO skills (id, slug, name, category, created_at) VALUES (?, 'ai-ml-theory', 'Old', 'X', now())",
+                UUID.randomUUID());
+        catalog.ensureSeeded();
+        assertThat(count("skills")).isEqualTo(SkillCatalog.SKILLS.size());
+    }
+
+    @Test
     void studentReadsSkillsTracksAndLessonsWithoutAnswerKeys() throws Exception {
         ApiClient student = signedInStudent("learner@example.com");
 
@@ -60,7 +77,7 @@ class LearningIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[?(@.slug=='sql')].name").value("SQL and Databases"));
 
         String tracks = student.get("/api/v1/tracks").andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(5))
+                .andExpect(jsonPath("$.total").value(count("tracks")))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.items[0].slug").value("programming-fundamentals"))
                 .andExpect(jsonPath("$.items[0].completedLessonCount").value(0))
@@ -168,9 +185,10 @@ class LearningIntegrationTest extends IntegrationTest {
         student.get("/api/v1/lessons/" + lessonId("joins-and-grouping"))
                 .andExpect(jsonPath("$.previousLessonId").doesNotExist());
 
+        int tracks = count("tracks");
         jdbc.update("UPDATE tracks SET published = false WHERE slug = 'sql'");
         student.get("/api/v1/tracks/" + trackId("sql")).andExpect(status().isNotFound());
-        student.get("/api/v1/tracks").andExpect(jsonPath("$.total").value(4));
+        student.get("/api/v1/tracks").andExpect(jsonPath("$.total").value(tracks - 1));
     }
 
     private ApiClient signedInStudent(String email) throws Exception {

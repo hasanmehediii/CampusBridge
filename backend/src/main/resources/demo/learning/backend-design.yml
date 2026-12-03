@@ -1,0 +1,276 @@
+track:
+  slug: backend-design
+  skill: backend-design
+  title: Backend Design and Logic
+  summary: >-
+    Design web APIs that behave correctly: resources and HTTP semantics, validation and
+    authorization, transactions under concurrency, and caching without stale surprises.
+  modules:
+    - title: APIs that behave predictably
+      lessons:
+        - slug: rest-and-http-semantics
+          title: REST resources, methods and status codes
+          minutes: 15
+          body: |
+            # REST resources, methods and status codes
+
+            A REST API exposes **resources** at stable URLs and uses HTTP **methods** to act on
+            them. A fictional campus job board might expose:
+
+            | Method and path | Meaning |
+            | --- | --- |
+            | `GET /jobs` | List jobs, one page at a time |
+            | `GET /jobs/42` | Read one job |
+            | `POST /jobs` | Create a job; the server picks the ID |
+            | `PUT /jobs/42` | Replace job 42 with the body sent |
+            | `PATCH /jobs/42` | Change some fields of job 42 |
+            | `DELETE /jobs/42` | Remove job 42 |
+
+            ## Safe and idempotent methods
+
+            - **Safe** methods (`GET`, `HEAD`) must not change server state.
+            - **Idempotent** methods give the same final state whether the request runs once or
+              many times. `GET`, `PUT` and `DELETE` are idempotent. `POST` is not: sending "create
+              a job" twice can create two jobs.
+
+            Networks drop responses, and clients retry. Design every write so that a retry is
+            harmless, for example by making "apply to job 42" fail with a conflict the second time
+            instead of creating a duplicate.
+
+            ## Status codes that tell the client what to do
+
+            | Code | Use it when |
+            | --- | --- |
+            | 200 OK / 201 Created | The request worked; 201 when a resource was created |
+            | 204 No Content | It worked and there is nothing to return |
+            | 400 Bad Request | The input is invalid; return which fields are wrong |
+            | 401 Unauthorized | The caller is not signed in |
+            | 403 Forbidden | The caller is signed in but not allowed |
+            | 404 Not Found | The resource does not exist, or the caller must not learn that it does |
+            | 409 Conflict | The request clashes with current state, such as a duplicate |
+
+            ## Validate on the server
+
+            A form in the browser can check that a deadline is in the future, but anyone can send a
+            request without the form. The server must validate every input and check every
+            permission itself. Client-side checks only make the form friendlier.
+
+            ## Pagination
+
+            Never return an unbounded list. Accept `page` and `size`, cap `size` (for example at
+            100), and return the total so the client can show page numbers.
+    - title: Correctness under load
+      lessons:
+        - slug: transactions-and-consistency
+          title: Transactions, concurrency and caching
+          minutes: 15
+          body: |
+            # Transactions, concurrency and caching
+
+            ## Transactions
+
+            A **transaction** groups several writes so that they all happen or none do. Submitting
+            an application might insert the application row, a history row and an audit row. If
+            the second insert fails, the first must roll back too. This is the **A** (atomicity) of
+            ACID.
+
+            ## Check-then-insert races
+
+            Consider this logic for "a student can apply to a job once":
+
+            1. Read: is there already an application for this student and job?
+            2. If not, insert one.
+
+            Two requests that arrive together can both pass step 1 before either reaches step 2,
+            and the table ends up with two rows. The reliable fix is a **unique constraint** on
+            `(job_id, student_id)` in the database. The database rejects the second insert, and the
+            API turns that error into `409 Conflict`. The step 1 check can stay as a friendlier
+            fast path.
+
+            ## Optimistic locking
+
+            Two recruiters open the same job and both press **Save**. Without protection, the last
+            write silently wins. With **optimistic locking** each row has a `version` column:
+
+            ```sql
+            UPDATE jobs SET title = 'Backend Intern', version = version + 1
+            WHERE id = 42 AND version = 7;
+            ```
+
+            If another save already changed the version to 8, this update matches no row. The API
+            answers `409 Conflict` and the client reloads before trying again.
+
+            ## Caching
+
+            A **cache-aside** read checks the cache first. On a miss, it reads the database and
+            stores the result in the cache. On a write, it updates the database and then
+            **invalidates** the cached entry, so the next read loads fresh data. Cache only data
+            where a short delay is acceptable, and never cache one user's private data under a key
+            another user can read.
+
+practice:
+  - slug: be-p-idempotent-method
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which HTTP method is **not** idempotent?
+    options:
+      - key: a
+        label: GET
+      - key: b
+        label: PUT
+      - key: c
+        label: POST
+      - key: d
+        label: DELETE
+    answer: c
+    explanation: |
+      Repeating a `POST` that creates something can create it twice. Repeating `GET`, `PUT` or
+      `DELETE` leaves the server in the same final state.
+  - slug: be-p-status-forbidden
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A signed-in student calls an endpoint that only administrators may use. Which status code fits?
+    options:
+      - key: a
+        label: 400 Bad Request
+      - key: b
+        label: 401 Unauthorized
+      - key: c
+        label: 403 Forbidden
+      - key: d
+        label: 409 Conflict
+    answer: c
+    explanation: |
+      The caller is authenticated, so 401 is wrong. They are not allowed to do this, which is 403.
+  - slug: be-p-password-storage
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      How should an API store user passwords?
+    options:
+      - key: a
+        label: Encrypted with a key kept in the same database
+      - key: b
+        label: Hashed with a slow, salted algorithm such as bcrypt
+      - key: c
+        label: Hashed once with plain SHA-256 so logins are fast
+      - key: d
+        label: In plain text, protected by the database password
+    answer: b
+    explanation: |
+      Passwords must never be recoverable. A slow, salted hash makes each guess expensive and stops
+      identical passwords from producing identical hashes. A fast hash like plain SHA-256 is easy to
+      brute-force.
+
+assessment:
+  slug: backend-design-level-1
+  title: Backend Design and Logic, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: be-a-duplicate-race
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        An API checks "does this student already have an application for this job?" and inserts one
+        if not. Under concurrent requests, duplicates still appear. What reliably prevents them?
+      options:
+        - key: a
+          label: Checking twice before inserting
+        - key: b
+          label: A unique constraint on (job_id, student_id) in the database
+        - key: c
+          label: Disabling the Apply button after one click
+        - key: d
+          label: Caching the check result for one minute
+      answer: b
+      explanation: |
+        Two requests can both pass the check before either inserts. Only the database sees every
+        insert, so a unique constraint rejects the second one. The button helps the user but cannot
+        stop other clients.
+    - slug: be-a-optimistic-lock
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Two recruiters load a job at version 7 and both save changes. With optimistic locking, what
+        happens to the second save?
+      options:
+        - key: a
+          label: It overwrites the first save silently
+        - key: b
+          label: It waits until the first recruiter logs out
+        - key: c
+          label: It fails with a conflict because the version is now 8
+        - key: d
+          label: Both changes are merged automatically
+      answer: c
+      explanation: |
+        The second `UPDATE ... WHERE version = 7` matches no row, because the first save already set
+        the version to 8. The API returns 409 and the client reloads.
+    - slug: be-a-cache-write
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        With a cache-aside design, what should the service do after updating a job in the database?
+      options:
+        - key: a
+          label: Nothing, the cache expires eventually
+        - key: b
+          label: Invalidate the cached entry for that job
+        - key: c
+          label: Clear the whole database cache table
+        - key: d
+          label: Write the update to the cache only
+      answer: b
+      explanation: |
+        Invalidating the key makes the next read load the fresh row. Waiting for expiry serves stale
+        data, and writing only to the cache loses the update.
+    - slug: be-a-server-validation
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        The React form already checks that a job deadline is in the future. Should the API check it
+        again?
+      options:
+        - key: a
+          label: No, the check is duplicated work
+        - key: b
+          label: Only for administrator requests
+        - key: c
+          label: Yes, any client can send a request without using the form
+        - key: d
+          label: Only when the database is slow
+      answer: c
+      explanation: |
+        The server is the only place every request passes through. Client checks improve the user
+        experience but provide no protection.
+    - slug: be-a-transaction
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Applying to a job inserts an application row and a history row. The history insert fails.
+        Inside one transaction, what happens to the application row?
+      options:
+        - key: a
+          label: It stays, because it was inserted first
+        - key: b
+          label: It is rolled back together with the failed insert
+        - key: c
+          label: It is marked as pending automatically
+        - key: d
+          label: It is copied to an error table
+      answer: b
+      explanation: |
+        Atomicity means all writes in a transaction commit together or none do. The failure rolls
+        back the application row as well.

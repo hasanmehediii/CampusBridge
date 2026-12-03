@@ -27,17 +27,14 @@ public class SkillCatalog implements ApplicationRunner {
     public record CatalogSkill(String slug, String name, String category) {
     }
 
-    /**
-     * The seven tracks from SYSTEM_DESIGN. {@code ai-ml-theory} and {@code backend-design} are proposed slugs
-     * until Mim confirms them for matching.
-     */
+    /** The seven tracks from SYSTEM_DESIGN. Slugs agreed with matching; track slug equals skill slug. */
     public static final List<CatalogSkill> SKILLS = List.of(
             new CatalogSkill("programming-fundamentals", "Programming Fundamentals", "Programming"),
             new CatalogSkill("dsa", "Data Structures and Algorithms", "Computer Science"),
             new CatalogSkill("sql", "SQL and Databases", "Databases"),
             new CatalogSkill("networking", "Computer Networking", "Systems"),
             new CatalogSkill("operating-systems", "Operating Systems", "Systems"),
-            new CatalogSkill("ai-ml-theory", "AI and Machine Learning Theory", "AI and ML"),
+            new CatalogSkill("ai-ml", "AI and Machine Learning Theory", "AI and ML"),
             new CatalogSkill("backend-design", "Backend Design and Logic", "Backend"));
 
     private static final Logger log = LoggerFactory.getLogger(SkillCatalog.class);
@@ -59,6 +56,7 @@ public class SkillCatalog implements ApplicationRunner {
     /** Inserts missing skills and refreshes names and categories. Returns how many were added. */
     @Transactional
     public int ensureSeeded() {
+        renameLegacySlug("ai-ml-theory", "ai-ml");
         int added = 0;
         Timestamp now = Timestamp.from(clock.instant());
         for (CatalogSkill skill : SKILLS) {
@@ -72,6 +70,26 @@ public class SkillCatalog implements ApplicationRunner {
             }
         }
         return added;
+    }
+
+    /**
+     * An early build seeded {@code ai-ml-theory}; the agreed slug is {@code ai-ml}. Renames it in place so its id and
+     * references stay, or removes it when {@code ai-ml} already exists and nothing references the old row.
+     */
+    private void renameLegacySlug(String legacy, String current) {
+        int renamed = jdbc.update("""
+                UPDATE skills SET slug = ? WHERE slug = ?
+                  AND NOT EXISTS (SELECT 1 FROM skills WHERE slug = ?)
+                """, current, legacy, current);
+        if (renamed == 0) {
+            jdbc.update("""
+                    DELETE FROM skills s WHERE s.slug = ?
+                      AND NOT EXISTS (SELECT 1 FROM student_skills x WHERE x.skill_id = s.id)
+                      AND NOT EXISTS (SELECT 1 FROM tracks x WHERE x.skill_id = s.id)
+                      AND NOT EXISTS (SELECT 1 FROM questions x WHERE x.skill_id = s.id)
+                      AND NOT EXISTS (SELECT 1 FROM job_skills x WHERE x.skill_id = s.id)
+                    """, legacy);
+        }
     }
 
     /** Display position of a track for this skill; unknown skills sort after the catalog. */

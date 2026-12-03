@@ -1,0 +1,286 @@
+track:
+  slug: ai-ml
+  skill: ai-ml
+  title: AI and Machine Learning Theory
+  summary: >-
+    The ideas behind classic AI and supervised learning: searching a problem space, solving
+    constraint problems, training models that generalise, and measuring them honestly.
+  modules:
+    - title: Search and constraints
+      lessons:
+        - slug: search-strategies
+          title: Uninformed and informed search
+          minutes: 15
+          body: |
+            # Uninformed and informed search
+
+            Many AI problems are a **search** through states. A route planner moves between road
+            junctions. A puzzle solver moves between board positions. Every search needs:
+
+            - a **start state** and a **goal test**,
+            - **actions** that lead from one state to its neighbours,
+            - a **cost** for each action (often 1).
+
+            ## A small map
+
+            A delivery robot on a fictional campus can move along these paths. The numbers are
+            walking minutes.
+
+            | From | To | Minutes |
+            | --- | --- | --- |
+            | Gate | Library | 4 |
+            | Gate | Canteen | 2 |
+            | Canteen | Library | 1 |
+            | Library | Lab | 3 |
+            | Canteen | Lab | 7 |
+
+            ## Breadth-first search (BFS)
+
+            BFS keeps a **FIFO queue** of states to visit. It explores all states one step away,
+            then all states two steps away, and so on. It finds the path with the **fewest
+            actions**, not the cheapest one. From Gate to Lab, BFS can return Gate → Canteen → Lab
+            (2 steps, 9 minutes) even though a cheaper path exists.
+
+            ## Depth-first search (DFS)
+
+            DFS uses a **LIFO stack**. It follows one branch as deep as possible before backing up.
+            It needs little memory, but it is neither complete on infinite graphs nor optimal.
+
+            ## Uniform-cost search and A*
+
+            Uniform-cost search always expands the state with the lowest path cost so far, `g(n)`.
+            It finds the cheapest path: Gate → Canteen → Library → Lab costs 2 + 1 + 3 = 6 minutes.
+
+            **A\*** expands the state with the lowest `f(n) = g(n) + h(n)`, where `h(n)` is a
+            **heuristic** estimate of the remaining cost. If `h` never **overestimates** the true
+            remaining cost, it is **admissible**, and A* still returns an optimal path while usually
+            expanding fewer states than uniform-cost search.
+
+            ## Constraint satisfaction problems (CSP)
+
+            A CSP has **variables**, a **domain** of values for each, and **constraints** between
+            them. Timetabling is a CSP: each course is a variable, time slots are the domain, and
+            two courses with the same teacher cannot share a slot.
+
+            Backtracking search assigns one variable at a time and undoes an assignment as soon as a
+            constraint fails. Two heuristics make it much faster:
+
+            - **Minimum remaining values (MRV):** pick the variable with the fewest legal values
+              left. It fails early if a dead end is coming.
+            - **Forward checking:** after each assignment, remove values that became illegal from
+              the neighbours' domains.
+    - title: Learning from data
+      lessons:
+        - slug: supervised-learning-and-metrics
+          title: Supervised learning, overfitting and metrics
+          minutes: 15
+          body: |
+            # Supervised learning, overfitting and metrics
+
+            In **supervised learning** each training example has input features and a known label.
+            A model learns a function from features to labels. Classification predicts a category
+            (spam or not spam). Regression predicts a number (a house price).
+
+            ## Train, validation and test data
+
+            - The **training set** fits the model's parameters.
+            - The **validation set** compares settings such as tree depth or `k` in k-nearest
+              neighbours.
+            - The **test set** is used once at the end to estimate performance on new data.
+
+            Any step that learns from data, including feature scaling, must be fitted on the
+            training data only. Fitting it on all the data first **leaks** information from the test
+            set and makes the final score look better than it really is.
+
+            ## Overfitting and underfitting
+
+            An **overfitted** model memorises noise in the training data. Training accuracy is high
+            but validation accuracy is much lower. A very deep decision tree or k-NN with `k = 1`
+            often overfits. An **underfitted** model is too simple and does badly on both sets.
+
+            Remedies for overfitting: more training data, a simpler model, regularisation, or early
+            stopping.
+
+            ## The confusion matrix
+
+            A fictional model screens 100 support tickets for "urgent".
+
+            | | Predicted urgent | Predicted not urgent |
+            | --- | --- | --- |
+            | **Actually urgent** | 15 (TP) | 5 (FN) |
+            | **Actually not urgent** | 10 (FP) | 70 (TN) |
+
+            - **Accuracy** = (TP + TN) / all = 85 / 100 = 0.85.
+            - **Precision** = TP / (TP + FP) = 15 / 25 = 0.60. Of the tickets flagged urgent, 60%
+              really were.
+            - **Recall** = TP / (TP + FN) = 15 / 20 = 0.75. Of the truly urgent tickets, 75% were
+              caught.
+
+            Accuracy hides problems when classes are imbalanced: a model that always says "not
+            urgent" here scores 0.80 accuracy and 0 recall.
+
+practice:
+  - slug: ai-p-bfs-fewest-steps
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      On the campus map in the lesson, what does breadth-first search guarantee about the path it
+      returns from Gate to Lab?
+    options:
+      - key: a
+        label: It has the fewest actions
+      - key: b
+        label: It has the lowest total walking time
+      - key: c
+        label: It visits every state exactly once
+      - key: d
+        label: It uses the least memory of any search
+    answer: a
+    explanation: |
+      BFS explores level by level, so it finds the path with the fewest steps. It ignores action
+      costs, which is why Gate → Canteen → Lab (9 minutes) can beat the 6-minute path.
+  - slug: ai-p-admissible
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What property of the heuristic `h(n)` keeps A* search optimal?
+    options:
+      - key: a
+        label: It is always zero
+      - key: b
+        label: It never overestimates the true remaining cost
+      - key: c
+        label: It always overestimates the true remaining cost
+      - key: d
+        label: It equals the number of actions taken so far
+    answer: b
+    explanation: |
+      An admissible heuristic never overestimates, so A* never discards the optimal path in favour of
+      a path that only looks cheaper. `h = 0` is admissible too, but then A* is just uniform-cost
+      search.
+  - slug: ai-p-overfitting-signal
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A model reaches 99% accuracy on its training set and 71% on the validation set. What is the
+      most likely problem?
+    options:
+      - key: a
+        label: Underfitting
+      - key: b
+        label: Overfitting
+      - key: c
+        label: The validation set is too easy
+      - key: d
+        label: The learning rate is too low
+    answer: b
+    explanation: |
+      A large gap between training and validation accuracy means the model memorised the training
+      data instead of learning patterns that generalise.
+
+assessment:
+  slug: ai-ml-level-1
+  title: AI and Machine Learning Theory, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: ai-a-precision
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        A spam filter has 8 true positives, 2 false positives and 4 false negatives. What is its
+        precision?
+      options:
+        - key: a
+          label: "0.80"
+        - key: b
+          label: "0.67"
+        - key: c
+          label: "0.60"
+        - key: d
+          label: "0.50"
+      answer: a
+      explanation: |
+        Precision = TP / (TP + FP) = 8 / (8 + 2) = 0.80.
+    - slug: ai-a-recall
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        For the same filter (8 TP, 2 FP, 4 FN), what is its recall, rounded to two decimals?
+      options:
+        - key: a
+          label: "0.80"
+        - key: b
+          label: "0.67"
+        - key: c
+          label: "0.33"
+        - key: d
+          label: "0.20"
+      answer: b
+      explanation: |
+        Recall = TP / (TP + FN) = 8 / (8 + 4) = 0.666…, which rounds to 0.67.
+    - slug: ai-a-frontier-structure
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Which data structure holds the frontier in breadth-first search?
+      options:
+        - key: a
+          label: A LIFO stack
+        - key: b
+          label: A FIFO queue
+        - key: c
+          label: A priority queue ordered by f(n)
+        - key: d
+          label: A hash set only
+      answer: b
+      explanation: |
+        BFS removes the oldest state first, which is a first-in, first-out queue. DFS uses a stack and
+        A* uses a priority queue.
+    - slug: ai-a-mrv
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        During backtracking search on a timetabling CSP, which variable does the minimum remaining
+        values (MRV) heuristic choose next?
+      options:
+        - key: a
+          label: The variable with the most legal values left
+        - key: b
+          label: The variable with the fewest legal values left
+        - key: c
+          label: The variable that appears first alphabetically
+        - key: d
+          label: The variable with the most constraints already satisfied
+      answer: b
+      explanation: |
+        MRV picks the most constrained variable. If a dead end is coming, the search finds it sooner
+        and backtracks earlier.
+    - slug: ai-a-leakage
+      kind: MCQ
+      difficulty: HARD
+      points: 1
+      prompt: |
+        A student standardises every feature using the mean and standard deviation of the **whole
+        dataset**, then splits it into training and test sets. What is wrong?
+      options:
+        - key: a
+          label: Nothing, scaling does not affect accuracy
+        - key: b
+          label: Test-set information leaks into training, so the test score is optimistic
+        - key: c
+          label: The model will always underfit
+        - key: d
+          label: Standardisation only works on categorical features
+      answer: b
+      explanation: |
+        The scaler learned from the test rows. Fit the scaler on the training set only, then apply
+        the same transformation to the test set.

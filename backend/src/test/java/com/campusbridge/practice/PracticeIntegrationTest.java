@@ -36,7 +36,8 @@ class PracticeIntegrationTest extends IntegrationTest {
         ApiClient student = student("practice-list@example.com");
 
         String all = student.get(QUESTIONS + "?size=100").andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(23))
+                .andExpect(jsonPath("$.total").value(jdbc.queryForObject(
+                        "SELECT count(*) FROM questions WHERE purpose = 'PRACTICE'", Integer.class)))
                 .andExpect(jsonPath("$.items[0].skill.slug").value("programming-fundamentals"))
                 .andExpect(jsonPath("$.items[0].difficulty").value("EASY"))
                 .andReturn().getResponse().getContentAsString();

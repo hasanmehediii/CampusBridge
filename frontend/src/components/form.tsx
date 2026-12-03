@@ -1,4 +1,12 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import {
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { ApiError, describeError } from '../api/errors';
 import { translations, type Language } from '../lib/translations';
 
@@ -122,6 +130,37 @@ export function TextAreaField({ label, error, className = '', ...props }: FieldP
   );
 }
 
+export function SelectField({
+  label,
+  error,
+  hint,
+  children,
+  ...props
+}: FieldProps & SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }) {
+  const id = useId();
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      <select id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={inputClass} {...props}>
+        {children}
+      </select>
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-xs text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function FormAlert({ message }: { message: string | null }) {
   if (!message) {
     return null;
@@ -175,12 +214,60 @@ const badgeTones = {
     'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/70 dark:text-amber-200 dark:ring-amber-800/70',
   danger:
     'bg-red-50 text-red-800 ring-1 ring-inset ring-red-200 dark:bg-red-950/70 dark:text-red-200 dark:ring-red-800/70',
+  info: 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-200 dark:ring-indigo-800/70',
 } as const;
 
-export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badgeTones; children: string }) {
+export type BadgeTone = keyof typeof badgeTones;
+
+export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children: string }) {
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeTones[tone]}`}>
       {children}
+    </span>
+  );
+}
+
+/**
+ * A button that asks for confirmation inline before a consequential action, instead of a modal dialog.
+ * Keyboard users get the same two steps; focus stays on the confirm button.
+ */
+export function ConfirmButton({
+  label,
+  confirmLabel,
+  onConfirm,
+  busy = false,
+  variant = 'secondary',
+}: {
+  label: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  busy?: boolean;
+  variant?: Variant;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Button variant={variant} busy={busy} onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button
+        variant="danger"
+        busy={busy}
+        autoFocus
+        onClick={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+      >
+        {confirmLabel}
+      </Button>
+      <Button variant="secondary" onClick={() => setAsking(false)}>
+        Cancel
+      </Button>
     </span>
   );
 }

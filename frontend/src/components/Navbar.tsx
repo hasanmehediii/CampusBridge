@@ -27,14 +27,18 @@ export function Navbar() {
 
   const user = me.data ?? null;
 
-  const roleNav: Record<Role, { to: string; label: string }[]> = {
+  const roleNav: Record<Role, { to: string; label: string; end?: boolean }[]> = {
     STUDENT: [
+      { to: '/dashboard', label: t.nav.dashboard },
       { to: '/learn', label: t.nav.learn },
       { to: '/practice', label: t.nav.practice },
+      { to: '/jobs', label: t.nav.jobs },
+      { to: '/applications', label: t.nav.applications },
       { to: '/profile', label: t.nav.profile },
     ],
     RECRUITER: [
-      { to: '/recruiter', label: t.nav.organization },
+      { to: '/recruiter/jobs', label: t.nav.jobs },
+      { to: '/recruiter', label: t.nav.organization, end: true },
       { to: '/learn', label: t.nav.learn },
     ],
     ADMIN: [
@@ -78,10 +82,10 @@ export function Navbar() {
             <span className="text-base sm:text-lg">{t.common.brand}</span>
           </Link>
 
-          <nav aria-label={t.nav.mainLabel} className="hidden items-center gap-0.5 md:flex">
+          <nav aria-label={t.nav.mainLabel} className="hidden items-center gap-0.5 xl:flex">
             {user
               ? roleNav[user.role].map((item) => (
-                  <NavLink key={item.to} to={item.to} className={navLinkClass}>
+                  <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
                     {item.label}
                   </NavLink>
                 ))
@@ -156,7 +160,7 @@ export function Navbar() {
           </button>
 
           {/* Desktop Auth Controls */}
-          <div className="hidden items-center gap-1.5 md:flex">
+          <div className="hidden items-center gap-1.5 xl:flex">
             {user ? (
               <>
                 <div className="flex items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1 pr-2.5 pl-1.5 dark:border-emerald-900/70 dark:bg-emerald-950/60">
@@ -166,7 +170,7 @@ export function Navbar() {
                   >
                     {user.displayName.trim().charAt(0).toUpperCase() || 'U'}
                   </span>
-                  <span className="max-w-32 truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+                  <span className="sr-only max-w-32 truncate text-xs font-medium text-slate-800 2xl:not-sr-only dark:text-slate-200">
                     {user.displayName}
                   </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-slate-900 dark:text-emerald-300">
@@ -205,7 +209,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((open) => !open)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
-            className="inline-flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-700 md:hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-700 xl:hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {mobileOpen ? <CloseIcon className="size-4" /> : <MenuIcon className="size-4" />}
           </button>
@@ -214,13 +218,14 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="mx-auto mt-2 max-w-[1380px] rounded-3xl border border-slate-200/90 bg-white/95 p-4 shadow-xl backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="mx-auto mt-2 max-w-[1380px] rounded-3xl border border-slate-200/90 bg-white/95 p-4 shadow-xl backdrop-blur-md xl:hidden dark:border-slate-800 dark:bg-slate-900/95">
           <nav aria-label={t.nav.mainLabel} className="flex flex-col gap-1">
             {user
               ? roleNav[user.role].map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={navLinkClass}
                   >

@@ -44,8 +44,11 @@ export interface TranslationTree {
     workflow: string;
     matching: string;
     docs: string;
+    dashboard: string;
     learn: string;
     practice: string;
+    jobs: string;
+    applications: string;
     profile: string;
     organization: string;
     organizations: string;
@@ -358,8 +361,11 @@ export const translations: Record<Language, TranslationTree> = {
       workflow: 'How it works',
       matching: 'Skill matching',
       docs: 'Docs',
+      dashboard: 'Dashboard',
       learn: 'Learn',
       practice: 'Practice',
+      jobs: 'Jobs',
+      applications: 'Applications',
       profile: 'Profile',
       organization: 'Organization',
       organizations: 'Organizations',
@@ -752,8 +758,11 @@ export const translations: Record<Language, TranslationTree> = {
       workflow: 'কার্যপদ্ধতি',
       matching: 'দক্ষতা ম্যাচিং',
       docs: 'ডকস',
+      dashboard: 'ড্যাশবোর্ড',
       learn: 'শিখুন',
       practice: 'অনুশীলন',
+      jobs: 'চাকরি',
+      applications: 'আবেদনসমূহ',
       profile: 'প্রোফাইল',
       organization: 'প্রতিষ্ঠান',
       organizations: 'প্রতিষ্ঠানসমূহ',
