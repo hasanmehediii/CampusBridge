@@ -103,3 +103,14 @@ Updated 2026-12-03. Branch `feature/cv-upload` (based on `feature/identity-v1`, 
 Compose project `cbcv` on port 18080 through the gateway: registration 201, a 4 MB PDF upload, a 6 MB upload rejected with 413 `FILE_TOO_LARGE`, then an API restart, sign-in and download 200 as a PDF attachment with identical bytes. Anonymous download got 401. The stack was removed with `down -v`.
 
 **Not done:** frontend CV screen; recruiter download via applications (needs Mim's applications); no malware scan.
+
+## Phase 1 student skills (Akram)
+
+Updated 2026-12-03. Branch `feature/student-skills`.
+
+**Done:** `GET`/`PUT /students/me/skills` for self-declared levels. `StudentSkillService.raiseVerifiedLevel(studentId, skillId, level, evidenceAt)` is for the assessment module: it needs an open transaction (`MANDATORY`), uses one atomic upsert with `GREATEST`, so the level never decreases, and keeps the first evidence time for a level. `verifiedLevels(studentId)` is for matching. A declared update never changes verified levels, and a row with verified evidence is kept when the student removes the declared skill.
+
+**Verification:** `mvnw verify`: 50 tests, 0 failures, 0 skipped. `StudentSkillIntegrationTest` (3) covers replacing declared skills, unknown, duplicate and out-of-range skills, an ignored client `verifiedLevel`, recruiter 403, anonymous 401, never-decreasing verified level and the required transaction.
+
+**Depends on:** the skill catalog seed (Sojib). Until then `PUT` returns `UNKNOWN_SKILL` for every skill.
+

@@ -280,6 +280,53 @@ paths:
           $ref: '#/components/responses/Error'
         '409':
           $ref: '#/components/responses/Error'
+  /api/v1/students/me/skills:
+    get:
+      operationId: listOwnSkills
+      summary: List own skills
+      description: Student only. Declared and verified levels are separate; only platform evidence sets verifiedLevel.
+      tags: [profile]
+      responses:
+        '200':
+          description: The student's skills, by category and name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSkill'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: replaceDeclaredSkills
+      summary: Replace own self-declared skills
+      description: >-
+        Student only, CSRF required. Replaces the whole declared set (at most 50, levels 1 to 3). Skills left out get
+        declared level 0. Verified levels are never changed here. 400 `UNKNOWN_SKILL` or `DUPLICATE_SKILL`.
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclaredSkillsUpdate'
+      responses:
+        '200':
+          description: The student's skills after the change.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSkill'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
   /api/v1/students/me/cvs:
     get:
       operationId: listOwnCvs
@@ -638,6 +685,51 @@ components:
         lessonId: {type: string, format: uuid}
         completed: {type: boolean}
         completedAt: {type: [string, 'null'], format: date-time}
+    StudentSkill:
+      type: object
+      required: [skillId, slug, name, category, declaredLevel, verifiedLevel]
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        declaredLevel:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: Self-declared by the student. Not used in matching.
+        verifiedLevel:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: From passed platform assessments only. Never decreases.
+        evidenceAt:
+          type: string
+          format: date-time
+          nullable: true
+    DeclaredSkillsUpdate:
+      type: object
+      required: [skills]
+      properties:
+        skills:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [skillId, level]
+            properties:
+              skillId:
+                type: string
+                format: uuid
+              level:
+                type: integer
+                minimum: 1
+                maximum: 3
     CvFile:
       type: object
       required: [id, fileName, sizeBytes, contentType, uploadedAt]
