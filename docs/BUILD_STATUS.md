@@ -303,3 +303,15 @@ Updated 2026-12-03. Branch `feature/fronted-ui`.
 - `npm run test`: 6 test files, 31 tests passed (including `tests/unit/theme-and-i18n.test.ts` and `tests/unit/urls.test.ts`).
 - `npm run build`: `tsc --noEmit` and `vite build` passed.
 - Headless Chrome verification against `vite preview` (with `/actuator/health`, `/api/v1/auth/me`, and `/api/v1/students/me` stubbed in the test script) confirmed desktop, zoom-ratio strip alignment, 375px mobile layout, light/dark toggle, Bangla/English persistence, `/docs` route, `/logo.png` favicon asset, URL prefixing, and strict auth/landing selectors. Full Compose backend-backed Playwright e2e specs were not run in this session.
+
+## Integration: recruitment, learning and the new UI (Sojib)
+
+Updated 2026-12-04. Merged `dev` into `feature/recruitment-matching` (PR #19). Mehedi's redesigned frontend is the final UI.
+
+- The new `Navbar` carries the student Dashboard, Learn, Practice, Jobs, Applications and Profile items and the recruiter Jobs item, with English and Bangla labels. Recruiter "Organization" matches `/recruiter` exactly.
+- The full menu now shows from 1280 px (`xl`), with the hamburger menu below that. The name chip text shows from 1536 px and stays available to screen readers. No horizontal overflow at 1280, 1024 or 390 px.
+- `Badge` keeps the redesigned styles and adds Mim's `info` tone.
+- The skill catalog uses the agreed `ai-ml` slug. A row seeded as `ai-ml-theory` by an earlier build is renamed in place, so its id and references are kept, or removed if unused. `GET /skills` and the `Skill` schema appear once in OpenAPI.
+- Learning and practice tests count tracks and questions from the imported fixtures, so new tracks do not break them.
+
+**Verification:** `mvnw clean verify`: 89 tests, 0 failures, 0 skipped. Frontend lint, 48 Vitest tests and the build passed. Compose with the demo seed and admin variables: 7 skills, 7 tracks, 14 lessons, 67 questions and 8 jobs. Playwright 8/8 passed, including the recruitment journey and admin approval.
