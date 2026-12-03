@@ -7,6 +7,7 @@ import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
 import com.campusbridge.profile.dto.CvDtos.CvFileResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -131,8 +132,13 @@ public class CvService {
         requireStudent(user);
         CvFile cv = cvs.findByIdAndStudentId(cvId, user.id()).orElseThrow(() -> ApiException.notFound("CV"));
         cvs.delete(cv);
-        // Fails with 409 once an application references this CV (foreign key, no cascade).
-        cvs.flush();
+        try {
+            // An application snapshot references this CV (foreign key, no cascade): keep it.
+            cvs.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw ApiException.conflict("CV_IN_USE",
+                    "This CV was sent with a job application, so it cannot be deleted");
+        }
         audit.record(user.id(), "CV_DELETED", "CV_FILE", cvId, null);
         String key = cv.getStorageKey();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
