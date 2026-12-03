@@ -207,3 +207,12 @@ Updated 2026-12-03. Branch `feature/learning-v2`.
 - Compose project `cblearn` on port 18080 with the demo seed: V1 and V2 applied, 7 skills, 5 tracks, 10 lessons and 51 questions loaded. The demo student signed in through the gateway and completed a DSA lesson. After an API restart the import added 0 questions, and the student's completion and track count were still there. Playwright: 4 passed, including the new `learning.spec.ts`; `admin-approval.spec.ts` was skipped because no admin variables were set. The stack was removed with `down -v`.
 
 **Next:** practice API (`GET /practice/questions`, `POST /practice/questions/{id}/answer`) and the practice screen, then V3 platform assessments.
+
+## Declared-skill editor (Akram)
+
+Updated 2026-12-04.
+
+- Profile page now has an "Edit self-declared skills" form. It loads `GET /skills`, groups by category, and saves the whole set with `PUT /students/me/skills`. Verified levels are never sent and are shown in a separate column.
+- With an empty catalog the form shows "Skill catalog is empty". The `skills` table has no seed rows yet; the catalog seed belongs to the learning module (Sojib).
+- Checks: lint clean, build passed, Vitest 29/29. Playwright against Compose: `declared-skills.spec.ts` passed with an empty catalog and again after inserting two temporary rows into the local DB (removed afterwards); full e2e suite 4 passed, 1 skipped (admin test without admin env vars).
+- Also added `run.py` (PR #14): one-command launcher for all services, verified fresh `.env`, health UP, frontend 200, demo login 200 and `--stop`.
