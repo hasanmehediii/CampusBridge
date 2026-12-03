@@ -280,6 +280,102 @@ paths:
           $ref: '#/components/responses/Error'
         '409':
           $ref: '#/components/responses/Error'
+  /api/v1/students/me/cvs:
+    get:
+      operationId: listOwnCvs
+      summary: List own CVs
+      description: Student only. Newest first.
+      tags: [profile]
+      responses:
+        '200':
+          description: The student's CVs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CvFile'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: uploadCv
+      summary: Upload a PDF CV
+      description: >-
+        Student only, CSRF required. multipart/form-data with one part named `file`. PDF only (checked by the
+        `%PDF-` signature, not the declared type), at most 5 MB, at most 5 CVs per student. Stored privately under a
+        random name.
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: The stored CV.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CvFile'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+  /api/v1/students/me/cvs/{cvId}:
+    delete:
+      operationId: deleteOwnCv
+      summary: Delete own CV
+      description: Student only, CSRF required. 409 once an application references the CV.
+      tags: [profile]
+      parameters:
+        - $ref: '#/components/parameters/CvId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/cvs/{cvId}:
+    get:
+      operationId: downloadCv
+      summary: Download a CV
+      description: >-
+        The owning student only for now; anyone else gets 404. Served as an attachment with `nosniff` and
+        `Cache-Control: no-store`. Recruiter access to submitted CVs will come with applications.
+      tags: [profile]
+      parameters:
+        - $ref: '#/components/parameters/CvId'
+      responses:
+        '200':
+          description: The PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
   /api/v1/organizations/{orgId}:
     get:
       operationId: getOrganization
@@ -412,6 +508,13 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    CvId:
+      name: cvId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     Error:
       description: Standard error response.
@@ -535,6 +638,25 @@ components:
         lessonId: {type: string, format: uuid}
         completed: {type: boolean}
         completedAt: {type: [string, 'null'], format: date-time}
+    CvFile:
+      type: object
+      required: [id, fileName, sizeBytes, contentType, uploadedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+          description: Original name, path parts and control characters removed.
+        sizeBytes:
+          type: integer
+          format: int64
+        contentType:
+          type: string
+          enum: [application/pdf]
+        uploadedAt:
+          type: string
+          format: date-time
     CsrfToken:
       type: object
       required: [headerName, token]

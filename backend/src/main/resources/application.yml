@@ -42,5 +42,9 @@ campusbridge:
     # First administrator, created on startup only when both are set and the email is unused.
     email: ${CAMPUSBRIDGE_ADMIN_EMAIL:}
     password: ${CAMPUSBRIDGE_ADMIN_PASSWORD:}
+  storage:
+    # Private CV directory; a Docker volume in Compose. Never served by the gateway.
+    cv-path: ${CV_STORAGE_PATH:./data/cvs}
+    max-cv-bytes: ${MAX_CV_BYTES:5242880}
   security:
     bcrypt-strength: ${BCRYPT_STRENGTH:12}

@@ -23,6 +23,9 @@ The [OpenAPI specification](openapi.yaml) has the request and response schemas. 
 | POST | `/api/v1/auth/logout` | Ends the session. 204 |
 | GET | `/api/v1/auth/me` | Signed in. `{id,email,displayName,role,organizations[]}` |
 | GET, PATCH | `/api/v1/students/me` | Student only, own profile. PATCH replaces every editable field |
+| GET, POST | `/api/v1/students/me/cvs` | Student only. POST is multipart `file`: PDF signature, 5 MB, 5 CVs each. 413 `FILE_TOO_LARGE`, 400 `INVALID_FILE`, 409 `CV_LIMIT_REACHED` |
+| DELETE | `/api/v1/students/me/cvs/{cvId}` | Owning student only. 204; 409 once an application uses it |
+| GET | `/api/v1/cvs/{cvId}` | Owning student only for now, others 404. PDF attachment, `nosniff`, `no-store` |
 | GET, PATCH | `/api/v1/organizations/{orgId}` | Recruiter member of that organization only |
 | GET | `/api/v1/admin/organizations?status=` | Admin only. Paginated, oldest first |
 | PATCH | `/api/v1/admin/organizations/{orgId}/status` | Admin only. PENDING → APPROVED or REJECTED; APPROVED → SUSPENDED; SUSPENDED or REJECTED → APPROVED. Audited |
