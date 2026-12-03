@@ -9,8 +9,10 @@ Original, synthetic content for the CampusBridge demo. All names, data and probl
 | `learning/programming-fundamentals.yml` | Programming fundamentals | `programming-fundamentals` |
 | `learning/dsa.yml` | Data structures and algorithms | `dsa` |
 | `learning/sql.yml` | SQL and databases | `sql` |
+| `learning/networking.yml` | Computer networking (Akram) | `networking` |
+| `learning/operating-systems.yml` | Operating systems (Akram) | `operating-systems` |
 
-Networking and operating systems (Akram) and AI/ML theory and backend design (Mim) use the same format. Skill slugs are proposed until agreed with Mim for matching.
+AI/ML theory and backend design (Mim) use the same format. Skill slugs are proposed until agreed with Mim for matching.
 
 ## Format
 

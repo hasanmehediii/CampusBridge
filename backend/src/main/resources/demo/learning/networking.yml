@@ -1,0 +1,261 @@
+track:
+  slug: networking
+  skill: networking
+  title: Computer Networking
+  summary: >-
+    How data moves between machines: layers, IP addressing and subnets, TCP versus UDP, DNS and what
+    really happens when a browser opens a web page.
+  modules:
+    - title: How the internet moves data
+      lessons:
+        - slug: layers-and-addressing
+          title: Layers, IP addresses and subnets
+          minutes: 15
+          body: |
+            # Layers, IP addresses and subnets
+
+            Networking is easier when you split it into **layers**. Each layer solves one problem and
+            uses the layer below it. The common teaching model has four layers:
+
+            | Layer | Job | Examples |
+            | --- | --- | --- |
+            | Application | What the program says | HTTP, DNS, SMTP |
+            | Transport | Which program, reliable or not | TCP, UDP (ports) |
+            | Internet | Which machine, across networks | IP (addresses, routing) |
+            | Link | The next hop on this cable or Wi-Fi | Ethernet, Wi-Fi (MAC addresses) |
+
+            When you send data, each layer wraps the data from the layer above with its own header.
+            This is called **encapsulation**. The receiver unwraps the headers in reverse order.
+
+            ## IPv4 addresses
+
+            An IPv4 address is 32 bits, written as four numbers from 0 to 255: `192.168.10.25`.
+            A **prefix length** such as `/24` says how many leading bits name the **network**; the
+            remaining bits name the **host** inside that network.
+
+            `192.168.10.0/24` means:
+
+            - Network part: the first 24 bits, `192.168.10`.
+            - Host part: the last 8 bits, so 2^8 = 256 addresses.
+            - The first address (`192.168.10.0`) names the network and the last (`192.168.10.255`) is
+              the broadcast address, so **254** addresses are usable for hosts.
+
+            A `/26` leaves 6 host bits: 2^6 = 64 addresses, 62 usable.
+
+            ## Same network or not?
+
+            Two hosts are on the same subnet when their network parts are equal. With `/24`,
+            `192.168.10.25` and `192.168.10.200` are on the same subnet; `192.168.11.5` is not, so
+            traffic to it goes through the **default gateway** (a router).
+
+            ## Private addresses and NAT
+
+            The ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` are **private**. They are
+            not routed on the public internet. A home or campus router uses **NAT** to share one public
+            address among many private ones.
+        - slug: tcp-udp-dns
+          title: TCP, UDP and DNS
+          minutes: 15
+          body: |
+            # TCP, UDP and DNS
+
+            ## Ports pick the program
+
+            An IP address reaches a machine; a **port** (0 to 65535) reaches a program on it. Well-known
+            examples: HTTP on 80, HTTPS on 443, DNS on 53, SSH on 22. A connection is identified by
+            source address, source port, destination address and destination port.
+
+            ## TCP: reliable and ordered
+
+            TCP sets up a connection with a **three-way handshake**:
+
+            1. Client sends `SYN`.
+            2. Server replies `SYN-ACK`.
+            3. Client sends `ACK`.
+
+            After that TCP numbers every byte, resends anything that is not acknowledged, delivers bytes
+            **in order** and slows down when the network is congested. Web pages, APIs, SSH and email
+            use TCP because missing or reordered bytes would corrupt the data.
+
+            ## UDP: small and fast
+
+            UDP sends independent datagrams with no handshake, no retransmission and no ordering. If a
+            packet is lost, the application decides what to do. It suits DNS lookups, live voice and
+            video, and games, where a late packet is worse than a missing one.
+
+            ## DNS turns names into addresses
+
+            When you open `www.example.com`:
+
+            1. The browser asks the operating system's resolver.
+            2. If the answer is not cached, a recursive resolver asks a **root** server, then the
+               **.com** server, then the domain's **authoritative** server.
+            3. The answer, for example an `A` record with an IPv4 address, is cached for its **TTL**.
+
+            Common record types: `A` (IPv4), `AAAA` (IPv6), `CNAME` (alias to another name), `MX`
+            (mail server).
+
+            ## Opening a web page, end to end
+
+            DNS lookup → TCP handshake to port 443 → TLS handshake (encryption and certificate check) →
+            HTTP request → HTTP response. Each step adds a round trip, which is why latency matters more
+            than bandwidth for small pages.
+
+practice:
+  - slug: net-p-usable-hosts
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      How many usable host addresses does the subnet `10.20.30.0/24` have?
+    options:
+      - key: a
+        label: "256"
+      - key: b
+        label: "254"
+      - key: c
+        label: "255"
+      - key: d
+        label: "24"
+    answer: b
+    explanation: |
+      A `/24` leaves 8 host bits, so 256 addresses. The network address and the broadcast address
+      cannot be assigned to hosts, leaving 254.
+  - slug: net-p-udp-use
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A live voice call would rather skip a lost packet than wait for it to be resent. Which
+      transport protocol fits best?
+    options:
+      - key: a
+        label: TCP
+      - key: b
+        label: UDP
+      - key: c
+        label: ARP
+      - key: d
+        label: SMTP
+    answer: b
+    explanation: |
+      UDP has no retransmission or ordering, so late data never blocks newer audio. TCP would pause
+      to resend the lost bytes.
+  - slug: net-p-dns-record
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which DNS record type maps a name to an IPv4 address?
+    options:
+      - key: a
+        label: MX
+      - key: b
+        label: CNAME
+      - key: c
+        label: A
+      - key: d
+        label: AAAA
+    answer: c
+    explanation: |
+      `A` records hold IPv4 addresses. `AAAA` holds IPv6, `CNAME` is an alias and `MX` names a mail
+      server.
+
+assessment:
+  slug: networking-level-1
+  title: Computer Networking, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: net-a-same-subnet
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        A host has address `192.168.4.70/26`. Which address is on the **same** subnet?
+      options:
+        - key: a
+          label: 192.168.4.10
+        - key: b
+          label: 192.168.4.100
+        - key: c
+          label: 192.168.4.130
+        - key: d
+          label: 192.168.5.70
+      answer: b
+      explanation: |
+        A `/26` splits the last number into blocks of 64: 0–63, 64–127, 128–191, 192–255. The host
+        is in 64–127, and only `192.168.4.100` is in that block.
+    - slug: net-a-handshake
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        What is the correct order of the TCP three-way handshake?
+      options:
+        - key: a
+          label: SYN, SYN-ACK, ACK
+        - key: b
+          label: ACK, SYN, SYN-ACK
+        - key: c
+          label: SYN, ACK, FIN
+        - key: d
+          label: HELLO, ACK, DONE
+      answer: a
+      explanation: |
+        The client sends SYN, the server answers SYN-ACK and the client confirms with ACK.
+    - slug: net-a-layer-routing
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Which layer is responsible for routing packets between different networks?
+      options:
+        - key: a
+          label: Link
+        - key: b
+          label: Internet (IP)
+        - key: c
+          label: Transport
+        - key: d
+          label: Application
+      answer: b
+      explanation: |
+        IP addresses and routers work at the internet layer. The link layer only reaches the next hop.
+    - slug: net-a-private-range
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Which address is a **private** IPv4 address?
+      options:
+        - key: a
+          label: 8.8.8.8
+        - key: b
+          label: 172.20.1.5
+        - key: c
+          label: 203.0.113.9
+        - key: d
+          label: 1.1.1.1
+      answer: b
+      explanation: |
+        `172.16.0.0/12` covers 172.16.0.0 to 172.31.255.255, so `172.20.1.5` is private.
+    - slug: net-a-https-port
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        A browser opens `https://example.com` without naming a port. Which TCP port does it connect to?
+      options:
+        - key: a
+          label: "80"
+        - key: b
+          label: "53"
+        - key: c
+          label: "443"
+        - key: d
+          label: "22"
+      answer: c
+      explanation: |
+        HTTPS uses port 443 by default. Port 80 is plain HTTP, 53 is DNS and 22 is SSH.
