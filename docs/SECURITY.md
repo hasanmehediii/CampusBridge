@@ -1,6 +1,6 @@
 # CampusBridge security
 
-The local Compose gateway binds to loopback. PostgreSQL is reachable only on the internal data network. The API has no published port. Files for future CV uploads have a separate private volume.
+The local Compose gateway binds to loopback. PostgreSQL is reachable only on the internal data network. The API has no published port. CV files are stored in a separate private volume that the gateway never serves.
 
 ## Sessions and access
 
@@ -10,6 +10,13 @@ The local Compose gateway binds to loopback. PostgreSQL is reachable only on the
 - Roles are fixed by the registration route. `/api/v1/admin/**` requires ADMIN, `/api/v1/students/me/**` requires STUDENT and `/api/v1/organizations/**` requires RECRUITER. Services then check organization membership; a non-member gets 404. Organization work such as jobs and tests must use `OrganizationService.requireApprovedMember`.
 - The first admin is created from environment variables only. `scripts/run.ps1` generates a random admin password in `.env` on first run. There is no default password.
 - Organization registration and status changes are written to `audit_events`. A disabled account cannot sign in, but an already open session for it lasts until it expires.
+
+## CV files
+
+- PDF only, checked by the `%PDF-` file signature rather than the declared type. At most 5 MB and 5 CVs per student.
+- Stored under a random server-generated name (`<uuid>.pdf`). The original name is kept only as metadata after removing path parts and control characters. Storage keys are validated, so a path cannot leave the CV directory.
+- Downloads go through the API only: the owning student for now; recruiters will get only CVs submitted to their organization's jobs through `CvService.openForApplication`. Admins have no CV access. Responses are attachments with `nosniff` and `Cache-Control: no-store`.
+- Uploads and deletions are audited without the file name. There is no malware scan; use synthetic CVs only and add scanning before any public deployment.
 
 ## Code execution
 

@@ -92,3 +92,14 @@ Updated 2026-12-03. Branch `feature/identity-v1`.
 2. A profile service method for verified skill levels that Sojib's evidence code calls.
 3. Frontend sign-in, registration, role guards, and the admin approval screen, plus `apiPost` and `apiPatch` in the client.
 4. Demo seed runner.
+
+## Phase 1 private CV upload (Akram)
+
+Updated 2026-12-03. Branch `feature/cv-upload` (based on `feature/identity-v1`, PR #6).
+
+**Done:** `StoragePort` with a local private-directory adapter, `POST`/`GET /students/me/cvs`, `DELETE /students/me/cvs/{id}`, `GET /cvs/{id}`. PDF signature check, 5 MB and 5-per-student limits, random storage names, sanitized display names, audited upload and delete, file removed after commit on delete and on rollback after upload. `CvService.requireOwnedBy` and `openForApplication` are ready for the recruitment module.
+
+**Verification:** `mvnw verify`: 47 tests, 0 failures, 0 skipped. `CvIntegrationTest` (5) covers the owner flow and stored bytes, other student, recruiter and anonymous access, non-PDF, empty, oversize, missing CSRF and the per-student limit.
+Compose project `cbcv` on port 18080 through the gateway: registration 201, a 4 MB PDF upload, a 6 MB upload rejected with 413 `FILE_TOO_LARGE`, then an API restart, sign-in and download 200 as a PDF attachment with identical bytes. Anonymous download got 401. The stack was removed with `down -v`.
+
+**Not done:** frontend CV screen; recruiter download via applications (needs Mim's applications); no malware scan.

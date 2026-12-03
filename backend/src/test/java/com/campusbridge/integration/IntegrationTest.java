@@ -22,6 +22,17 @@ public abstract class IntegrationTest {
 
     private static PostgreSQLContainer<?> postgres;
 
+    /** CV files written by tests go to a throwaway directory, never the real volume. */
+    protected static final java.nio.file.Path CV_DIR = createCvDir();
+
+    private static java.nio.file.Path createCvDir() {
+        try {
+            return java.nio.file.Files.createTempDirectory("campusbridge-cvs-");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     @Autowired
     protected MockMvc mvc;
 
@@ -39,6 +50,7 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("campusbridge.storage.cv-path", () -> CV_DIR.toString());
     }
 
     @BeforeEach
