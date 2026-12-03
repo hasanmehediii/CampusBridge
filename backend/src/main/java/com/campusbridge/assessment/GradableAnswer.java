@@ -17,16 +17,16 @@ public sealed interface GradableAnswer {
     int points();
 
     /**
-     * Single-choice question.
+     * Single-choice question, keyed by option key ({@code question_options.option_key}).
      *
-     * @param selectedOptionId the student's choice, or {@code null} when unanswered
+     * @param selectedOptionKey the student's choice, or {@code null} when unanswered
      */
-    record Mcq(UUID questionId, int points, UUID correctOptionId, UUID selectedOptionId)
+    record Mcq(UUID questionId, int points, String correctOptionKey, String selectedOptionKey)
             implements GradableAnswer {
 
         public Mcq {
             Objects.requireNonNull(questionId, "questionId");
-            Objects.requireNonNull(correctOptionId, "correctOptionId");
+            Objects.requireNonNull(correctOptionKey, "correctOptionKey");
             requirePositive(points);
         }
     }

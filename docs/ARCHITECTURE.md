@@ -88,12 +88,12 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 | --- | --- | --- |
 | V1 identity, organization, profile | Akram | `users` (with `display_name`), `organizations`, `org_members`, `skills`, `student_profiles`, `student_skills` (declared and verified level 0–3, `evidence_at`), `cv_files`, `audit_events` |
 | V2 learning, questions, progress | Sojib | `tracks`, `modules`, `lessons`, `lesson_progress`, `questions` (`purpose` PRACTICE/ASSESSMENT, `explanation_md`, private `answer_key_json`), `question_options`, `coding_cases` (`hidden`, `weight`) |
-| V3 assessments, evidence **(planned)** | Sojib | `assessments`, `assessment_questions`, `assessment_invitations`, `attempts`, `answers`, `skill_evidence` |
+| V3 assessments, evidence | Sojib | `assessments` (PLATFORM or COMPANY, frozen once published), `assessment_questions`, `assessment_invitations`, `attempts` (one open attempt per student and test), `answers`, `skill_evidence` (one row per passed platform attempt) |
 | V4 jobs, applications | Mim | `jobs`, `job_skills`, `applications` (jsonb requirement snapshot, unique job/student), `application_events` |
 | V5 judge **(planned)** | Sojib | `submissions`, `judge_jobs` (lease, retries, state) |
 
 **Ordering notes:**
-- V4 was applied before V3. V3 must therefore not reference `applications`: keep `assessment_invitations.application_id` as a plain nullable UUID, and add its foreign key in V5 or later.
+- V4 was applied before V3, so Flyway runs with `out-of-order: true`: a database created in between applies V3 after V4. V3 does not reference `applications`; `assessment_invitations.application_id` stays a plain nullable UUID until V5 or later adds its foreign key.
 - A database created before V2 existed needs `down -v` or Flyway `outOfOrder`.
 
 **Conventions:** UUID primary keys, `Instant` in UTC, explicit constraints and indexes, and no destructive cascades on application history.
@@ -124,7 +124,9 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 
 **SQL.** SQL is taught as labelled output-prediction and theory questions. The app never runs SQL against its own database. Executable SQL would need an isolated, read-only fixture database.
 
-## 6. Assessments and evidence (planned, V3)
+## 6. Assessments and evidence (V3)
+
+Platform tests are built. Company tests, invitations and coding questions in tests are still planned.
 
 **Types:**
 - **Practice:** immediate feedback, no evidence.
@@ -133,6 +135,7 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 
 **Lifecycle:**
 - A test is DRAFT, then PUBLISHED, then CLOSED. Publishing freezes the question versions, points, duration, pass mark and visibility.
+- Platform tests come from the `assessment` block of each content file. `LearningContentImporter` inserts each one once by slug, already published; a changed test needs a new slug. Questions are immutable once stored, so `assessment_questions(question_id, points)` is the frozen version.
 - An invitation moves from INVITED to STARTED, then to SUBMITTED or EXPIRED, then to GRADED. There is one attempt per invitation.
 
 **Attempt rules:**
@@ -141,6 +144,11 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 - **Submit.** Submit is idempotent: a repeat returns the existing result. The attempt row is locked while grading, and grading writes evidence in the same transaction.
 - **Expiry.** An expired attempt is finalised on its next access, and a scheduled sweep catches abandoned ones. Only answers saved before the deadline are graded.
 - **Secrecy.** Candidate DTOs are separate types with no answer keys, correct flags or hidden cases. A test asserts that.
+- **Score-only results.** A result shows the score, the outcome and the evidence, but not which questions were right, so a retake cannot reveal the key.
+- **Retakes.** A passed platform test cannot be taken again. After a failed attempt the student waits `campusbridge.assessment.retake-cooldown` (`ASSESSMENT_RETAKE_COOLDOWN`, default 24 hours) and gets 409 `RETAKE_COOLDOWN` with the time until then. The best pass counts; questions are not shuffled yet.
+- **Ownership.** Another student's attempt is 404, and every write needs CSRF.
+- **Judge.** A test with coding questions returns 503 `JUDGE_DISABLED` on start. All seven platform tests are MCQ-only.
+- **Sweep.** `AttemptExpirySweeper` grades open attempts past their deadline every minute (`campusbridge.assessment.expiry-sweep-ms`), each in its own transaction.
 
 **Grading** (`GradingService`, built and tested):
 - MCQ: full points if the chosen option matches the key, otherwise 0.
@@ -153,11 +161,11 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 - `raiseVerifiedLevel` never lowers a level (`EvidencePolicy`).
 - Matching reads only the verified level.
 
-**UI (planned):**
-- the test workspace, with a server-synced timer, question palette, "Saved" indicator and submit confirmation
-- the result page
-- `/skills`, showing verified and declared skills with dates
-- the recruiter test builder and results
+**UI:**
+- `/skills` lists the platform tests with the verified and declared level, best score and state, shows a "Before you start" check, and lists the evidence history.
+- `/tests/attempts/:attemptId` is the workspace. The countdown is corrected by `serverNow`, a question palette shows answered questions, keys 1–4 choose, each choice saves at once with a "Saved" indicator, submit asks for confirmation with the unanswered count, and the page submits by itself at the deadline. Screen readers hear the five-minute and one-minute marks.
+- `/tests/attempts/:attemptId/result` shows the score ring with the pass mark, the evidence and links to jobs, or the retake time and the track.
+- Planned: the recruiter test builder and results.
 
 ## 7. Jobs, matching and applications
 
@@ -245,7 +253,7 @@ Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `ju
 | --- | --- |
 | Public | `/`, `/docs`, `/login`, `/register` (`?type=recruiter`) |
 | Any signed-in role | `/learn`, `/learn/tracks/:trackId`, `/learn/lessons/:lessonId` |
-| Student | `/dashboard`, `/profile`, `/practice`, `/practice/:questionId`, `/jobs`, `/jobs/:jobId`, `/applications` |
+| Student | `/dashboard`, `/profile`, `/practice`, `/practice/:questionId`, `/skills`, `/tests/attempts/:attemptId`, `/tests/attempts/:attemptId/result`, `/jobs`, `/jobs/:jobId`, `/applications` |
 | Recruiter | `/recruiter`, `/recruiter/jobs`, `/recruiter/jobs/new`, `/recruiter/jobs/:jobId`, `/recruiter/jobs/:jobId/edit`, `/recruiter/applications/:applicationId` |
 | Admin | `/admin/organizations` |
 
@@ -266,7 +274,7 @@ Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `ju
   - `components/form.tsx`: fields with server errors, Button, Badge tones, ConfirmButton
   - `components/feedback.tsx`: Loading, Error, Empty and ProgressBar
   - `components/layout.tsx`: page header, card, stat and pagination
-  - Navbar and Footer
+  - Navbar and Footer. The full student menu shows from 1280 px; the role chip beside the avatar shows from 1536 px.
 - **Language and theme:**
   - Every visible string is in English and Bangla. Shared text lives in `src/lib/translations.ts` through `useLanguage()`. Feature text may live beside the feature, as in `features/learning/text.ts`.
   - Light and dark themes are stored as `cb-theme`; the language as `cb-lang`.
@@ -288,6 +296,8 @@ Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `ju
 | Current user | `CurrentUser(id, role)` from `@AuthenticationPrincipal AuthenticatedUser`. Errors through `ApiException` and `GlobalExceptionHandler` |
 | Skill catalog | Exactly the seven track skills, with the slugs in §5. A legacy `ai-ml-theory` row is renamed to `ai-ml` |
 | Verified level | Stored in `student_skills.verified_level`, raised only through `raiseVerifiedLevel`, with `skill_evidence` as the record (V3) |
+| Platform test results | Score only, no per-question correctness. A pass is final; a failure waits a configurable cooldown (24 hours by default) |
+| Migration order | Flyway `out-of-order: true`, because V3 shipped after V4 |
 | Admin bootstrap | From environment variables at startup; no default password |
 | Code judge | Disabled for the MVP; coding is practice-only and unverified |
 | SQL | Labelled theory and output prediction; never executed |
@@ -296,4 +306,4 @@ Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `ju
 | Labs | Mapped by lesson slug instead of a Markdown directive |
 | UI | Mehedi's redesign is final; feature owners restyle their pages to match |
 
-Still-open proposals (role templates, retake cooldown and others) are listed in [PLAN.md](PLAN.md#open-proposals).
+Still-open proposals (role templates, the level ladder and others) are listed in [PLAN.md](PLAN.md#open-proposals).

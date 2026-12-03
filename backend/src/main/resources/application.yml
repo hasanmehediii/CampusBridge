@@ -13,6 +13,8 @@ spring:
       hibernate.jdbc.time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    # V4 shipped before V3, so databases created in between apply V3 after V4. V3 does not depend on V4.
+    out-of-order: true
   servlet:
     multipart:
       max-file-size: ${MAX_CV_BYTES:5242880}B
@@ -52,3 +54,8 @@ campusbridge:
     password: ${DEMO_PASSWORD:}
   security:
     bcrypt-strength: ${BCRYPT_STRENGTH:12}
+  assessment:
+    # Wait after a failed platform test before the student may start it again.
+    retake-cooldown: ${ASSESSMENT_RETAKE_COOLDOWN:24h}
+    # How often abandoned attempts past their deadline are graded.
+    expiry-sweep-ms: 60000

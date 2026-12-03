@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `0b0306a` (PR #21). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `eac8c96` (PR #22); `feature/assessments-v3` adds platform tests. Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -14,34 +14,42 @@ Updated 2026-12-04. `dev` is at `0b0306a` (PR #21). Agents and contributors: upd
 | Learning UI redesign, six interactive labs, in-lesson quick check | Done | Sojib |
 | Jobs, search, explained match, applications, recruiter review, demo jobs | Done | Mim |
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
-| Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, not wired | Sojib |
-| V3 platform tests, verified evidence, `/skills` | **Next** | Sojib |
-| Company tests, invitations, results | Pending | Sojib, Mim |
+| Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
+| V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
+| Company tests, invitations, results | **Next** | Sojib, Mim |
 | Code judge | Disabled by decision | Sojib, Akram |
 
-**Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a level-1 test definition in its YAML file, waiting for V3.
+**Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a published level-1 platform test (5 or 6 MCQs, 15 minutes, pass mark 70%).
 
-**Latest full verification** (on `dev` after PRs #19 and #21):
-- `sh ./mvnw clean verify`: 89 tests, 0 failures, 0 skipped, including Testcontainers PostgreSQL.
-- Frontend: lint passed, 66 Vitest tests passed, and the build passed.
-- Compose with the demo seed and admin variables: Playwright 8/8 passed. The specs cover foundation, student sign-up with profile and CV, a wrong password, admin approval, declared skills, learning with the SQL lab and quick check, practice with shortcuts and next/previous, and the recruitment journey including cross-org denial.
-- GitHub CI (backend, frontend and smoke) passed on PR #21.
+**Latest full verification** (on `feature/assessments-v3`):
+- `sh ./mvnw clean verify`: 95 tests, 0 failures, 0 skipped, including Testcontainers PostgreSQL and the new `AssessmentIntegrationTest` (6).
+- Frontend: lint passed, 73 Vitest tests passed, and the build passed.
+- Compose with the demo seed and admin variables: Playwright 9/9 passed. The specs cover foundation, student sign-up with profile and CV, a wrong password, admin approval, declared skills, learning with the SQL lab and quick check, practice with shortcuts and next/previous, the SQL platform test from start to verified evidence, and the recruitment journey including cross-org denial.
 
 ## Known limitations
 
-- Verified levels stay at 0 until V3 platform tests write evidence, so every real student's match is 0% for now. Tests insert evidence only as fixtures.
-- Recruiters cannot invite applicants to a test yet; the application-side hooks are ready.
+- Only level-1 platform tests exist, so verified levels go up to 1. A job asking for level 2 or 3 stays a gap.
+- Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
+- Results show the score only, by design. Retakes keep the same question order.
+- Recruiters cannot invite applicants to a test yet; the application-side hooks and the V3 invitation table are ready.
 - Coding questions cannot run (judge disabled) and SQL is theory-only. Both are labelled in the UI.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
 
 ## Next
 
-V3 platform tests, verified evidence and `/skills` (Sojib). Then company tests and invitations with Mim. The full list is in [PLAN.md](PLAN.md#remaining-work).
+Company tests and invitations (Sojib, with Mim's invite screens). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `feature/assessments-v3` (Sojib).**
+  - V3 migration: `assessments`, `assessment_questions`, `assessment_invitations`, `attempts`, `answers`, `skill_evidence`. Flyway `out-of-order` is on because V4 shipped first.
+  - The importer publishes the seven level-1 platform tests from the content files, once per slug.
+  - API: list and detail with the student's standing, start or resume, save, idempotent submit, result and `/students/me/evidence`. A pass writes evidence and raises the verified level in the same transaction. Expired attempts are graded on access and by a one-minute sweep. A passed test is final; a failed one waits 24 hours. Results are score-only.
+  - UI: `/skills`, the timed workspace with a server-corrected countdown, palette, auto-save and keys 1–4, and the result page. English and Bangla, light and dark. A Skills item in the student navbar; the navbar no longer wraps at 1280 px.
+  - Verified: `mvnw clean verify` 95 tests, including `AssessmentIntegrationTest` (6): import, pass with evidence, fail with cooldown, expiry, the sweep, and denial of other students, recruiters, anonymous users, missing CSRF and bad answers. Vitest 73 passed, lint and build passed. Playwright 9/9 passed on Compose with the demo seed. Screenshots in light, dark, Bangla and 390 px showed no overflow.
 
 - **2026-12-04 · docs reorganization (Sojib).**
   - 15 Markdown files became 8:

@@ -30,7 +30,7 @@ track:
           body: sanitized Markdown
 practice:            # immediate feedback; never creates verified evidence
   - <question>
-assessment:          # platform skill assessment; a pass creates verified evidence
+assessment:          # platform test, published on import; a pass creates verified evidence
   slug, title, level (1-3), durationSeconds, passPercent
   questions: [<question>]
 ```
@@ -39,6 +39,8 @@ A question has a globally unique `slug`, `kind`, `difficulty` (`EASY`, `MEDIUM`,
 
 - `MCQ`: `options` (list of `key` and `label`) and `answer` (one option key). Optional `label` marks theory variants, such as SQL output prediction.
 - `CODING`: `language` (`python3`), `cases` (list of `input`, `expected`, `hidden`, `weight`). At least one sample (`hidden: false`) and one hidden case, at most 10 cases.
+
+Each platform test is inserted once by slug and never changed afterwards, like questions: to change a test, give it a new slug. Its questions must be listed under the same file's `assessment`.
 
 Answer keys, explanations for assessment questions and hidden cases are server-only. They must never appear in a student payload before the attempt is graded.
 

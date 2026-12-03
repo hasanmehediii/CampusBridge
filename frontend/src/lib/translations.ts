@@ -47,6 +47,7 @@ export interface TranslationTree {
     dashboard: string;
     learn: string;
     practice: string;
+    skills: string;
     jobs: string;
     applications: string;
     profile: string;
@@ -364,6 +365,7 @@ export const translations: Record<Language, TranslationTree> = {
       dashboard: 'Dashboard',
       learn: 'Learn',
       practice: 'Practice',
+      skills: 'Skills',
       jobs: 'Jobs',
       applications: 'Applications',
       profile: 'Profile',
@@ -761,6 +763,7 @@ export const translations: Record<Language, TranslationTree> = {
       dashboard: 'ড্যাশবোর্ড',
       learn: 'শিখুন',
       practice: 'অনুশীলন',
+      skills: 'দক্ষতা',
       jobs: 'চাকরি',
       applications: 'আবেদনসমূহ',
       profile: 'প্রোফাইল',

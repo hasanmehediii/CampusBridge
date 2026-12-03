@@ -71,17 +71,28 @@ Platform practice questions only. Assessment and company questions return 404. P
 | GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options, or coding sample cases with `judgeAvailable: false` |
 | POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
 
+## Assessments
+
+Platform tests (V3). Student only; anyone else's attempt is 404. Rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §6. No response carries answer keys, explanations or which questions were right.
+
+| Method | Path | Rule |
+| --- | --- | --- |
+| GET | `/api/v1/assessments` | Published platform tests in track order, each with the student's `standing` (state, open attempt, best score, `retakeAvailableAt`) |
+| GET | `/api/v1/assessments/{assessmentId}` | One platform test with its standing |
+| POST | `/api/v1/assessments/{assessmentId}/attempts` | CSRF. Starts a timed attempt or returns the open one, with `serverNow`. 409 `ALREADY_PASSED`, 409 `RETAKE_COOLDOWN`, 503 `JUDGE_DISABLED` for coding tests |
+| GET | `/api/v1/attempts/{attemptId}` | Own attempt with questions and saved choices. Past the deadline it is graded and returned without questions |
+| PUT | `/api/v1/attempts/{attemptId}/answers/{questionId}` | CSRF. `{optionKey}`. 409 `ATTEMPT_EXPIRED` from the deadline, 409 `ATTEMPT_CLOSED` after submit, 400 `UNKNOWN_OPTION` |
+| POST | `/api/v1/attempts/{attemptId}/submit` | CSRF, idempotent. Grades; a platform pass writes evidence and raises the verified level |
+| GET | `/api/v1/attempts/{attemptId}/result` | Score, outcome, evidence and `retakeAvailableAt`. 409 `ATTEMPT_IN_PROGRESS` before the end |
+| GET | `/api/v1/students/me/evidence` | The student's evidence from passed platform tests, newest first |
+
 ## Planned
 
 These routes are agreed but not built. Add their OpenAPI schemas as each one lands. Rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §6 and §8.
 
 | Method | Path | Rule |
 | --- | --- | --- |
-| GET | `/api/v1/assessments`, `/api/v1/assessments/{id}` | Student. Platform tests, plus company tests the student is invited to |
-| POST | `/api/v1/assessments/{id}/attempts` | Student. Server sets the deadline; returns the open attempt if one exists |
-| PUT | `/api/v1/attempts/{id}/answers/{questionId}` | Own attempt. 409 `ATTEMPT_EXPIRED` after the deadline |
-| POST | `/api/v1/attempts/{id}/submit` | Own attempt, idempotent. Grades and writes evidence on a platform pass |
-| GET | `/api/v1/attempts/{id}/result` | Own attempt. Company results follow the organization's policy |
+| GET | `/api/v1/assessments` (company tests) | Student. Company tests the student is invited to, next to the platform tests |
 | POST, GET | `/api/v1/submissions`, `/api/v1/submissions/{id}` | Own attempts. 202 and poll. 503 `JUDGE_DISABLED` while the judge is off |
 | POST | `/api/v1/organizations/{orgId}/questions` | Approved member. Company question authoring |
 | GET, POST | `/api/v1/organizations/{orgId}/assessments` | Approved member. Company tests |

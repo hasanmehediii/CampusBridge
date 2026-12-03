@@ -213,6 +213,197 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /api/v1/assessments:
+    get:
+      operationId: listAssessments
+      summary: List published platform tests with the student's standing
+      description: >-
+        Student only. One entry per published platform test, in track order. No answer keys or explanations.
+      tags: [assessments]
+      responses:
+        '200':
+          description: Platform tests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/AssessmentSummary'}
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/assessments/{assessmentId}:
+    get:
+      operationId: getAssessment
+      summary: One platform test with the student's standing
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AssessmentId'
+      responses:
+        '200':
+          description: The test.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentDetail'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/assessments/{assessmentId}/attempts:
+    post:
+      operationId: startAttempt
+      summary: Start a timed attempt, or return the open one
+      description: >-
+        Student only, CSRF required. The server sets `startedAt` and `deadlineAt`; `serverNow` lets the client correct
+        its countdown. An open attempt past its deadline is graded first. 409 `ALREADY_PASSED` once the test is
+        passed, 409 `RETAKE_COOLDOWN` within the cooldown after a failed attempt (24 hours by default), and 503
+        `JUDGE_DISABLED` for a test with coding questions.
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AssessmentId'
+      responses:
+        '200':
+          description: The open attempt with its questions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptView'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /api/v1/attempts/{attemptId}:
+    get:
+      operationId: getAttempt
+      summary: The student's own attempt
+      description: >-
+        Own attempt only; anyone else's is 404. An attempt past its deadline is graded and returned with status
+        `GRADED` and no questions.
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The attempt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptView'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/attempts/{attemptId}/answers/{questionId}:
+    put:
+      operationId: saveAnswer
+      summary: Save one answer
+      description: >-
+        Own open attempt, CSRF required. Replaces the saved choice for the question. 409 `ATTEMPT_EXPIRED` at or after
+        the deadline (the attempt is then graded), 409 `ATTEMPT_CLOSED` after submit, 400 `UNKNOWN_OPTION`, 404 for a
+        question that is not in the test.
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveAnswerRequest'
+      responses:
+        '200':
+          description: The saved answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedAnswer'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/attempts/{attemptId}/submit:
+    post:
+      operationId: submitAttempt
+      summary: Submit and grade
+      description: >-
+        Own attempt, CSRF required, idempotent: a repeat returns the existing result. A passed platform test writes
+        `skill_evidence` and raises the verified level in the same transaction.
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/attempts/{attemptId}/result:
+    get:
+      operationId: getAttemptResult
+      summary: The result of an ended attempt
+      description: >-
+        Own attempt. Score only: which questions were right is not returned, so retakes cannot reveal the key.
+        409 `ATTEMPT_IN_PROGRESS` before the attempt ends.
+      tags: [assessments]
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResult'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/students/me/evidence:
+    get:
+      operationId: listOwnEvidence
+      summary: The student's verified skill evidence, newest first
+      tags: [assessments]
+      responses:
+        '200':
+          description: Evidence from passed platform tests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/EvidenceItem'}
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
   /api/v1/auth/csrf:
     get:
       operationId: getCsrfToken
@@ -984,6 +1175,16 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    AssessmentId:
+      name: assessmentId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    AttemptId:
+      name: attemptId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     JobId:
       name: jobId
       in: path
@@ -1612,3 +1813,132 @@ components:
                   minLevel: {type: integer}
         events: {type: array, items: {$ref: '#/components/schemas/ApplicationEvent'}}
         allowedStatuses: {type: array, items: {$ref: '#/components/schemas/ApplicationStatus'}}
+    StudentStanding:
+      type: object
+      required: [state, openAttemptId, lastAttemptId, bestPercent, attemptCount, retakeAvailableAt]
+      properties:
+        state: {type: string, enum: [NOT_STARTED, IN_PROGRESS, PASSED, FAILED]}
+        openAttemptId: {type: [string, 'null'], format: uuid}
+        lastAttemptId: {type: [string, 'null'], format: uuid}
+        bestPercent: {type: [number, 'null']}
+        attemptCount: {type: integer}
+        retakeAvailableAt:
+          type: [string, 'null']
+          format: date-time
+          description: When a failed test may be started again; null when it can start now.
+    AssessmentSummary:
+      type: object
+      required: [id, title, skill, level, durationSeconds, passPercent, questionCount, totalPoints, standing]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        level: {type: integer, minimum: 1, maximum: 3}
+        durationSeconds: {type: integer}
+        passPercent: {type: integer}
+        questionCount: {type: integer}
+        totalPoints: {type: integer}
+        standing: {$ref: '#/components/schemas/StudentStanding'}
+    AssessmentDetail:
+      allOf:
+        - $ref: '#/components/schemas/AssessmentSummary'
+        - type: object
+          required: [descriptionMarkdown]
+          properties:
+            descriptionMarkdown: {type: string}
+    AssessmentRef:
+      type: object
+      required: [id, title, skill, level, passPercent]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        level: {type: integer}
+        passPercent: {type: integer}
+    AttemptQuestion:
+      type: object
+      description: A question as the candidate sees it. Never carries the answer key or explanation.
+      required: [id, position, kind, label, points, promptMarkdown, options, selectedOptionKey]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer}
+        kind: {type: string, enum: [MCQ, CODING]}
+        label: {type: [string, 'null']}
+        points: {type: integer}
+        promptMarkdown: {type: string}
+        options:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: {type: string}
+              label: {type: string}
+        selectedOptionKey: {type: [string, 'null']}
+    AttemptView:
+      type: object
+      required: [id, assessment, status, startedAt, deadlineAt, serverNow, questions]
+      properties:
+        id: {type: string, format: uuid}
+        assessment: {$ref: '#/components/schemas/AssessmentRef'}
+        status: {type: string, enum: [IN_PROGRESS, PENDING, GRADED]}
+        startedAt: {type: string, format: date-time}
+        deadlineAt: {type: string, format: date-time}
+        serverNow: {type: string, format: date-time}
+        questions:
+          type: array
+          description: Empty once the attempt has ended.
+          items: {$ref: '#/components/schemas/AttemptQuestion'}
+    SaveAnswerRequest:
+      type: object
+      required: [optionKey]
+      properties:
+        optionKey: {type: string, maxLength: 16}
+    SavedAnswer:
+      type: object
+      required: [questionId, optionKey, savedAt]
+      properties:
+        questionId: {type: string, format: uuid}
+        optionKey: {type: string}
+        savedAt: {type: string, format: date-time}
+    AttemptResult:
+      type: object
+      description: Score only. Per-question correctness and answer keys are never returned.
+      required: [id, assessment, status, outcome, earned, possible, percent, answeredCount, questionCount, startedAt,
+                 endedAt, endedBy, gradedAt, evidence, retakeAvailableAt]
+      properties:
+        id: {type: string, format: uuid}
+        assessment: {$ref: '#/components/schemas/AssessmentRef'}
+        status: {type: string, enum: [IN_PROGRESS, PENDING, GRADED]}
+        outcome: {type: [string, 'null'], enum: [PASSED, FAILED, PENDING, null]}
+        earned: {type: [number, 'null']}
+        possible: {type: integer}
+        percent: {type: number}
+        answeredCount: {type: integer}
+        questionCount: {type: integer}
+        startedAt: {type: string, format: date-time}
+        endedAt: {type: [string, 'null'], format: date-time}
+        endedBy: {type: [string, 'null'], enum: [SUBMIT, EXPIRY, null]}
+        gradedAt: {type: [string, 'null'], format: date-time}
+        evidence:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [skill, level, verifiedLevel]
+              properties:
+                skill: {$ref: '#/components/schemas/SkillRef'}
+                level: {type: integer}
+                verifiedLevel: {type: integer, description: The student's verified level after this pass.}
+        retakeAvailableAt: {type: [string, 'null'], format: date-time}
+    EvidenceItem:
+      type: object
+      required: [id, skill, level, percent, assessmentId, assessmentTitle, attemptId, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        level: {type: integer}
+        percent: {type: number}
+        assessmentId: {type: string, format: uuid}
+        assessmentTitle: {type: string}
+        attemptId: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}

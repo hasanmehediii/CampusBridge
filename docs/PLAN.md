@@ -39,7 +39,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 | 0 Contracts and scaffold | 0–2 | Agreed scope, routes, IDs, enums and owners; Compose healthy | Done |
 | 1 Access | 2–8 | Sign-in, roles, admin approval, cross-org denial, private CVs | Done |
 | 2 Learning and jobs | 8–16 | Lesson progress persists; an approved organization's job appears in search | Done |
-| 3 Tests → evidence → match → apply | 16–24 | A real test pass changes the verified level and the match; apply once | Apply done; **tests and evidence pending (V3)** |
+| 3 Tests → evidence → match → apply | 16–24 | A real test pass changes the verified level and the match; apply once | Done (platform tests in V3) |
 | 4 Company tests and judge decision | 24–32 | Recruiter invites, student completes a timed test, recruiter sees the grade; judge decided | **Pending**. Judge decided: disabled |
 | 5 Hardening | 32–40 | Negative tests, responsive and empty states, restart persistence | Ongoing per feature |
 | 6 Demo packaging | 40–46 | Clean-clone run, demo seed, rehearsed script, fallback recording | Seed and backup done |
@@ -50,7 +50,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 - [x] Student and recruiter registration, sessions, admin approval, role isolation
 - [x] Student profile, private synthetic PDF CV, authorized download
 - [x] Seven tracks with lessons, progress and practice feedback; interactive labs
-- [ ] Server-timed theory test, deterministic score, verified evidence, no answer keys exposed
+- [x] Server-timed theory test, deterministic score, verified evidence, no answer keys exposed
 - [x] Job publish, search and filters, explained match with track links
 - [x] Unique application, recruiter applicant view, status visible to the student
 - [ ] Company test builder, invitation, grading and authorized results
@@ -61,18 +61,11 @@ Who owns what, how the team works, what is left and which proposals are still op
 
 ## Remaining work
 
-**Sojib: assessments (V3), next**
-1. V3 migration: `assessments`, `assessment_questions`, `assessment_invitations`, `attempts`, `answers`, `skill_evidence`. Load the platform tests that are already in the YAML files.
-2. Platform tests: start, save, submit, expiry and grading, with evidence through `raiseVerifiedLevel`. Then the test workspace, the result page and `/skills`.
-3. Company tests: question authoring, publish and freeze, invitations (with Mim's hooks) and restricted results. Then the recruiter builder and results screens.
+**Sojib: assessments**
+1. ~~V3 migration and the platform tests from the YAML files.~~ Done.
+2. ~~Platform tests: start, save, submit, expiry, grading, evidence, the workspace, the result page and `/skills`.~~ Done, with tests for saving after the deadline, a repeated start and submit, another student's attempt, missing CSRF and no answer keys in any payload.
+3. **Next:** company tests. Question authoring, publish and freeze, invitations (with Mim's hooks) and restricted results, then the recruiter builder and results screens. The V3 tables are already there. Tests for another organization's test.
 4. The coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.
-5. Tests for:
-   - saving after the deadline
-   - a repeated start and a repeated submit
-   - another student's attempt and another organization's test
-   - missing CSRF
-   - the judge being disabled
-   - no answer keys in any payload
 
 **Mim**
 - The recruiter "invite to test" screen and the student invitation view, once the company tests above exist. The application hooks are ready.
@@ -99,12 +92,12 @@ These come from the December 1 proposal and the lane plan. None of them is built
 | --- | --- |
 | Role templates and a student target role, with a gap view | `role_templates` tables, `GET /roles`, `GET /students/me/gap` |
 | Level ladder: L1 for all seven skills, L2 for programming, SQL and DSA; the level is the highest pass | Content today has L1 tests only |
-| Platform retakes: 24-hour cooldown, shuffled order, best pass counts | 409 `RETAKE_COOLDOWN` with `retryAt` |
+| Shuffled question order on platform retakes | The cooldown and best-pass rule are built (ARCHITECTURE §6); shuffling is not |
 | "Tested · L2 · 83% · date" wording in the UI for verified skills | API keeps the name `verified` |
 | Applicant list sortable by match, test score or recency | CGPA is already excluded |
 | Fully blind first screen that also hides names | Open question |
-| Deriving the verified level only from `skill_evidence` | Today it is stored in `student_skills` (see ARCHITECTURE §11) |
+| Deriving the verified level only from `skill_evidence` | Today it is stored in `student_skills`, and `skill_evidence` is the record (see ARCHITECTURE §11) |
 | Loading catalog content in every profile, separate from demo data | Today content loads with the demo seed only |
 | springdoc-generated OpenAPI and `openapi-typescript` types; `.nvmrc` | OpenAPI is hand-written today |
-| Skill radar (verified vs declared) on `/skills`; a labelled "what-if" match projection on job detail | The what-if needs Mim |
+| Skill radar (verified vs declared) on `/skills`; a labelled "what-if" match projection on job detail | `/skills` exists with cards; the what-if needs Mim |
 | Company result visibility: score only, or score and answers? | Decide before building company results |
