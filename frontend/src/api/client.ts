@@ -23,13 +23,33 @@ export function apiPut<T>(path: string, body: unknown, signal?: AbortSignal): Pr
   return request<T>('PUT', path, body, signal);
 }
 
+export function apiPost<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>('POST', path, body, signal);
+}
+
+export function apiPatch<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>('PATCH', path, body, signal);
+}
+
+export function apiDelete(path: string, signal?: AbortSignal): Promise<void> {
+  return request<void>('DELETE', path, undefined, signal);
+}
+
+/** Multipart upload of one file in a part named `file`. The browser sets the multipart boundary. */
+export function apiUpload<T>(path: string, file: File, signal?: AbortSignal): Promise<T> {
+  const form = new FormData();
+  form.append('file', file);
+  return request<T>('POST', path, form, signal);
+}
+
 async function request<T>(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (method !== 'GET') {
     const csrf = await getCsrfToken();
     headers[csrf.headerName] = csrf.token;
   }
-  if (body !== undefined) {
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -38,7 +58,7 @@ async function request<T>(method: string, path: string, body: unknown, signal?: 
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: 'same-origin',
       signal,
     });
@@ -54,6 +74,9 @@ async function request<T>(method: string, path: string, body: unknown, signal?: 
       clearCsrfToken();
     }
     throw await toApiError(response);
+  }
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
+    return undefined as T;
   }
   // Callers rely on the documented contract for the response type.
   return (await response.json()) as T;
