@@ -4,6 +4,7 @@ import com.campusbridge.common.ApiException;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.IdentityService;
 import com.campusbridge.identity.Role;
+import com.campusbridge.profile.dto.ProfileDtos.ApplicantProfileResponse;
 import com.campusbridge.profile.dto.ProfileDtos.StudentProfileResponse;
 import com.campusbridge.profile.dto.ProfileDtos.UpdateStudentProfileRequest;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,19 @@ public class ProfileService {
                 clean(request.portfolioUrl()), clean(request.bio()), clock.instant());
         profiles.flush();
         return toResponse(profile);
+    }
+
+    /**
+     * For the recruitment module only: the profile an applicant shares with the organization they applied to. The
+     * caller must already have checked that the recruiter may see this application. CGPA is left out.
+     */
+    @Transactional(readOnly = true)
+    public ApplicantProfileResponse applicantView(UUID studentId) {
+        StudentProfile p = profiles.findById(studentId).orElseThrow(() -> ApiException.notFound("Student profile"));
+        var account = identity.get(studentId);
+        return new ApplicantProfileResponse(p.getUserId(), account.displayName(), account.email(), p.getUniversity(),
+                p.getDegree(), p.getDepartment(), p.getSemester(), p.getGraduationYear(), p.getGithubUrl(),
+                p.getPortfolioUrl(), p.getBio());
     }
 
     private StudentProfile requireOwn(CurrentUser user) {
