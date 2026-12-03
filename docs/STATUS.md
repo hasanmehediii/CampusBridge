@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `eac8c96` (PR #22); `feature/assessments-v3` adds platform tests. Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `fe60ff1` (PR #23, platform tests). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -43,6 +43,11 @@ Company tests and invitations (Sojib, with Mim's invite screens). The full list 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `docs/er-diagram` (Sojib).**
+  - ARCHITECTURE §4 gets a map of all 25 tables and one ER diagram per migration (V1–V4), with columns, keys and relationships taken from the migration files.
+  - Sequence diagrams for sign-in with CSRF (§3), a platform test from start to evidence (§6), and apply and review (§7). State diagrams for attempts and applications.
+  - Verified: all 11 Mermaid blocks rendered with Mermaid 11 in Chromium. Application transitions were checked against `ApplicationStatus.canMoveTo`.
 
 - **2026-12-04 · `feature/assessments-v3` (Sojib).**
   - V3 migration: `assessments`, `assessment_questions`, `assessment_invitations`, `attempts`, `answers`, `skill_evidence`. Flyway `out-of-order` is on because V4 shipped first.

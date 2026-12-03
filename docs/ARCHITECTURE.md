@@ -80,6 +80,31 @@ flowchart LR
 - Organization access is checked in the service with `OrganizationService.requireMember` or `requireApprovedMember`. A non-member, or a resource from another organization, gets **404**. A pending organization gets 403 `ORGANIZATION_NOT_APPROVED` for job work.
 - UUIDs are not authorization. Cross-organization reads and writes must fail. This is covered by integration tests.
 
+**Sign-in flow.** The session lives in an HttpOnly cookie; the browser never stores a token.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (React)
+  participant G as Nginx gateway
+  participant A as API (identity)
+  participant D as PostgreSQL
+  B->>G: GET /api/v1/auth/csrf
+  G->>A: proxy (same origin)
+  A-->>B: {headerName, token} + session cookie
+  B->>A: POST /auth/login {email, password} + X-CSRF-TOKEN
+  A->>A: LoginRateLimiter: 429 RATE_LIMITED after repeated failures
+  A->>D: find user by normalized email, check bcrypt hash
+  alt wrong email or password
+    A-->>B: 401 INVALID_CREDENTIALS (same message for both)
+  else correct
+    A->>A: change the session id, store the principal (id, role)
+    A-->>B: Me (id, email, role, display name)
+  end
+  B->>A: GET /csrf again (the token changes after sign-in)
+  B->>A: later requests: cookie + CSRF header on every write
+  A->>A: SecurityConfig checks the role path, then the service checks ownership
+```
+
 ## 4. Data model
 
 Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migration is never edited; changes go in the next number.
@@ -94,9 +119,337 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 
 **Ordering notes:**
 - V4 was applied before V3, so Flyway runs with `out-of-order: true`: a database created in between applies V3 after V4. V3 does not reference `applications`; `assessment_invitations.application_id` stays a plain nullable UUID until V5 or later adds its foreign key.
-- A database created before V2 existed needs `down -v` or Flyway `outOfOrder`.
 
 **Conventions:** UUID primary keys, `Instant` in UTC, explicit constraints and indexes, and no destructive cascades on application history.
+
+### Table map
+
+All 25 tables and how they connect. Arrows follow foreign keys; the dotted line has no foreign key yet. The detailed diagrams below list each table's columns. They leave out `created_at`, `updated_at` and the optimistic-lock `version` columns.
+
+```mermaid
+erDiagram
+  users ||--o| student_profiles : "is a student"
+  users ||--o{ org_members : "member of"
+  organizations ||--|{ org_members : has
+  users ||--o{ audit_events : acts
+  skills ||--o{ student_skills : ""
+  student_profiles ||--o{ student_skills : ""
+  student_profiles ||--o{ cv_files : uploads
+  skills ||--o{ tracks : teaches
+  tracks ||--|{ modules : ""
+  modules ||--|{ lessons : ""
+  lessons ||--o{ lesson_progress : ""
+  student_profiles ||--o{ lesson_progress : ""
+  skills ||--o{ questions : ""
+  questions ||--o{ question_options : ""
+  questions ||--o{ coding_cases : ""
+  assessments ||--|{ assessment_questions : freezes
+  questions ||--o{ assessment_questions : ""
+  assessments ||--o{ assessment_invitations : ""
+  assessments ||--o{ attempts : ""
+  student_profiles ||--o{ attempts : takes
+  attempts ||--o{ answers : ""
+  attempts ||--o| skill_evidence : "a pass creates"
+  organizations ||--o{ jobs : posts
+  jobs ||--|{ job_skills : requires
+  skills ||--o{ job_skills : ""
+  jobs ||--o{ applications : ""
+  student_profiles ||--o{ applications : submits
+  cv_files ||--o{ applications : "snapshot of"
+  applications ||--|{ application_events : history
+  applications |o..o{ assessment_invitations : "application_id"
+```
+
+### V1: identity, organizations and profiles (Akram)
+
+```mermaid
+erDiagram
+  users {
+    uuid id PK
+    varchar email UK "lower-case, trimmed"
+    varchar password_hash "bcrypt"
+    varchar display_name
+    varchar role "STUDENT, RECRUITER, ADMIN"
+    boolean enabled
+  }
+  organizations {
+    uuid id PK
+    varchar name
+    varchar website
+    varchar description
+    varchar status "PENDING, APPROVED, REJECTED, SUSPENDED"
+    uuid created_by FK
+    uuid approved_by FK "admin"
+    timestamptz approved_at
+  }
+  org_members {
+    uuid org_id PK, FK
+    uuid user_id PK, FK
+    varchar member_role "OWNER, MEMBER"
+  }
+  skills {
+    uuid id PK
+    varchar slug UK "one of the seven track slugs"
+    varchar name
+    varchar category
+  }
+  student_profiles {
+    uuid user_id PK, FK
+    varchar university
+    varchar degree
+    varchar department
+    int semester "1-16"
+    int graduation_year
+    numeric cgpa "0-4, never used in matching"
+    varchar github_url
+    varchar portfolio_url
+    varchar bio
+  }
+  student_skills {
+    uuid student_id PK, FK
+    uuid skill_id PK, FK
+    int declared_level "0-3, set by the student"
+    int verified_level "0-3, only from evidence, never lowered"
+    timestamptz evidence_at
+  }
+  cv_files {
+    uuid id PK
+    uuid student_id FK
+    varchar storage_key UK "file name on the private volume"
+    varchar original_name
+    bigint size_bytes "max 5 MB"
+    varchar mime_type "application/pdf"
+    char sha256
+  }
+  audit_events {
+    uuid id PK
+    uuid actor_id FK
+    varchar action
+    varchar resource_type
+    uuid resource_id
+    varchar detail
+  }
+  users ||--o| student_profiles : ""
+  users ||--o{ org_members : ""
+  organizations ||--|{ org_members : ""
+  users ||--o{ organizations : "creates, approves"
+  student_profiles ||--o{ student_skills : ""
+  skills ||--o{ student_skills : ""
+  student_profiles ||--o{ cv_files : ""
+  users ||--o{ audit_events : ""
+```
+
+### V2: learning, questions and progress (Sojib)
+
+```mermaid
+erDiagram
+  tracks {
+    uuid id PK
+    uuid skill_id FK
+    varchar slug UK "equals the skill slug"
+    varchar title
+    varchar summary
+    int position
+    boolean published
+  }
+  modules {
+    uuid id PK
+    uuid track_id FK
+    varchar title
+    int position "unique per track"
+  }
+  lessons {
+    uuid id PK
+    uuid module_id FK
+    varchar slug UK
+    varchar title
+    int minutes
+    text body_md "sanitized Markdown"
+    int position
+    boolean published
+  }
+  lesson_progress {
+    uuid student_id PK, FK
+    uuid lesson_id PK, FK
+    timestamptz completed_at "null = unmarked"
+  }
+  questions {
+    uuid id PK
+    varchar slug UK "platform content only"
+    uuid owner_org_id FK "null = platform question"
+    uuid skill_id FK
+    varchar kind "MCQ, CODING"
+    varchar purpose "PRACTICE, ASSESSMENT"
+    varchar label
+    varchar difficulty "EASY, MEDIUM, HARD"
+    int points
+    text prompt_md
+    text explanation_md "server-only for tests"
+    jsonb answer_key_json "server-only"
+    varchar language "coding only"
+  }
+  question_options {
+    uuid question_id PK, FK
+    varchar option_key PK
+    varchar label
+    int position
+  }
+  coding_cases {
+    uuid id PK
+    uuid question_id FK
+    int position
+    text input
+    text expected
+    boolean hidden "hidden cases are server-only"
+    int weight
+  }
+  skills ||--o{ tracks : ""
+  tracks ||--|{ modules : ""
+  modules ||--|{ lessons : ""
+  lessons ||--o{ lesson_progress : ""
+  student_profiles ||--o{ lesson_progress : ""
+  skills ||--o{ questions : ""
+  organizations |o--o{ questions : "owns company questions"
+  questions ||--o{ question_options : ""
+  questions ||--o{ coding_cases : ""
+```
+
+### V3: assessments, attempts and evidence (Sojib)
+
+```mermaid
+erDiagram
+  assessments {
+    uuid id PK
+    varchar slug UK "platform tests"
+    varchar type "PLATFORM, COMPANY"
+    uuid owner_org_id FK "COMPANY only"
+    uuid skill_id FK "PLATFORM only"
+    int level "1-3, PLATFORM only"
+    varchar title
+    text description_md
+    int duration_seconds
+    int pass_percent
+    varchar status "DRAFT, PUBLISHED, CLOSED"
+    timestamptz published_at
+    uuid created_by FK
+  }
+  assessment_questions {
+    uuid assessment_id PK, FK
+    uuid question_id PK, FK
+    int position
+    int points "frozen at publish"
+  }
+  assessment_invitations {
+    uuid id PK
+    uuid assessment_id FK
+    uuid student_id FK
+    uuid application_id "no FK yet (V4 came first)"
+    uuid invited_by FK
+    varchar status "INVITED, STARTED, SUBMITTED, EXPIRED, GRADED"
+    timestamptz expires_at
+  }
+  attempts {
+    uuid id PK
+    uuid assessment_id FK
+    uuid student_id FK
+    uuid invitation_id FK, UK "company tests"
+    varchar status "IN_PROGRESS, PENDING, GRADED"
+    timestamptz started_at "set by the server"
+    timestamptz deadline_at "set by the server"
+    timestamptz ended_at
+    varchar ended_by "SUBMIT, EXPIRY"
+    varchar outcome "PASSED, FAILED, PENDING"
+    numeric earned
+    int possible
+    numeric percent
+    varchar grader_version
+    timestamptz graded_at
+  }
+  answers {
+    uuid attempt_id PK, FK
+    uuid question_id PK, FK
+    varchar selected_option_key
+    text code "coding, later"
+    numeric earned
+    timestamptz saved_at "before the deadline only"
+  }
+  skill_evidence {
+    uuid id PK
+    uuid student_id FK
+    uuid skill_id FK
+    int level
+    uuid assessment_id FK
+    uuid attempt_id FK, UK
+    numeric percent
+  }
+  assessments ||--|{ assessment_questions : ""
+  questions ||--o{ assessment_questions : ""
+  skills |o--o{ assessments : "platform"
+  organizations |o--o{ assessments : "company"
+  assessments ||--o{ assessment_invitations : ""
+  student_profiles ||--o{ assessment_invitations : ""
+  assessment_invitations |o--o| attempts : "one attempt"
+  assessments ||--o{ attempts : ""
+  student_profiles ||--o{ attempts : ""
+  attempts ||--o{ answers : ""
+  questions ||--o{ answers : ""
+  attempts ||--o| skill_evidence : ""
+  skills ||--o{ skill_evidence : ""
+  student_profiles ||--o{ skill_evidence : ""
+```
+
+A partial unique index allows one `IN_PROGRESS` attempt per student and test.
+
+### V4: jobs and applications (Mim)
+
+```mermaid
+erDiagram
+  jobs {
+    uuid id PK
+    uuid org_id FK
+    varchar title
+    varchar description
+    varchar employment_type "INTERNSHIP, FULL_TIME, PART_TIME"
+    varchar experience_level "ENTRY, JUNIOR, MID"
+    varchar work_mode "ONSITE, REMOTE, HYBRID"
+    varchar location
+    int salary_min
+    int salary_max
+    timestamptz deadline
+    varchar status "DRAFT, PUBLISHED, CLOSED"
+    timestamptz published_at
+    uuid created_by FK
+  }
+  job_skills {
+    uuid job_id PK, FK
+    uuid skill_id PK, FK
+    boolean required "weight 2, preferred 1"
+    int min_level "1-3"
+  }
+  applications {
+    uuid id PK
+    uuid job_id FK "unique with student_id"
+    uuid student_id FK
+    uuid cv_file_id FK "the CV submitted"
+    jsonb requirement_snapshot "job skills at apply time"
+    varchar status "APPLIED ... WITHDRAWN"
+  }
+  application_events {
+    uuid id PK
+    uuid application_id FK
+    uuid actor_id FK
+    varchar from_status
+    varchar to_status
+  }
+  organizations ||--o{ jobs : ""
+  jobs ||--|{ job_skills : ""
+  skills ||--o{ job_skills : ""
+  jobs ||--o{ applications : ""
+  student_profiles ||--o{ applications : ""
+  cv_files ||--o{ applications : ""
+  applications ||--|{ application_events : ""
+  users ||--o{ application_events : ""
+```
 
 ## 5. Learning and practice
 
@@ -167,6 +520,56 @@ Platform tests are built. Company tests, invitations and coding questions in tes
 - `/tests/attempts/:attemptId/result` shows the score ring with the pass mark, the evidence and links to jobs, or the retake time and the track.
 - Planned: the recruiter test builder and results.
 
+**Platform test flow** (the demo's main beat):
+
+```mermaid
+sequenceDiagram
+  participant S as Student (React)
+  participant A as AssessmentService
+  participant G as GradingService
+  participant K as StudentSkillService
+  participant D as PostgreSQL
+  S->>A: POST /assessments/{id}/attempts
+  A->>D: passed already? in cooldown? open attempt?
+  A->>D: INSERT attempt (started_at, deadline_at from Clock)
+  A-->>S: AttemptView: questions without keys + serverNow
+  loop each choice
+    S->>A: PUT /attempts/{id}/answers/{questionId}
+    A->>D: SELECT attempt FOR UPDATE
+    alt now >= deadline
+      A->>A: grade (ended_by EXPIRY)
+      A-->>S: 409 ATTEMPT_EXPIRED
+    else on time
+      A->>D: upsert the answer
+      A-->>S: Saved
+    end
+  end
+  S->>A: POST /attempts/{id}/submit
+  A->>D: SELECT attempt FOR UPDATE (repeat submit: return the stored result)
+  A->>G: grade(frozen questions, keys, saved answers, pass mark)
+  G-->>A: earned, percent, PASSED or FAILED
+  A->>D: UPDATE attempt (status GRADED)
+  opt platform test passed
+    A->>D: INSERT skill_evidence
+    A->>K: raiseVerifiedLevel(student, skill, level)
+    K->>D: verified_level = GREATEST(old, new)
+  end
+  A-->>S: AttemptResult (score only)
+  Note over S,D: One transaction. MatchService then reads the new verified level for every job.
+```
+
+**Attempt states:**
+
+```mermaid
+stateDiagram-v2
+  [*] --> IN_PROGRESS: start (server sets deadline)
+  IN_PROGRESS --> GRADED: submit
+  IN_PROGRESS --> GRADED: deadline passed (next access or the one-minute sweep)
+  IN_PROGRESS --> PENDING: a coding answer waits for the judge (later)
+  PENDING --> GRADED: regraded
+  GRADED --> [*]
+```
+
 ## 7. Jobs, matching and applications
 
 **Jobs.** A job has a title, description, type, level, work mode, location, an optional salary range, a deadline and up to 15 skills (required or preferred, minimum level 1–3).
@@ -201,6 +604,58 @@ match        = round_half_up(100 × Σ(weight × contribution) / Σ weight)
 | Any nonterminal status | WITHDRAWN | Student |
 
 - Recruiters see the applicant profile without CGPA, the submitted CV, the match breakdown and the timeline.
+
+**Application states** (`ApplicationStatus.canMoveTo`):
+
+```mermaid
+stateDiagram-v2
+  [*] --> APPLIED: student applies
+  APPLIED --> INVITED: company test invitation (planned)
+  SHORTLISTED --> INVITED: company test invitation (planned)
+  INVITED --> ASSESSED: invited attempt graded
+  APPLIED --> SHORTLISTED: recruiter
+  INVITED --> SHORTLISTED: recruiter
+  ASSESSED --> SHORTLISTED: recruiter
+  SHORTLISTED --> OFFERED: recruiter
+  APPLIED --> REJECTED: recruiter
+  INVITED --> REJECTED: recruiter
+  ASSESSED --> REJECTED: recruiter
+  SHORTLISTED --> REJECTED: recruiter
+  APPLIED --> WITHDRAWN: student
+  SHORTLISTED --> WITHDRAWN: student
+  OFFERED --> [*]
+  REJECTED --> [*]
+  WITHDRAWN --> [*]
+```
+
+OFFERED, REJECTED and WITHDRAWN are final. INVITED and ASSESSED can also move to WITHDRAWN. Those arrows are left out above to keep the diagram readable.
+
+**Apply and review flow:**
+
+```mermaid
+sequenceDiagram
+  participant S as Student
+  participant R as Recruiter
+  participant A as ApplicationService
+  participant O as OrganizationService
+  participant D as PostgreSQL
+  S->>A: POST /jobs/{jobId}/applications {cvId}
+  A->>D: job published, organization approved, deadline not passed?
+  A->>D: already applied? CV owned by this student?
+  A->>D: INSERT application (CV reference + snapshot of the job's skills)
+  A->>D: INSERT application_event (null → APPLIED), audit
+  A-->>S: application with timeline
+  R->>A: GET /organizations/{orgId}/jobs/{jobId}/applications
+  A->>O: requireApprovedMember(orgId, recruiter)
+  Note over A,O: Not a member, or another organization's job: 404
+  A-->>R: applicants with match breakdown, no CGPA
+  R->>A: PATCH /organizations/{orgId}/applications/{id}/status {SHORTLISTED}
+  A->>A: canMoveTo check, else 409 INVALID_TRANSITION
+  A->>D: UPDATE status + INSERT application_event
+  A-->>R: updated application
+  S->>A: GET /students/me/applications
+  A-->>S: status SHORTLISTED with timeline
+```
 
 ## 8. Code execution (disabled)
 
