@@ -1,12 +1,189 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+    scroll-behavior: smooth;
+    font-family:
+      'Plus Jakarta Sans',
+      'Inter',
+      'Hind Siliguri',
+      'Noto Sans Bengali',
+      'SolaimanLipi',
+      'Vrinda',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html[lang="bn"] body {
+    line-height: 1.65;
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50;
+    @apply min-h-screen bg-[#f5faf8] text-slate-950 transition-colors duration-200 dark:bg-[#060f12] dark:text-slate-50;
+  }
+
+  ::selection {
+    @apply bg-emerald-600/20 text-emerald-950 dark:bg-emerald-400/25 dark:text-emerald-100;
+  }
+}
+
+/* Subtle engineering grid pattern for Hero & featured surfaces */
+@layer utilities {
+  .bg-cb-grid {
+    background-image:
+      linear-gradient(to right, rgba(13, 148, 136, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(13, 148, 136, 0.07) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .dark .bg-cb-grid {
+    background-image:
+      linear-gradient(to right, rgba(45, 212, 191, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(45, 212, 191, 0.065) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  @keyframes cb-spin-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes cb-spin-reverse {
+    from {
+      transform: rotate(360deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes cb-float-slow {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes cb-float-delayed {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes cb-shield-y {
+    0% {
+      transform: rotateX(7deg) rotateY(0deg);
+    }
+    50% {
+      transform: rotateX(-4deg) rotateY(180deg);
+    }
+    100% {
+      transform: rotateX(7deg) rotateY(360deg);
+    }
+  }
+
+  @keyframes cb-shadow-y {
+    0%,
+    50%,
+    100% {
+      transform: scaleX(1) scaleY(1);
+      opacity: 0.36;
+    }
+    25%,
+    75% {
+      transform: scaleX(0.45) scaleY(0.85);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes cb-orbit-3d {
+    from {
+      transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+    }
+    to {
+      transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg);
+    }
+  }
+
+  @keyframes cb-sheen {
+    0%,
+    100% {
+      opacity: 0.18;
+      transform: translateX(-18%) skewX(-18deg);
+    }
+    50% {
+      opacity: 0.45;
+      transform: translateX(22%) skewX(-18deg);
+    }
+  }
+
+  .animate-cb-spin-slow {
+    animation: cb-spin-slow 28s linear infinite;
+  }
+
+  .animate-cb-spin-reverse {
+    animation: cb-spin-reverse 42s linear infinite;
+  }
+
+  .animate-cb-float-slow {
+    animation: cb-float-slow 5.5s ease-in-out infinite;
+  }
+
+  .animate-cb-float-delayed {
+    animation: cb-float-delayed 6.5s ease-in-out 1.2s infinite;
+  }
+
+  .animate-cb-shield-y {
+    animation: cb-shield-y 12s linear infinite;
+  }
+
+  .animate-cb-shadow-y {
+    animation: cb-shadow-y 12s linear infinite;
+  }
+
+  .animate-cb-orbit-3d {
+    animation: cb-orbit-3d 18s linear infinite;
+  }
+
+  .animate-cb-sheen {
+    animation: cb-sheen 6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-cb-spin-slow,
+    .animate-cb-spin-reverse,
+    .animate-cb-float-slow,
+    .animate-cb-float-delayed,
+    .animate-cb-shield-y,
+    .animate-cb-shadow-y,
+    .animate-cb-orbit-3d,
+    .animate-cb-sheen {
+      animation: none;
+    }
   }
 }
 
@@ -25,7 +202,7 @@
     @apply mt-8 text-lg font-semibold text-slate-950 dark:text-slate-50;
   }
   .markdown-body a {
-    @apply font-medium text-indigo-700 underline underline-offset-2 dark:text-indigo-300;
+    @apply font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-300;
   }
   .markdown-body strong {
     @apply font-semibold text-slate-950 dark:text-slate-50;
@@ -43,10 +220,10 @@
     @apply overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-sm leading-6 text-slate-100 dark:bg-black/60 dark:ring-1 dark:ring-slate-800;
   }
   .markdown-body blockquote {
-    @apply border-l-4 border-indigo-300 pl-4 text-slate-700 dark:border-indigo-700 dark:text-slate-300;
+    @apply border-l-4 border-emerald-400 pl-4 text-slate-700 dark:border-emerald-700 dark:text-slate-300;
   }
   .markdown-body .table-scroll {
-    @apply overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-800;
+    @apply overflow-x-auto rounded-xl border border-slate-200 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-slate-800;
   }
   .markdown-body table {
     @apply w-full border-collapse text-left text-sm;

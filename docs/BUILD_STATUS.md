@@ -187,3 +187,26 @@ Updated 2026-12-03. Branch `feature/backup-restore`.
 5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
 6. The stack was removed with `down -v`.
 
+## Frontend UI, Landing, Navbar, Footer, Auth, Bangla/English i18n, and Light/Dark Mode
+
+Updated 2026-12-03.
+
+**Done:**
+
+- Added global `ThemeProvider` (`src/lib/theme.tsx`) and Tailwind v4 `@custom-variant dark` (`src/styles/index.css`) applying light/dark mode across every screen, persisted in `localStorage` (`cb-theme`).
+- Added global `LanguageProvider` (`src/lib/i18n.tsx`) and complete `en` / `bn` dictionaries (`src/lib/translations.ts`) supporting English and Bangla across Navbar, Footer, Landing page, Login, Register, Profile, Recruiter Organization, Admin Organizations, Learning pages, guards, and error helpers.
+- Built `Navbar` (`src/components/Navbar.tsx`) with brand mark (`BrandLogo`), role/section links, mobile drawer, language toggle (`EN` / `বাংলা`), and theme toggle; built `Footer` (`src/components/Footer.tsx`).
+- Built full Landing page (`src/app/HomePage.tsx`) with a grid-patterned mint/teal/emerald Hero, Y-axis rotating 3D vector shield (`src/components/HeroVisual.tsx`), viewport-pinned 3-step hero strip, student/recruiter workflow cards, color-coded 7 CSE tracks grid, explainable match formula card, transparency pillars, CTA banner, and live `/actuator/health` status.
+- Added `/docs` route (`src/app/DocsPage.tsx`, `src/lib/docsContent.ts`) linked from Navbar and Footer covering product vision, 4-layer architecture, modular monolith packages, core MVP rules, explainable matching formula, and P1 roadmap in both English and Bangla.
+- Generated `public/logo.png` and `public/favicon.svg` and wired them into `index.html` as the browser titlebar icon.
+- Added `prefix` input support (`src/components/form.tsx`) and URL normalization (`src/lib/urls.ts`) for GitHub (`https://github.com/`), Portfolio (`https://`), and Organization Website fields.
+- Redesigned `Navbar` as a floating pill header and `LoginPage` / `RegisterPage` with matching emerald/teal surfaces, password visibility toggle, password length indicator, and `?type=recruiter` support.
+
+**Verification:**
+
+- `npm run lint`: passed.
+- `npm run test`: 6 test files, 31 tests passed (including `tests/unit/theme-and-i18n.test.ts` and `tests/unit/urls.test.ts`).
+- `npm run build`: `tsc --noEmit` and `vite build` passed.
+- Headless Chrome verification against `vite preview` (with `/actuator/health`, `/api/v1/auth/me`, and `/api/v1/students/me` stubbed in the test script) confirmed desktop, zoom-ratio strip alignment, 375px mobile layout, light/dark toggle, Bangla/English persistence, `/docs` route, `/logo.png` favicon asset, URL prefixing, and strict auth/landing selectors. Full Compose backend-backed Playwright e2e specs were not run in this session.
+
+

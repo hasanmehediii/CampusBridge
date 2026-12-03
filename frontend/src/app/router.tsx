@@ -15,6 +15,10 @@ export const router = createBrowserRouter([
     Component: AppLayout,
     children: [
       { path: '/', Component: HomePage },
+      {
+        path: '/docs',
+        lazy: () => import('./DocsPage').then((m) => ({ Component: m.DocsPage })),
+      },
       { path: '/login', Component: LoginPage },
       { path: '/register', Component: RegisterPage },
       {

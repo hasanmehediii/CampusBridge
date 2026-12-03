@@ -1,102 +1,55 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useLogout, useMe } from '../features/auth/api';
-import type { Role } from '../features/auth/types';
+import { useEffect } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Footer } from '../components/Footer';
+import { Navbar } from '../components/Navbar';
+import { useLanguage } from '../lib/i18n';
 
-const NAV: Record<Role, { to: string; label: string }[]> = {
-  STUDENT: [
-    { to: '/learn', label: 'Learn' },
-    { to: '/profile', label: 'Profile' },
-  ],
-  RECRUITER: [
-    { to: '/recruiter', label: 'Organization' },
-    { to: '/learn', label: 'Learn' },
-  ],
-  ADMIN: [
-    { to: '/admin/organizations', label: 'Organizations' },
-    { to: '/learn', label: 'Learn' },
-  ],
-};
-
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-    isActive
-      ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200'
-      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-  }`;
-
-/** App shell with a role-based menu. The menu is a convenience; the API enforces access. */
+/** App shell with global Navbar, Footer, theme, and Bangla/English language controls. */
 export function AppLayout() {
-  const me = useMe();
-  const logout = useLogout();
-  const navigate = useNavigate();
-  const user = me.data ?? null;
+  const { t } = useLanguage();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const element = document.getElementById(targetId);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0 });
+  }, [location.pathname, location.hash]);
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col bg-[#f5faf8] text-slate-950 transition-colors duration-200 dark:bg-[#060f12] dark:text-slate-50">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 dark:focus:bg-slate-900"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:shadow-md focus:outline-2 focus:outline-emerald-700 dark:focus:bg-slate-900"
       >
-        Skip to content
+        {t.common.skipToContent}
       </a>
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Link to="/" className="font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-indigo-600">
-            CampusBridge
-          </Link>
-          <nav aria-label="Main" className="flex gap-1">
-            {user &&
-              NAV[user.role].map((item) => (
-                <NavLink key={item.to} to={item.to} className={navLinkClass}>
-                  {item.label}
-                </NavLink>
-              ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            {user ? (
-              <>
-                <span className="hidden text-slate-600 sm:inline dark:text-slate-400">{user.displayName}</span>
-                <button
-                  type="button"
-                  disabled={logout.isPending}
-                  onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/', { replace: true }) })}
-                  className="rounded-md px-3 py-2 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Sign out
-                </button>
-              </>
-            ) : (
-              !me.isPending && (
-                <>
-                  <NavLink to="/login" className={navLinkClass}>
-                    Sign in
-                  </NavLink>
-                  <Link
-                    to="/register"
-                    className="rounded-md bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                  >
-                    Register
-                  </Link>
-                </>
-              )
-            )}
-          </div>
-        </div>
-      </header>
-      <main id="main">
+      <Navbar />
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
-    </>
+      <Footer />
+    </div>
   );
 }
 
 export function NotFoundPage() {
+  const { t } = useLanguage();
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <p className="mt-2 text-slate-600 dark:text-slate-400">The page you opened does not exist.</p>
-      <Link to="/" className="mt-6 inline-block font-medium text-indigo-700 hover:underline dark:text-indigo-300">
-        Go to the home page
+    <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <p className="text-sm font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">404</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">{t.guards.notFoundTitle}</h1>
+      <p className="mt-3 text-slate-600 dark:text-slate-400">{t.guards.notFoundBody}</p>
+      <Link
+        to="/"
+        className="mt-8 inline-flex rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+      >
+        {t.common.backToHome}
       </Link>
     </div>
   );

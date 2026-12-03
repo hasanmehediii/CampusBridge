@@ -1,4 +1,5 @@
 import { Badge } from '../../components/form';
+import { useLanguage } from '../../lib/i18n';
 import type { OrganizationStatus } from '../auth/types';
 
 /** `OrganizationResponse` from the API. */
@@ -20,5 +21,6 @@ const tones = {
 } as const;
 
 export function StatusBadge({ status }: { status: OrganizationStatus }) {
-  return <Badge tone={tones[status]}>{status.charAt(0) + status.slice(1).toLowerCase()}</Badge>;
+  const { t } = useLanguage();
+  return <Badge tone={tones[status]}>{t.common.orgStatuses[status]}</Badge>;
 }

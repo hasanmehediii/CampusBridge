@@ -4,6 +4,7 @@ import { apiGet, apiPatch, type Page } from '../../api/client';
 import { describeError, shouldRetry } from '../../api/errors';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback';
 import { Badge, Button } from '../../components/form';
+import { formatTemplate, useLanguage } from '../../lib/i18n';
 import type { OrganizationStatus } from '../auth/types';
 import { StatusBadge, type Organization } from '../recruiter/organization';
 
@@ -11,14 +12,17 @@ const PAGE_SIZE = 20;
 const FILTERS: OrganizationStatus[] = ['PENDING', 'APPROVED', 'SUSPENDED', 'REJECTED'];
 
 /** Allowed admin moves; the server enforces the same table and answers 409 otherwise. */
-const ACTIONS: Record<OrganizationStatus, { to: OrganizationStatus; label: string; variant: 'primary' | 'secondary' | 'danger' }[]> = {
+const ACTIONS: Record<
+  OrganizationStatus,
+  { to: OrganizationStatus; labelKey: 'Approve' | 'Reject' | 'Suspend' | 'Reinstate'; variant: 'primary' | 'secondary' | 'danger' }[]
+> = {
   PENDING: [
-    { to: 'APPROVED', label: 'Approve', variant: 'primary' },
-    { to: 'REJECTED', label: 'Reject', variant: 'danger' },
+    { to: 'APPROVED', labelKey: 'Approve', variant: 'primary' },
+    { to: 'REJECTED', labelKey: 'Reject', variant: 'danger' },
   ],
-  APPROVED: [{ to: 'SUSPENDED', label: 'Suspend', variant: 'danger' }],
-  SUSPENDED: [{ to: 'APPROVED', label: 'Reinstate', variant: 'primary' }],
-  REJECTED: [{ to: 'APPROVED', label: 'Approve', variant: 'secondary' }],
+  APPROVED: [{ to: 'SUSPENDED', labelKey: 'Suspend', variant: 'danger' }],
+  SUSPENDED: [{ to: 'APPROVED', labelKey: 'Reinstate', variant: 'primary' }],
+  REJECTED: [{ to: 'APPROVED', labelKey: 'Approve', variant: 'secondary' }],
 };
 
 const adminKeys = {
@@ -29,6 +33,7 @@ export function AdminOrganizationsPage() {
   const [status, setStatus] = useState<OrganizationStatus>('PENDING');
   const [page, setPage] = useState(0);
   const queryClient = useQueryClient();
+  const { lang, t } = useLanguage();
 
   const list = useQuery({
     queryKey: adminKeys.organizations(status, page),
@@ -48,12 +53,10 @@ export function AdminOrganizationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Organizations</h1>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-        Approve organizations before their recruiters can publish jobs or tests. Every change is audited.
-      </p>
+      <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">{t.admin.title}</h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t.admin.subtitle}</p>
 
-      <div role="tablist" aria-label="Status" className="mt-6 flex flex-wrap gap-2">
+      <div role="tablist" aria-label={t.admin.statusTabLabel} className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map((value) => (
           <button
             key={value}
@@ -64,37 +67,39 @@ export function AdminOrganizationsPage() {
               setStatus(value);
               setPage(0);
             }}
-            className={`rounded-full px-3 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
               status === value
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
+                ? 'bg-indigo-600 text-white shadow-xs dark:bg-indigo-500'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             }`}
           >
-            {value.charAt(0) + value.slice(1).toLowerCase()}
+            {t.common.orgStatuses[value]}
           </button>
         ))}
       </div>
 
       {change.isError && (
-        <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
-          {describeError(change.error)}
+        <p role="alert" className="mt-4 text-sm font-medium text-red-700 dark:text-red-300">
+          {describeError(change.error, lang)}
         </p>
       )}
 
       <div className="mt-6">
         {list.isPending ? (
-          <LoadingState label="Loading organizations…" />
+          <LoadingState label={t.admin.loadingOrgs} />
         ) : list.isError ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
         ) : list.data.items.length === 0 ? (
-          <EmptyState title={`No ${status.toLowerCase()} organizations`} />
+          <EmptyState
+            title={`${t.admin.emptyPrefix} ${t.common.orgStatuses[status].toLowerCase()} ${t.admin.emptySuffix}`}
+          />
         ) : (
-          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
             {list.data.items.map((org) => (
-              <li key={org.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+              <li key={org.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium">{org.name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-slate-950 dark:text-white">{org.name}</p>
                     <StatusBadge status={org.status} />
                   </div>
                   {org.website && (
@@ -102,28 +107,35 @@ export function AdminOrganizationsPage() {
                       href={org.website}
                       target="_blank"
                       rel="noopener noreferrer nofollow"
-                      className="text-sm break-all text-indigo-700 hover:underline dark:text-indigo-300"
+                      className="mt-1 inline-block text-sm break-all text-indigo-700 hover:underline dark:text-indigo-300"
                     >
                       {org.website}
                     </a>
                   )}
                   {org.description && (
-                    <p className="mt-1 text-sm whitespace-pre-line text-slate-600 dark:text-slate-400">{org.description}</p>
+                    <p className="mt-1.5 text-sm whitespace-pre-line text-slate-600 dark:text-slate-400">
+                      {org.description}
+                    </p>
                   )}
-                  <p className="mt-1 text-xs text-slate-500">Registered {new Date(org.createdAt).toLocaleString()}</p>
+                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    {t.admin.registeredPrefix} {new Date(org.createdAt).toLocaleString()}
+                  </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  {ACTIONS[org.status].map((action) => (
-                    <Button
-                      key={action.to}
-                      variant={action.variant}
-                      busy={change.isPending && change.variables.id === org.id}
-                      onClick={() => change.mutate({ id: org.id, to: action.to })}
-                      aria-label={`${action.label} ${org.name}`}
-                    >
-                      {action.label}
-                    </Button>
-                  ))}
+                  {ACTIONS[org.status].map((action) => {
+                    const actionLabel = t.admin.actions[action.labelKey];
+                    return (
+                      <Button
+                        key={action.to}
+                        variant={action.variant}
+                        busy={change.isPending && change.variables.id === org.id}
+                        onClick={() => change.mutate({ id: org.id, to: action.to })}
+                        aria-label={`${actionLabel} ${org.name}`}
+                      >
+                        {actionLabel}
+                      </Button>
+                    );
+                  })}
                 </div>
               </li>
             ))}
@@ -132,13 +144,13 @@ export function AdminOrganizationsPage() {
       </div>
 
       {list.data && list.data.total > PAGE_SIZE && (
-        <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-sm">
+        <nav aria-label={t.admin.paginationLabel} className="mt-4 flex items-center justify-between text-sm">
           <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-            Previous
+            {t.common.previous}
           </Button>
-          <Badge>{`Page ${page + 1} of ${totalPages}`}</Badge>
+          <Badge>{formatTemplate(t.admin.pageBadge, { page: page + 1, total: totalPages })}</Badge>
           <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Next
+            {t.common.next}
           </Button>
         </nav>
       )}
