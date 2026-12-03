@@ -172,3 +172,18 @@ Updated 2026-12-03. Branch `feature/demo-cv`.
 
 **Verification:** `mvnw verify`: 52 tests, 0 failures, 0 skipped. The seed test downloads the CV and checks the PDF header, trailer and every xref offset. In Compose with the seed on, the demo student downloaded the CV and `pypdf` in strict mode read 1 page with the expected text.
 
+## Phase 6 backup and restore (Akram)
+
+Updated 2026-12-03. Branch `feature/backup-restore`.
+
+**Done:** `scripts/restore.sh` runs `pg_restore --clean --if-exists --no-owner --single-transaction`. `scripts/backup-cvs.sh` and `scripts/restore-cvs.sh` back up and restore a tar of the private CV volume through the API container. The README explains the steps.
+
+**Verification:** Compose project `cbbak` with the demo seed on:
+
+1. The demo student downloaded their CV.
+2. The database dump (23 KB) and CV archive (10 KB) were taken.
+3. `down -v` deleted both volumes.
+4. A fresh start had 1 user, the bootstrap admin.
+5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
+6. The stack was removed with `down -v`.
+
