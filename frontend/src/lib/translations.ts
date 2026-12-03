@@ -45,6 +45,7 @@ export interface TranslationTree {
     matching: string;
     docs: string;
     learn: string;
+    practice: string;
     profile: string;
     organization: string;
     organizations: string;
@@ -223,6 +224,17 @@ export interface TranslationTree {
     colSkill: string;
     colVerified: string;
     colDeclared: string;
+    editDeclaredBtn: string;
+    declaredHeading: string;
+    declaredSubtitle: string;
+    loadingCatalog: string;
+    emptyCatalogTitle: string;
+    emptyCatalogBody: string;
+    levelAriaSuffix: string;
+    notDeclaredOption: string;
+    maxDeclaredError: string;
+    saveSkills: string;
+    closeBtn: string;
   };
   recruiter: {
     noOrgTitle: string;
@@ -289,6 +301,8 @@ export interface TranslationTree {
     markIncomplete: string;
     markComplete: string;
     notSavedPrefix: string;
+    practiceSkillLink: string;
+    studentOnlyProgress: string;
   };
   guards: {
     checkingSession: string;
@@ -345,6 +359,7 @@ export const translations: Record<Language, TranslationTree> = {
       matching: 'Skill matching',
       docs: 'Docs',
       learn: 'Learn',
+      practice: 'Practice',
       profile: 'Profile',
       organization: 'Organization',
       organizations: 'Organizations',
@@ -603,6 +618,17 @@ export const translations: Record<Language, TranslationTree> = {
       colSkill: 'Skill',
       colVerified: 'Verified',
       colDeclared: 'Self-declared',
+      editDeclaredBtn: 'Edit self-declared skills',
+      declaredHeading: 'Self-declared skills',
+      declaredSubtitle: 'Tell recruiters what you know. This never changes your verified level.',
+      loadingCatalog: 'Loading skill catalog…',
+      emptyCatalogTitle: 'Skill catalog is empty',
+      emptyCatalogBody: 'No skills have been added to the platform yet.',
+      levelAriaSuffix: 'level',
+      notDeclaredOption: 'Not declared',
+      maxDeclaredError: 'Declare at most {max} skills.',
+      saveSkills: 'Save skills',
+      closeBtn: 'Close',
     },
     recruiter: {
       noOrgTitle: 'You are not a member of an organization',
@@ -671,6 +697,8 @@ export const translations: Record<Language, TranslationTree> = {
       markIncomplete: 'Mark as not complete',
       markComplete: 'Mark as complete',
       notSavedPrefix: 'Your progress was not saved.',
+      practiceSkillLink: 'Practice {skill} questions →',
+      studentOnlyProgress: 'Lesson progress is saved for student accounts only.',
     },
     guards: {
       checkingSession: 'Checking your session…',
@@ -725,6 +753,7 @@ export const translations: Record<Language, TranslationTree> = {
       matching: 'দক্ষতা ম্যাচিং',
       docs: 'ডকস',
       learn: 'শিখুন',
+      practice: 'অনুশীলন',
       profile: 'প্রোফাইল',
       organization: 'প্রতিষ্ঠান',
       organizations: 'প্রতিষ্ঠানসমূহ',
@@ -983,6 +1012,17 @@ export const translations: Record<Language, TranslationTree> = {
       colSkill: 'দক্ষতা',
       colVerified: 'যাচাইকৃত',
       colDeclared: 'স্ব-ঘোষিত',
+      editDeclaredBtn: 'স্ব-ঘোষিত দক্ষতা সম্পাদনা করুন',
+      declaredHeading: 'স্ব-ঘোষিত দক্ষতা',
+      declaredSubtitle: 'রিক্রুটারদের জানান আপনি কী কী জানেন। এটি আপনার যাচাইকৃত স্তর পরিবর্তন করে না।',
+      loadingCatalog: 'দক্ষতার তালিকা লোড হচ্ছে…',
+      emptyCatalogTitle: 'দক্ষতার তালিকা খালি',
+      emptyCatalogBody: 'প্ল্যাটফর্মে এখনো কোনো দক্ষতা যুক্ত করা হয়নি।',
+      levelAriaSuffix: 'স্তর',
+      notDeclaredOption: 'ঘোষিত নয়',
+      maxDeclaredError: 'সর্বোচ্চ {max}টি দক্ষতা নির্বাচন করা যাবে।',
+      saveSkills: 'দক্ষতা সংরক্ষণ করুন',
+      closeBtn: 'বন্ধ করুন',
     },
     recruiter: {
       noOrgTitle: 'আপনি এখনো কোনো প্রতিষ্ঠানের সদস্য নন',
@@ -1051,6 +1091,8 @@ export const translations: Record<Language, TranslationTree> = {
       markIncomplete: 'অসম্পন্ন হিসেবে চিহ্নিত করুন',
       markComplete: 'সম্পন্ন হিসেবে চিহ্নিত করুন',
       notSavedPrefix: 'আপনার অগ্রগতি সংরক্ষিত হয়নি।',
+      practiceSkillLink: '{skill} প্রশ্ন অনুশীলন করুন →',
+      studentOnlyProgress: 'পাঠের অগ্রগতি কেবল শিক্ষার্থী অ্যাকাউন্টের জন্য সংরক্ষিত হয়।',
     },
     guards: {
       checkingSession: 'আপনার সেশন যাচাই করা হচ্ছে…',

@@ -21,3 +21,4 @@ cvs/
 backups/
 .npm-cache/
 .maven-cache/
+*.tsbuildinfo

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState, ProgressBar } from '../../../components/feedback';
 import { formatTemplate, useLanguage } from '../../../lib/i18n';
+import { useMe } from '../../auth/api';
 import { useTrack } from '../api';
 import { CheckCircleIcon, CircleIcon } from '../components/icons';
 import { lessonToContinue, percentComplete } from '../progress';
@@ -15,7 +16,7 @@ export function TrackPage() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <Link
         to="/learn"
-        className="text-sm font-medium text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-indigo-300"
+        className="text-sm font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-700 dark:text-emerald-300"
       >
         ← {t.learning.allTracks}
       </Link>
@@ -34,6 +35,7 @@ export function TrackPage() {
 
 function TrackContent({ track }: { track: TrackDetail }) {
   const { t } = useLanguage();
+  const me = useMe();
   const percent = percentComplete(track.completedLessonCount, track.lessonCount);
   const next = lessonToContinue(track.modules);
   const modules = [...track.modules].sort((a, b) => a.position - b.position);
@@ -47,13 +49,21 @@ function TrackContent({ track }: { track: TrackDetail }) {
   return (
     <>
       <header>
-        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           {track.skill.name}
         </span>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
           {track.title}
         </h1>
         <p className="mt-3 max-w-2xl text-slate-600 dark:text-slate-400">{track.summary}</p>
+        {me.data?.role === 'STUDENT' && (
+          <Link
+            to={`/practice?skill=${encodeURIComponent(track.skill.slug)}`}
+            className="mt-4 inline-block text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+          >
+            {formatTemplate(t.learning.practiceSkillLink, { skill: track.skill.name })}
+          </Link>
+        )}
       </header>
 
       <section
@@ -75,7 +85,7 @@ function TrackContent({ track }: { track: TrackDetail }) {
         {next && (
           <Link
             to={`/learn/lessons/${next.id}`}
-            className="inline-flex justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            className="inline-flex justify-center rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             {cta}
           </Link>
@@ -101,7 +111,7 @@ function TrackContent({ track }: { track: TrackDetail }) {
                     <li key={lesson.id}>
                       <Link
                         to={`/learn/lessons/${lesson.id}`}
-                        className="flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 dark:hover:bg-slate-800/60"
+                        className="flex items-center gap-4 px-5 py-4 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700 dark:hover:bg-slate-800/60"
                       >
                         {lesson.completed ? (
                           <CheckCircleIcon className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />

@@ -187,15 +187,74 @@ Updated 2026-12-03. Branch `feature/backup-restore`.
 5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
 6. The stack was removed with `down -v`.
 
+## Phase 2 learning API (Sojib)
+
+Updated 2026-12-03. Branch `feature/learning-v2`.
+
+**Done:**
+
+- `V2__learning_questions_progress.sql`: `tracks`, `modules`, `lessons`, `lesson_progress`, `questions` (with `explanation_md`, `purpose` PRACTICE or ASSESSMENT, private `answer_key_json`), `question_options` and `coding_cases`.
+- `SkillCatalog` seeds the 7 track skills on every start, not only in demo mode, upserting by slug. `ai-ml-theory` and `backend-design` are proposed slugs until Mim confirms them. Akram's `PUT /students/me/skills` now has real skill ids.
+- `LearningContentImporter` loads `demo/learning/*.yml` when `DEMO_SEED_ENABLED=true`. Tracks and lessons are upserted by slug. Questions are insert-only by slug, because attempts may refer to them. Each file loads in its own transaction, and a bad file is rolled back and logged. Assessment definitions wait for V3; their questions are stored now.
+- `GET /skills`, `GET /tracks`, `GET /tracks/{id}`, `GET /lessons/{id}` for any signed-in role. `PUT /lessons/{id}/progress` for students only; it is idempotent and keeps the first completion time. Unpublished content returns 404. No answer keys in any payload.
+- The lesson page shows "Mark as complete" only to students. OpenAPI and the API contract no longer mark the learning routes as planned.
+
+**Verification:**
+
+- `sh ./mvnw verify` on macOS with Java 21.0.8 and Docker 29.9.2: 56 tests, 0 failures, 0 skipped. `LearningIntegrationTest` (4) imports the real fixtures into PostgreSQL. It covers idempotent import with stable ids, track order and paging, lesson order and previous/next, no answer keys, idempotent progress across sessions, another student's progress, completion not creating verified skills, anonymous 401, recruiter 403 on progress, missing CSRF, validation, unknown ids and unpublished content.
+- `npm ci`, `npm run lint`, `npm run test` (26 passed) and `npm run build` passed on Node 25.2.1, which is outside the `engines` range.
+- Compose project `cblearn` on port 18080 with the demo seed: V1 and V2 applied, 7 skills, 5 tracks, 10 lessons and 51 questions loaded. The demo student signed in through the gateway and completed a DSA lesson. After an API restart the import added 0 questions, and the student's completion and track count were still there. Playwright: 4 passed, including the new `learning.spec.ts`; `admin-approval.spec.ts` was skipped because no admin variables were set. The stack was removed with `down -v`.
+
+**Next:** practice API (`GET /practice/questions`, `POST /practice/questions/{id}/answer`) and the practice screen, then V3 platform assessments.
+
+## Declared-skill editor (Akram)
+
+Updated 2026-12-04.
+
+- Profile page now has an "Edit self-declared skills" form. It loads `GET /skills`, groups by category, and saves the whole set with `PUT /students/me/skills`. Verified levels are never sent and are shown in a separate column.
+- With an empty catalog the form shows "Skill catalog is empty". The `skills` table has no seed rows yet; the catalog seed belongs to the learning module (Sojib).
+- Checks: lint clean, build passed, Vitest 29/29. Playwright against Compose: `declared-skills.spec.ts` passed with an empty catalog and again after inserting two temporary rows into the local DB (removed afterwards); full e2e suite 4 passed, 1 skipped (admin test without admin env vars).
+- Also added `run.py` (PR #14): one-command launcher for all services, verified fresh `.env`, health UP, frontend 200, demo login 200 and `--stop`.
+
+## Phase 2 practice (Sojib)
+
+Updated 2026-12-04. Branch `feature/practice`, based on `feature/learning-v2` (PR #15).
+
+**Done:**
+
+- `dev` was merged into PR #15. `dev` already served `GET /skills` from Mim's `SkillController`, so the duplicate mapping was removed from `LearningController`.
+- `GET /practice/questions` (filter by skill slug, paginated), `GET /practice/questions/{id}` and `POST /practice/questions/{id}/answer`, for students only.
+  - Only platform PRACTICE questions are visible; assessment questions return 404.
+  - Payloads never contain answer keys, explanations or hidden cases.
+  - The answer returns correctness, the correct option and the explanation.
+  - Practice is stateless and never creates evidence. No new migration.
+- Coding questions show the prompt and sample cases with "Code execution is unavailable in this build". The answer endpoint returns 400 `UNSUPPORTED_QUESTION_KIND` for them, because the judge is not wired yet.
+- `/practice` lists questions with skill filters and paging. `/practice/:questionId` handles MCQ answers with feedback, or shows the coding samples. Students get a Practice menu item and a practice link on each track page.
+
+**Verification:**
+
+- `sh ./mvnw verify` with Docker: 86 tests, 0 failures, 0 skipped. `PracticeIntegrationTest` (5) covers:
+  - track order, filtering and paging
+  - no answers in lists or detail
+  - sample-only coding cases
+  - correct and wrong answers with feedback
+  - no evidence
+  - assessment questions returning 404
+  - unknown option, validation, CSRF, recruiter 403 and anonymous 401
+- `npm run lint`, `npm run test` (29 passed) and `npm run build` passed.
+- Compose project `cbpractice` with the demo seed: Playwright 5 passed, including the new `practice.spec.ts`. `admin-approval.spec.ts` was skipped because no admin variables were set. Screenshots of the list and a coding question were checked. The stack was removed with `down -v`.
+
+**Next:** V3 platform assessments: start, save, submit, grade, evidence and the test workspace.
+
 ## Frontend UI, Landing, Navbar, Footer, Auth, Bangla/English i18n, and Light/Dark Mode
 
-Updated 2026-12-03.
+Updated 2026-12-03. Branch `feature/fronted-ui`.
 
 **Done:**
 
 - Added global `ThemeProvider` (`src/lib/theme.tsx`) and Tailwind v4 `@custom-variant dark` (`src/styles/index.css`) applying light/dark mode across every screen, persisted in `localStorage` (`cb-theme`).
 - Added global `LanguageProvider` (`src/lib/i18n.tsx`) and complete `en` / `bn` dictionaries (`src/lib/translations.ts`) supporting English and Bangla across Navbar, Footer, Landing page, Login, Register, Profile, Recruiter Organization, Admin Organizations, Learning pages, guards, and error helpers.
-- Built `Navbar` (`src/components/Navbar.tsx`) with brand mark (`BrandLogo`), role/section links, mobile drawer, language toggle (`EN` / `বাংলা`), and theme toggle; built `Footer` (`src/components/Footer.tsx`).
+- Built `Navbar` (`src/components/Navbar.tsx`) with brand mark (`BrandLogo`), role/section links (including `Practice` for students and `Docs`), mobile drawer, language toggle (`EN` / `বাংলা`), and theme toggle; built `Footer` (`src/components/Footer.tsx`).
 - Built full Landing page (`src/app/HomePage.tsx`) with a grid-patterned mint/teal/emerald Hero, Y-axis rotating 3D vector shield (`src/components/HeroVisual.tsx`), viewport-pinned 3-step hero strip, student/recruiter workflow cards, color-coded 7 CSE tracks grid, explainable match formula card, transparency pillars, CTA banner, and live `/actuator/health` status.
 - Added `/docs` route (`src/app/DocsPage.tsx`, `src/lib/docsContent.ts`) linked from Navbar and Footer covering product vision, 4-layer architecture, modular monolith packages, core MVP rules, explainable matching formula, and P1 roadmap in both English and Bangla.
 - Generated `public/logo.png` and `public/favicon.svg` and wired them into `index.html` as the browser titlebar icon.
@@ -208,5 +267,3 @@ Updated 2026-12-03.
 - `npm run test`: 6 test files, 31 tests passed (including `tests/unit/theme-and-i18n.test.ts` and `tests/unit/urls.test.ts`).
 - `npm run build`: `tsc --noEmit` and `vite build` passed.
 - Headless Chrome verification against `vite preview` (with `/actuator/health`, `/api/v1/auth/me`, and `/api/v1/students/me` stubbed in the test script) confirmed desktop, zoom-ratio strip alignment, 375px mobile layout, light/dark toggle, Bangla/English persistence, `/docs` route, `/logo.png` favicon asset, URL prefixing, and strict auth/landing selectors. Full Compose backend-backed Playwright e2e specs were not run in this session.
-
-

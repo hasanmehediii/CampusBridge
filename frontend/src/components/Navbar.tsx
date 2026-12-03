@@ -30,6 +30,7 @@ export function Navbar() {
   const roleNav: Record<Role, { to: string; label: string }[]> = {
     STUDENT: [
       { to: '/learn', label: t.nav.learn },
+      { to: '/practice', label: t.nav.practice },
       { to: '/profile', label: t.nav.profile },
     ],
     RECRUITER: [

@@ -33,17 +33,28 @@ The [OpenAPI specification](openapi.yaml) has the request and response schemas. 
 
 The first admin comes from `CAMPUSBRIDGE_ADMIN_EMAIL` and `CAMPUSBRIDGE_ADMIN_PASSWORD` at startup. There is no admin registration route.
 
-## Planned product API
+## Learning
 
-### Contracts defined ahead of implementation
-
-These schemas are in [OpenAPI](openapi.yaml) with `x-implementation-status: planned`, so the frontend and backend build against the same shapes. The routes are not served yet.
+Content comes from `backend/src/main/resources/demo/learning/*.yml` and loads with `DEMO_SEED_ENABLED=true`. The skill catalog is seeded on every start.
 
 | Method | Path | Rule |
 | --- | --- | --- |
-| GET | `/api/v1/tracks` | Signed-in session. Published tracks with the current student's lesson counts. Paginated |
-| GET | `/api/v1/tracks/{trackId}` | Signed-in session. Ordered modules and lessons with completion |
-| GET | `/api/v1/lessons/{lessonId}` | Signed-in session. Markdown body, completion, previous and next lesson |
-| PUT | `/api/v1/lessons/{lessonId}/progress` | Student only, own progress, CSRF required, idempotent. Never creates verified evidence |
+| GET | `/api/v1/skills` | Any signed-in role. The skill catalog, one skill per track |
+| GET | `/api/v1/tracks?page=&size=` | Any signed-in role. Published tracks in catalog order with the student's lesson counts (0 for other roles). Paginated |
+| GET | `/api/v1/tracks/{trackId}` | Any signed-in role. Ordered modules and published lessons with completion. Unpublished → 404 |
+| GET | `/api/v1/lessons/{lessonId}` | Any signed-in role. Markdown body, completion, previous and next lesson. Unpublished → 404 |
+| PUT | `/api/v1/lessons/{lessonId}/progress` | Student only (403 otherwise), own progress, CSRF required, idempotent. Never creates verified evidence |
+
+## Practice
+
+Platform practice questions only. Assessment and company questions return 404. Practice is stateless: nothing is stored and no verified evidence is created.
+
+| Method | Path | Rule |
+| --- | --- | --- |
+| GET | `/api/v1/practice/questions?skill=&page=&size=` | Student only. No answer keys, explanations or hidden cases. Paginated |
+| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options, or coding sample cases with `judgeAvailable: false` |
+| POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
+
+## Planned product API
 
 Section 10 of the [system design](../SYSTEM_DESIGN.md#10-rest-api-contract) lists the other planned `/api/v1` resource paths. Add their schemas to OpenAPI as each feature lands.

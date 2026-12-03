@@ -1,12 +1,18 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { describeError } from '../../api/errors';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback';
 import { Badge, Button, fieldError, FormAlert, formError, TextAreaField, TextField } from '../../components/form';
-import { useLanguage } from '../../lib/i18n';
+import { formatTemplate, useLanguage } from '../../lib/i18n';
 import { cleanGithubInput, cleanWebInput, stripGithubPrefix, stripHttpsPrefix, toGithubUrl, toHttpsUrl } from '../../lib/urls';
 import {
   checkCvFile,
   cvDownloadUrl,
+  declaredLevelsOf,
+  MAX_DECLARED_SKILLS,
+  useSkillCatalog,
+  useUpdateDeclaredSkills,
+  type DeclaredLevels,
+  type StudentSkill,
   useCvs,
   useDeleteCv,
   useProfile,
@@ -342,6 +348,112 @@ function SkillsSection() {
           </table>
         </div>
       )}
+      {skills.data && <DeclaredSkillsEditor current={skills.data} />}
     </section>
+  );
+}
+
+function DeclaredSkillsEditor({ current }: { current: StudentSkill[] }) {
+  const catalog = useSkillCatalog();
+  const update = useUpdateDeclaredSkills();
+  const { lang, t } = useLanguage();
+  const levelsList = t.common.skillLevels;
+  const [levels, setLevels] = useState<DeclaredLevels>(() => declaredLevelsOf(current));
+  const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const groups = useMemo(() => {
+    const byCategory = new Map<string, NonNullable<typeof catalog.data>>();
+    for (const skill of catalog.data ?? []) {
+      byCategory.set(skill.category, [...(byCategory.get(skill.category) ?? []), skill]);
+    }
+    return [...byCategory.entries()];
+  }, [catalog.data]);
+
+  const count = Object.values(levels).filter((level) => level > 0).length;
+  const tooMany = count > MAX_DECLARED_SKILLS;
+
+  function setLevel(skillId: string, level: number) {
+    setSaved(false);
+    setLevels((prev) => {
+      const next = { ...prev };
+      if (level > 0) next[skillId] = level;
+      else delete next[skillId];
+      return next;
+    });
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (tooMany) return;
+    update.mutate(levels, { onSuccess: () => setSaved(true) });
+  }
+
+  if (!open) {
+    return (
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {t.profile.editDeclaredBtn}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800"
+      aria-labelledby="declared-heading"
+    >
+      <div>
+        <h3 id="declared-heading" className="font-semibold text-slate-950 dark:text-white">
+          {t.profile.declaredHeading}
+        </h3>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t.profile.declaredSubtitle}</p>
+      </div>
+      {catalog.isPending ? (
+        <LoadingState label={t.profile.loadingCatalog} />
+      ) : catalog.isError ? (
+        <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
+      ) : catalog.data.length === 0 ? (
+        <EmptyState title={t.profile.emptyCatalogTitle}>{t.profile.emptyCatalogBody}</EmptyState>
+      ) : (
+        groups.map(([category, items]) => (
+          <fieldset key={category} className="space-y-2">
+            <legend className="text-xs font-medium text-slate-500 uppercase dark:text-slate-400">{category}</legend>
+            {items.map((skill) => (
+              <label key={skill.id} className="flex items-center justify-between gap-4 text-sm">
+                <span className="text-slate-800 dark:text-slate-200">{skill.name}</span>
+                <select
+                  aria-label={`${skill.name} ${t.profile.levelAriaSuffix}`}
+                  value={levels[skill.id] ?? 0}
+                  onChange={(event) => setLevel(skill.id, Number(event.target.value))}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  {levelsList.map((name, level) => (
+                    <option key={name} value={level}>
+                      {level === 0 ? t.profile.notDeclaredOption : name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </fieldset>
+        ))
+      )}
+      {tooMany && <FormAlert message={formatTemplate(t.profile.maxDeclaredError, { max: MAX_DECLARED_SKILLS })} />}
+      <FormAlert message={formError(update.error, lang)} />
+      <div className="flex items-center gap-3">
+        <Button type="submit" busy={update.isPending} disabled={tooMany || !catalog.data?.length}>
+          {t.profile.saveSkills}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {t.profile.closeBtn}
+        </Button>
+        {saved && (
+          <span role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            {t.common.saved}
+          </span>
+        )}
+      </div>
+    </form>
   );
 }
