@@ -187,3 +187,12 @@ Updated 2026-12-03. Branch `feature/backup-restore`.
 5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
 6. The stack was removed with `down -v`.
 
+
+## Declared-skill editor (Akram)
+
+Updated 2026-12-04.
+
+- Profile page now has an "Edit self-declared skills" form. It loads `GET /skills`, groups by category, and saves the whole set with `PUT /students/me/skills`. Verified levels are never sent and are shown in a separate column.
+- With an empty catalog the form shows "Skill catalog is empty". The `skills` table has no seed rows yet; the catalog seed belongs to the learning module (Sojib).
+- Checks: lint clean, build passed, Vitest 29/29. Playwright against Compose: `declared-skills.spec.ts` passed with an empty catalog and again after inserting two temporary rows into the local DB (removed afterwards); full e2e suite 4 passed, 1 skipped (admin test without admin env vars).
+- Also added `run.py` (PR #14): one-command launcher for all services, verified fresh `.env`, health UP, frontend 200, demo login 200 and `--stop`.
