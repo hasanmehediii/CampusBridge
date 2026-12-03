@@ -11,8 +11,10 @@ Original, synthetic content for the CampusBridge demo. All names, data and probl
 | `learning/sql.yml` | SQL and databases | `sql` |
 | `learning/networking.yml` | Computer networking (Akram) | `networking` |
 | `learning/operating-systems.yml` | Operating systems (Akram) | `operating-systems` |
+| `learning/ai-ml.yml` | AI and machine learning theory (Mim) | `ai-ml` |
+| `learning/backend-design.yml` | Backend design and logic (Mim) | `backend-design` |
 
-AI/ML theory and backend design (Mim) use the same format. Skill slugs are proposed until agreed with Mim for matching.
+Matching uses these seven skill slugs. Each track's slug equals its skill slug, so a match gap can link to the track. The skill catalog for these slugs and the eight demo jobs are seeded by `com.campusbridge.recruitment.RecruitmentDemoSeed` with the demo profile.
 
 ## Format
 

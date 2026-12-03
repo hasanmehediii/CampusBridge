@@ -406,8 +406,8 @@ paths:
       operationId: downloadCv
       summary: Download a CV
       description: >-
-        The owning student only for now; anyone else gets 404. Served as an attachment with `nosniff` and
-        `Cache-Control: no-store`. Recruiter access to submitted CVs will come with applications.
+        The owning student only; anyone else gets 404. Served as an attachment with `nosniff` and
+        `Cache-Control: no-store`. Recruiters download submitted CVs through the application CV route.
       tags: [profile]
       parameters:
         - $ref: '#/components/parameters/CvId'
@@ -530,6 +530,345 @@ paths:
           $ref: '#/components/responses/Error'
         '409':
           $ref: '#/components/responses/Error'
+  /api/v1/skills:
+    get:
+      operationId: listSkills
+      summary: List the skill catalog
+      description: Signed in. Not paginated.
+      tags: [learning]
+      responses:
+        '200':
+          description: All skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Skill'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/jobs:
+    get:
+      operationId: searchJobs
+      summary: Search open jobs
+      description: >-
+        Signed in. Published jobs of approved organizations before the deadline. Every `skill` slug must be on the job.
+        `minMatch` and `sort=MATCH` are for students only (400 MATCH_STUDENTS_ONLY). Students also get `match` and their
+        application on each job.
+      tags: [recruitment]
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: skill, in: query, schema: {type: array, maxItems: 10, items: {type: string}}, explode: true}
+        - {name: type, in: query, schema: {$ref: '#/components/schemas/EmploymentType'}}
+        - {name: mode, in: query, schema: {$ref: '#/components/schemas/WorkMode'}}
+        - {name: level, in: query, schema: {$ref: '#/components/schemas/ExperienceLevel'}}
+        - {name: location, in: query, schema: {type: string, maxLength: 100}}
+        - {name: organizationId, in: query, schema: {type: string, format: uuid}}
+        - {name: minMatch, in: query, schema: {type: integer, minimum: 0, maximum: 100}}
+        - {name: sort, in: query, schema: {type: string, enum: [RECENT, DEADLINE, MATCH], default: RECENT}}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of jobs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicJobPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/jobs/{jobId}:
+    get:
+      operationId: getJob
+      summary: Get an open job
+      description: Signed in. Draft, closed, expired and unapproved-organization jobs are 404.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/JobId'}]
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicJob'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/jobs/{jobId}/match:
+    get:
+      operationId: getJobMatch
+      summary: Explain the current student's match for a job
+      description: >-
+        Student only. For each skill, contribution = min(verified / required, 1); required weight 2, preferred 1;
+        score = round half up of 100 × weighted sum / total weight. Only verified platform levels count. A job with no
+        skills has `available: false` and `score: null`.
+      tags: [matching]
+      parameters: [{$ref: '#/components/parameters/JobId'}]
+      responses:
+        '200':
+          description: The explained match.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Match'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/jobs/{jobId}/applications:
+    post:
+      operationId: applyToJob
+      summary: Apply to a job with one of the student's CVs
+      description: >-
+        Student only, CSRF required. Any match score may apply. Snapshots the CV reference and job requirements.
+        409 ALREADY_APPLIED (one application per student and job, including withdrawn), 409 JOB_NOT_OPEN, 404 for a
+        hidden job or a CV the student does not own.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/JobId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApplyRequest'}
+      responses:
+        '201':
+          description: The new application.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudentApplication'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/students/me/applications:
+    get:
+      operationId: listMyApplications
+      summary: List the student's applications with their timelines
+      description: Student only. Newest first.
+      tags: [recruitment]
+      responses:
+        '200':
+          description: The applications.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/StudentApplication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/applications/{applicationId}/withdraw:
+    post:
+      operationId: withdrawApplication
+      summary: Withdraw an application
+      description: >-
+        Owning student only (others 404), CSRF required. Allowed from nonterminal statuses; repeating it returns the
+        withdrawn application; 409 INVALID_TRANSITION from OFFERED or REJECTED.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/ApplicationId'}]
+      responses:
+        '200':
+          description: The application.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudentApplication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/jobs:
+    get:
+      operationId: listOrganizationJobs
+      summary: List own organization's jobs
+      description: >-
+        Recruiter member of an APPROVED organization (403 ORGANIZATION_NOT_APPROVED otherwise; non-members 404).
+        Newest first.
+      tags: [recruitment]
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/JobStatus'}}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of jobs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJobPage'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createJob
+      summary: Create a draft job
+      description: >-
+        Same rule, CSRF required. 400 DEADLINE_IN_PAST, INVALID_SALARY_RANGE, UNKNOWN_SKILL, DUPLICATE_SKILL or
+        VALIDATION_FAILED. Audited.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JobRequest'}
+      responses:
+        '201':
+          description: The draft job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJob'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/jobs/{jobId}:
+    get:
+      operationId: getOrganizationJob
+      summary: Get one of the organization's jobs
+      description: Same rule. Another organization's job is 404.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/JobId'}]
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJob'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateJob
+      summary: Replace a job's editable fields
+      description: >-
+        Same rule, CSRF required. Applications keep their requirement snapshot. 409 JOB_CLOSED; 409 STALE_UPDATE on a
+        concurrent change. Audited.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/JobId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JobRequest'}
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJob'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/jobs/{jobId}/publish:
+    post:
+      operationId: publishJob
+      summary: Publish a draft job
+      description: Same rule, CSRF required. Repeat is a no-op. 409 DEADLINE_PASSED; 409 INVALID_TRANSITION from CLOSED.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/JobId'}]
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJob'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/jobs/{jobId}/close:
+    post:
+      operationId: closeJob
+      summary: Close a job to new applications
+      description: Same rule, CSRF required. Repeat is a no-op. Existing applications keep their status.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/JobId'}]
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterJob'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/jobs/{jobId}/applications:
+    get:
+      operationId: listJobApplicants
+      summary: List a job's applicants
+      description: Same rule. Oldest first, with the match against each application's requirement snapshot.
+      tags: [recruitment]
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/JobId'
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/ApplicationStatus'}}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of applicants.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApplicantSummaryPage'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/applications/{applicationId}:
+    get:
+      operationId: getOrganizationApplication
+      summary: Review one application
+      description: Same rule. Applications to other organizations' jobs are 404. The applicant profile has no CGPA.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/ApplicationId'}]
+      responses:
+        '200':
+          description: The application.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterApplication'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/applications/{applicationId}/status:
+    patch:
+      operationId: changeApplicationStatus
+      summary: Shortlist, offer or reject
+      description: >-
+        Same rule, CSRF required. SHORTLISTED, OFFERED or REJECTED only (400 INVALID_STATUS); disallowed transitions
+        are 409 INVALID_TRANSITION. Same status is a no-op. Recorded in the timeline and audited.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/ApplicationId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {$ref: '#/components/schemas/ApplicationStatus'}
+      responses:
+        '200':
+          description: The application.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecruiterApplication'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/applications/{applicationId}/cv:
+    get:
+      operationId: downloadApplicationCv
+      summary: Download the CV submitted with an application
+      description: Same rule. PDF attachment, `nosniff`, `no-store`.
+      tags: [recruitment]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/ApplicationId'}]
+      responses:
+        '200':
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
 components:
   parameters:
     OrgId:
@@ -552,6 +891,16 @@ components:
       schema: {type: string, format: uuid}
     LessonId:
       name: lessonId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    ApplicationId:
+      name: applicationId
       in: path
       required: true
       schema: {type: string, format: uuid}
@@ -866,3 +1215,246 @@ components:
       required: [status]
       properties:
         status: {$ref: '#/components/schemas/OrganizationStatus'}
+    Skill:
+      type: object
+      required: [id, slug, name, category]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        category: {type: string}
+    EmploymentType: {type: string, enum: [INTERNSHIP, FULL_TIME, PART_TIME]}
+    ExperienceLevel: {type: string, enum: [ENTRY, JUNIOR, MID]}
+    WorkMode: {type: string, enum: [ONSITE, REMOTE, HYBRID]}
+    JobStatus: {type: string, enum: [DRAFT, PUBLISHED, CLOSED]}
+    ApplicationStatus: {type: string, enum: [APPLIED, INVITED, ASSESSED, SHORTLISTED, OFFERED, REJECTED, WITHDRAWN]}
+    JobSkill:
+      type: object
+      required: [skillId, slug, name, required, minLevel]
+      properties:
+        skillId: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        required: {type: boolean, description: Required skills weigh 2, preferred 1.}
+        minLevel: {type: integer, minimum: 1, maximum: 3}
+    JobRequest:
+      type: object
+      required: [title, description, employmentType, experienceLevel, workMode, location, deadline, skills]
+      properties:
+        title: {type: string, maxLength: 160}
+        description: {type: string, maxLength: 8000}
+        employmentType: {$ref: '#/components/schemas/EmploymentType'}
+        experienceLevel: {$ref: '#/components/schemas/ExperienceLevel'}
+        workMode: {$ref: '#/components/schemas/WorkMode'}
+        location: {type: string, maxLength: 120}
+        salaryMin: {type: [integer, 'null'], minimum: 0, description: Whole BDT per month.}
+        salaryMax: {type: [integer, 'null'], minimum: 0}
+        deadline: {type: string, format: date-time, description: Must be in the future.}
+        skills:
+          type: array
+          maxItems: 15
+          items:
+            type: object
+            required: [skillId, required, minLevel]
+            properties:
+              skillId: {type: string, format: uuid}
+              required: {type: boolean}
+              minLevel: {type: integer, minimum: 1, maximum: 3}
+    RecruiterJob:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        organizationId: {type: string, format: uuid}
+        title: {type: string}
+        description: {type: string}
+        employmentType: {$ref: '#/components/schemas/EmploymentType'}
+        experienceLevel: {$ref: '#/components/schemas/ExperienceLevel'}
+        workMode: {$ref: '#/components/schemas/WorkMode'}
+        location: {type: string}
+        salaryMin: {type: [integer, 'null']}
+        salaryMax: {type: [integer, 'null']}
+        deadline: {type: string, format: date-time}
+        status: {$ref: '#/components/schemas/JobStatus'}
+        publishedAt: {type: [string, 'null'], format: date-time}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        skills: {type: array, items: {$ref: '#/components/schemas/JobSkill'}}
+        applicationCount: {type: integer}
+    RecruiterJobPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/RecruiterJob'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    PublicJob:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        organizationId: {type: string, format: uuid}
+        organizationName: {type: string}
+        organizationWebsite: {type: [string, 'null']}
+        title: {type: string}
+        description: {type: string}
+        employmentType: {$ref: '#/components/schemas/EmploymentType'}
+        experienceLevel: {$ref: '#/components/schemas/ExperienceLevel'}
+        workMode: {$ref: '#/components/schemas/WorkMode'}
+        location: {type: string}
+        salaryMin: {type: [integer, 'null']}
+        salaryMax: {type: [integer, 'null']}
+        deadline: {type: string, format: date-time}
+        publishedAt: {type: string, format: date-time}
+        skills: {type: array, items: {$ref: '#/components/schemas/JobSkill'}}
+        match:
+          description: Students only; null for other roles.
+          type: [object, 'null']
+          properties:
+            available: {type: boolean}
+            score: {type: [integer, 'null']}
+        applicationId: {type: [string, 'null'], format: uuid}
+        applicationStatus:
+          oneOf: [{$ref: '#/components/schemas/ApplicationStatus'}, {type: 'null'}]
+    PublicJobPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PublicJob'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    SkillMatch:
+      type: object
+      properties:
+        skillId: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        required: {type: boolean}
+        minLevel: {type: integer}
+        weight: {type: integer}
+        verifiedLevel: {type: integer}
+        declaredLevel: {type: integer, description: Self-declared; shown for context, never scored.}
+        evidenceAt: {type: [string, 'null'], format: date-time}
+        contributionPercent: {type: integer}
+        met: {type: boolean}
+    Match:
+      type: object
+      required: [jobId, available, skills, matched, gaps, recommendations]
+      properties:
+        jobId: {type: string, format: uuid}
+        available: {type: boolean}
+        score: {type: [integer, 'null'], minimum: 0, maximum: 100}
+        skills: {type: array, items: {$ref: '#/components/schemas/SkillMatch'}}
+        matched: {type: array, items: {type: string}}
+        gaps:
+          type: array
+          items:
+            type: object
+            properties:
+              skillId: {type: string, format: uuid}
+              slug: {type: string}
+              skill: {type: string}
+              required: {type: boolean}
+              verified: {type: integer}
+              requiredLevel: {type: integer}
+        recommendations:
+          type: array
+          items:
+            type: object
+            properties:
+              skillSlug: {type: string}
+              skillName: {type: string}
+              trackSlug: {type: string, description: Track slugs equal skill slugs.}
+    ApplyRequest:
+      type: object
+      required: [cvId]
+      properties:
+        cvId: {type: string, format: uuid}
+    ApplicationEvent:
+      type: object
+      properties:
+        fromStatus:
+          oneOf: [{$ref: '#/components/schemas/ApplicationStatus'}, {type: 'null'}]
+        toStatus: {$ref: '#/components/schemas/ApplicationStatus'}
+        actor: {type: string, enum: [APPLICANT, ORGANIZATION]}
+        createdAt: {type: string, format: date-time}
+    StudentApplication:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        jobId: {type: string, format: uuid}
+        jobTitle: {type: string, description: From the snapshot taken on applying.}
+        organizationId: {type: string, format: uuid}
+        organizationName: {type: string}
+        status: {$ref: '#/components/schemas/ApplicationStatus'}
+        appliedAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        cvId: {type: string, format: uuid}
+        withdrawable: {type: boolean}
+        events: {type: array, items: {$ref: '#/components/schemas/ApplicationEvent'}}
+    ApplicantSummaryPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              studentId: {type: string, format: uuid}
+              studentName: {type: string}
+              status: {$ref: '#/components/schemas/ApplicationStatus'}
+              appliedAt: {type: string, format: date-time}
+              updatedAt: {type: string, format: date-time}
+              matchAvailable: {type: boolean}
+              matchScore: {type: [integer, 'null']}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    RecruiterApplication:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        jobId: {type: string, format: uuid}
+        jobTitle: {type: string}
+        status: {$ref: '#/components/schemas/ApplicationStatus'}
+        appliedAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        applicant:
+          type: object
+          description: No CGPA.
+          properties:
+            studentId: {type: string, format: uuid}
+            fullName: {type: string}
+            email: {type: string, format: email}
+            university: {type: [string, 'null']}
+            degree: {type: [string, 'null']}
+            department: {type: [string, 'null']}
+            semester: {type: [integer, 'null']}
+            graduationYear: {type: [integer, 'null']}
+            githubUrl: {type: [string, 'null']}
+            portfolioUrl: {type: [string, 'null']}
+            bio: {type: [string, 'null']}
+        match: {$ref: '#/components/schemas/Match'}
+        requirements:
+          type: object
+          description: Frozen when the student applied.
+          properties:
+            jobId: {type: string, format: uuid}
+            jobTitle: {type: string}
+            organizationId: {type: string, format: uuid}
+            organizationName: {type: string}
+            deadline: {type: string, format: date-time}
+            skills:
+              type: array
+              items:
+                type: object
+                properties:
+                  skillId: {type: string, format: uuid}
+                  slug: {type: string}
+                  name: {type: string}
+                  required: {type: boolean}
+                  minLevel: {type: integer}
+        events: {type: array, items: {$ref: '#/components/schemas/ApplicationEvent'}}
+        allowedStatuses: {type: array, items: {$ref: '#/components/schemas/ApplicationStatus'}}

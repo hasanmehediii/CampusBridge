@@ -48,7 +48,7 @@ class ContentFixturesTest {
     @Test
     void ownedTracksArePresent() {
         assertThat(fixtures).containsKeys("programming-fundamentals.yml", "dsa.yml", "sql.yml", "networking.yml",
-                "operating-systems.yml");
+                "operating-systems.yml", "ai-ml.yml", "backend-design.yml");
     }
 
     @Test

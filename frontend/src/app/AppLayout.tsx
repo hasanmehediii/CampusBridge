@@ -2,13 +2,17 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useLogout, useMe } from '../features/auth/api';
 import type { Role } from '../features/auth/types';
 
-const NAV: Record<Role, { to: string; label: string }[]> = {
+const NAV: Record<Role, { to: string; label: string; end?: boolean }[]> = {
   STUDENT: [
+    { to: '/dashboard', label: 'Dashboard' },
     { to: '/learn', label: 'Learn' },
+    { to: '/jobs', label: 'Jobs' },
+    { to: '/applications', label: 'Applications' },
     { to: '/profile', label: 'Profile' },
   ],
   RECRUITER: [
-    { to: '/recruiter', label: 'Organization' },
+    { to: '/recruiter/jobs', label: 'Jobs' },
+    { to: '/recruiter', label: 'Organization', end: true },
     { to: '/learn', label: 'Learn' },
   ],
   ADMIN: [
@@ -18,7 +22,7 @@ const NAV: Record<Role, { to: string; label: string }[]> = {
 };
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+  `shrink-0 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
     isActive
       ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200'
       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -44,10 +48,10 @@ export function AppLayout() {
           <Link to="/" className="font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-indigo-600">
             CampusBridge
           </Link>
-          <nav aria-label="Main" className="flex gap-1">
+          <nav aria-label="Main" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1">
             {user &&
               NAV[user.role].map((item) => (
-                <NavLink key={item.to} to={item.to} className={navLinkClass}>
+                <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
                   {item.label}
                 </NavLink>
               ))}
@@ -60,7 +64,7 @@ export function AppLayout() {
                   type="button"
                   disabled={logout.isPending}
                   onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/', { replace: true }) })}
-                  className="rounded-md px-3 py-2 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="shrink-0 rounded-md px-3 py-2 font-medium whitespace-nowrap text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Sign out
                 </button>

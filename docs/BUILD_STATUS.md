@@ -187,3 +187,38 @@ Updated 2026-12-03. Branch `feature/backup-restore`.
 5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
 6. The stack was removed with `down -v`.
 
+
+## Phases 2–3 recruitment and matching (Mim)
+
+Updated 2026-12-04. Branch `feature/recruitment-matching` (based on `dev`).
+
+**Decisions:**
+
+- **Migration order.** `V4__jobs_applications.sql` references only V1 tables, so it applies before V2/V3 exist. Databases created from this branch must be recreated (`down -v`) or migrated with `outOfOrder` once V2/V3 land, because Flyway rejects lower versions added after V4. V3 cannot have a foreign key to `applications` (created later in V4). Sojib: keep `assessment_invitations.application_id` as a plain nullable UUID in V3, and add its foreign key in V5 or later.
+- **Skill slugs** (agreed for matching): `programming-fundamentals`, `dsa`, `sql`, `networking`, `operating-systems`, `ai-ml`, `backend-design`. Track slug equals skill slug, so match gaps name the track.
+- **`GET /api/v1/skills`** and the read-only `learning.SkillCatalogService` were added because the job editor and matching needed them first. Sojib owns the learning module and may replace either; keep the response shape `{id,slug,name,category}`. The demo seed inserts the seven skills with `ON CONFLICT (slug) DO NOTHING`, so a later catalog loader that upserts by slug stays compatible.
+- **Status changes.** Recruiters set SHORTLISTED, OFFERED or REJECTED by hand. INVITED and ASSESSED come only from the assessment module through `ApplicationService.recordInvitation` and `recordAssessed`. Both need the caller's transaction and are safe to retry. `requireForInvitation` checks recruiter eligibility. Students may withdraw from any nonterminal status. One application per student and job, including withdrawn ones.
+- **Match.** Pure `MatchCalculator`: required weight 2, preferred 1, `min(verified/required,1)`, rounded half up. No skills → unavailable. Reads only `student_skills.verified_level` through `StudentSkillService.skillLevels`, so company test results never count. Applicant matches use the requirement snapshot with current evidence.
+- **Small additive changes to Akram's modules:** `ProfileService.applicantView` (applicant profile without CGPA, for recruiters of that application only) and `StudentSkillService.skillLevels`.
+
+**Done:**
+
+- V4 migration with jobs, job skills, applications (jsonb requirement snapshot, unique job/student), application events and the planned indexes.
+- Backend: job CRUD, publish and close; student search with text, skill, type, mode, level, location, organization, minimum match, sort and pagination; explained match; apply, withdraw and timeline; recruiter applicant list, review, status decisions and CV snapshot download; audit events.
+- Content: AI/ML theory and backend design tracks (`ai-ml.yml`, `backend-design.yml`), each with 2 original lessons, 3 practice MCQs and a 5-question level-1 assessment. The loader is still Sojib's.
+- Demo seed (`RecruitmentDemoSeed`, demo profile only, idempotent): the seven catalog skills and eight published, fictional jobs across the three approved demo organizations.
+- Frontend: student dashboard, job search with URL filters, job detail with match breakdown and apply, application timeline with withdraw; recruiter jobs list, job editor, job detail with applicants, and applicant review with decisions and CV download. Shared `layout.tsx` (page header, card, stat, pagination), `SelectField`, `ConfirmButton`, an info badge tone, and role navigation for the new pages.
+- Docs: OpenAPI and the API contract cover every new route.
+
+**Verification:**
+
+- `mvnw clean test` on Windows with JDK 23 (release 21) and Docker 29.3.1: 79 tests, 0 failures, 0 skipped. New tests: `MatchCalculatorTest` (7, including the 60% example and the no-skills case), `ApplicationStatusTest` (6), `PublicJobQueriesTest` (1), and `RecruitmentIntegrationTest` (11) on PostgreSQL. The integration tests cover approved-org publication, hidden drafts, suspended orgs, validation and CSRF, weighted match, filters, apply-once with a 0% match, closed and expired jobs, immutable snapshots, allowed transitions, withdrawal, cross-organization 404s for jobs, applicants, status and CV, and the assessment hooks. `RecruitmentDemoSeedIntegrationTest` has 2 tests.
+- Frontend: `npm run lint` clean and `npm run build` passed on Node 22.12. `npm run test` cannot start on Node 22.12, which is below the `engines` range; all five test files fail at load, including existing ones. Run inside `node:22-alpine` (Node 22.23.5), all 37 Vitest tests passed, 11 of them new.
+- Compose project `cbmim` on port 18080 with the demo seed: 7 skills and 8 jobs seeded. All 5 Playwright tests passed, including the new `recruitment-journey.spec.ts`. In that test, a recruiter is approved, publishes a job with a skill, and a student uploads a CV, sees 0% match and applies. The recruiter shortlists, and the student sees the status and timeline. A second approved organization gets "not found" for the application and 404 for its CV. `scripts/smoke-test.sh` passed. After an API restart the job, application and event counts were unchanged, and the seed created nothing new. Headless screenshots at 1280 px (light) and 375 px (dark) showed no horizontal overflow after fixing grid item widths.
+
+**Not done or blocked:**
+
+- Recruiter "invite to assessment" waits for Sojib's company assessments. The application side (`recordInvitation`, `recordAssessed`, `requireForInvitation`) is ready and tested.
+- Verified levels stay 0 until Sojib's platform assessments write evidence. Match scores for real students are therefore 0% until then; tests insert evidence directly only as test fixtures.
+- Track links in match gaps go to `/learn`, because the learning API that maps slugs to track IDs is not served yet.
+- Student sign-in still lands on `/profile` (`homeFor`, owned by Akram); the dashboard is in the student menu.
