@@ -1,10 +1,16 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback';
 import { Badge, Button, fieldError, FormAlert, formError, TextAreaField, TextField } from '../../components/form';
 import { describeError } from '../../api/errors';
 import {
   checkCvFile,
   cvDownloadUrl,
+  declaredLevelsOf,
+  MAX_DECLARED_SKILLS,
+  useSkillCatalog,
+  useUpdateDeclaredSkills,
+  type DeclaredLevels,
+  type StudentSkill,
   useCvs,
   useDeleteCv,
   useProfile,
@@ -268,6 +274,108 @@ function SkillsSection() {
           </tbody>
         </table>
       )}
+      {skills.data && <DeclaredSkillsEditor current={skills.data} />}
     </section>
+  );
+}
+
+function DeclaredSkillsEditor({ current }: { current: StudentSkill[] }) {
+  const catalog = useSkillCatalog();
+  const update = useUpdateDeclaredSkills();
+  const [levels, setLevels] = useState<DeclaredLevels>(() => declaredLevelsOf(current));
+  const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const groups = useMemo(() => {
+    const byCategory = new Map<string, NonNullable<typeof catalog.data>>();
+    for (const skill of catalog.data ?? []) {
+      byCategory.set(skill.category, [...(byCategory.get(skill.category) ?? []), skill]);
+    }
+    return [...byCategory.entries()];
+  }, [catalog.data]);
+
+  const count = Object.values(levels).filter((level) => level > 0).length;
+  const tooMany = count > MAX_DECLARED_SKILLS;
+
+  function setLevel(skillId: string, level: number) {
+    setSaved(false);
+    setLevels((prev) => {
+      const next = { ...prev };
+      if (level > 0) next[skillId] = level;
+      else delete next[skillId];
+      return next;
+    });
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (tooMany) return;
+    update.mutate(levels, { onSuccess: () => setSaved(true) });
+  }
+
+  if (!open) {
+    return (
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Edit self-declared skills
+      </Button>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800" aria-labelledby="declared-heading">
+      <div>
+        <h3 id="declared-heading" className="font-semibold">
+          Self-declared skills
+        </h3>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Tell recruiters what you know. This never changes your verified level.
+        </p>
+      </div>
+      {catalog.isPending ? (
+        <LoadingState label="Loading skill catalog…" />
+      ) : catalog.isError ? (
+        <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
+      ) : catalog.data.length === 0 ? (
+        <EmptyState title="Skill catalog is empty">No skills have been added to the platform yet.</EmptyState>
+      ) : (
+        groups.map(([category, items]) => (
+          <fieldset key={category} className="space-y-2">
+            <legend className="text-xs font-medium text-slate-500 uppercase">{category}</legend>
+            {items.map((skill) => (
+              <label key={skill.id} className="flex items-center justify-between gap-4 text-sm">
+                <span>{skill.name}</span>
+                <select
+                  aria-label={`${skill.name} level`}
+                  value={levels[skill.id] ?? 0}
+                  onChange={(event) => setLevel(skill.id, Number(event.target.value))}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  {LEVEL_NAMES.map((name, level) => (
+                    <option key={name} value={level}>
+                      {level === 0 ? 'Not declared' : name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </fieldset>
+        ))
+      )}
+      {tooMany && <FormAlert message={`Declare at most ${MAX_DECLARED_SKILLS} skills.`} />}
+      <FormAlert message={formError(update.error)} />
+      <div className="flex items-center gap-3">
+        <Button type="submit" busy={update.isPending} disabled={tooMany || !catalog.data?.length}>
+          Save skills
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          Close
+        </Button>
+        {saved && (
+          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+            Saved
+          </span>
+        )}
+      </div>
+    </form>
   );
 }
