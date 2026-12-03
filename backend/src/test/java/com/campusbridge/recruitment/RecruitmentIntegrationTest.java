@@ -299,7 +299,9 @@ class RecruitmentIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].events[0].actor").value("APPLICANT"));
 
         // A submitted CV cannot be deleted out from under the application.
-        s.client().delete("/api/v1/students/me/cvs/" + s.cvId()).andExpect(status().isConflict());
+        s.client().delete("/api/v1/students/me/cvs/" + s.cvId()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CV_IN_USE"));
+        s.client().get("/api/v1/students/me/cvs").andExpect(jsonPath("$", hasSize(1)));
         acme.client().post("/api/v1/jobs/" + jobId + "/applications", """
                 {"cvId":"%s"}
                 """.formatted(s.cvId())).andExpect(status().isForbidden());
