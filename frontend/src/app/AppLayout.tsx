@@ -5,6 +5,7 @@ import type { Role } from '../features/auth/types';
 const NAV: Record<Role, { to: string; label: string }[]> = {
   STUDENT: [
     { to: '/learn', label: 'Learn' },
+    { to: '/practice', label: 'Practice' },
     { to: '/profile', label: 'Profile' },
   ],
   RECRUITER: [

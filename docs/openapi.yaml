@@ -132,6 +132,87 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /api/v1/practice/questions:
+    get:
+      operationId: listPracticeQuestions
+      summary: List platform practice questions
+      description: >-
+        Student only. Practice questions in track order, then difficulty. Never includes answer keys, explanations,
+        hidden cases or assessment questions. Optional `skill` filters by skill slug.
+      tags: [practice]
+      parameters:
+        - name: skill
+          in: query
+          required: false
+          schema: {type: string}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of practice questions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeQuestionSummaryPage'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/practice/questions/{questionId}:
+    get:
+      operationId: getPracticeQuestion
+      summary: Get a practice question without its answer
+      description: >-
+        Student only. MCQ questions include options; coding questions include sample cases only. `judgeAvailable`
+        is false while code execution is disabled. Assessment questions return 404.
+      tags: [practice]
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      responses:
+        '200':
+          description: The question.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeQuestionDetail'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/practice/questions/{questionId}/answer:
+    post:
+      operationId: answerPracticeQuestion
+      summary: Check an MCQ practice answer
+      description: >-
+        Student only, CSRF required. Returns whether the answer is correct, the correct option and the explanation.
+        Nothing is stored and no skill evidence is created. 400 `UNKNOWN_OPTION`, or `UNSUPPORTED_QUESTION_KIND` for
+        coding questions.
+      tags: [practice]
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PracticeAnswerRequest'
+      responses:
+        '200':
+          description: Feedback for the answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeAnswerResult'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
   /api/v1/auth/csrf:
     get:
       operationId: getCsrfToken
@@ -574,6 +655,11 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     CvId:
       name: cvId
       in: path
@@ -705,6 +791,70 @@ components:
       required: [completed]
       properties:
         completed: {type: boolean}
+    PracticeQuestionSummary:
+      type: object
+      required: [id, kind, difficulty, points, skill, preview]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [MCQ, CODING]}
+        label: {type: string, nullable: true, description: 'Marks theory variants, such as SQL output prediction.'}
+        difficulty: {type: string, enum: [EASY, MEDIUM, HARD]}
+        points: {type: integer, minimum: 1}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        preview: {type: string, description: First line of the prompt as plain text.}
+    PracticeQuestionSummaryPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/PracticeQuestionSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    PracticeQuestionDetail:
+      type: object
+      required: [id, kind, difficulty, points, skill, promptMarkdown, options, sampleCases, judgeAvailable]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [MCQ, CODING]}
+        label: {type: string, nullable: true}
+        difficulty: {type: string, enum: [EASY, MEDIUM, HARD]}
+        points: {type: integer, minimum: 1}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        promptMarkdown: {type: string}
+        options:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: {type: string}
+              label: {type: string}
+        language: {type: string, nullable: true}
+        sampleCases:
+          type: array
+          description: Visible examples only. Hidden cases are never sent.
+          items:
+            type: object
+            required: [input, expected]
+            properties:
+              input: {type: string}
+              expected: {type: string}
+        judgeAvailable: {type: boolean}
+    PracticeAnswerRequest:
+      type: object
+      required: [optionKey]
+      properties:
+        optionKey: {type: string, maxLength: 16}
+    PracticeAnswerResult:
+      type: object
+      required: [questionId, correct, correctOptionKey, explanationMarkdown]
+      properties:
+        questionId: {type: string, format: uuid}
+        correct: {type: boolean}
+        correctOptionKey: {type: string}
+        explanationMarkdown: {type: string}
     LessonProgress:
       type: object
       required: [lessonId, completed, completedAt]
