@@ -1,9 +1,9 @@
 /** Assessment DTOs from docs/openapi.yaml. No payload carries answer keys or per-question correctness. */
-import type { SkillRef } from "../learning/types";
+import type { SkillRef } from '../learning/types';
 
-export type StandingState = "NOT_STARTED" | "IN_PROGRESS" | "PASSED" | "FAILED";
-export type AttemptStatus = "IN_PROGRESS" | "PENDING" | "GRADED";
-export type AttemptOutcome = "PASSED" | "FAILED" | "PENDING";
+export type StandingState = 'NOT_STARTED' | 'IN_PROGRESS' | 'PASSED' | 'FAILED';
+export type AttemptStatus = 'IN_PROGRESS' | 'PENDING' | 'GRADED';
+export type AttemptOutcome = 'PASSED' | 'FAILED' | 'PENDING';
 
 export interface StudentStanding {
   state: StandingState;
@@ -42,7 +42,7 @@ export interface AttemptOption {
 export interface AttemptQuestion {
   id: string;
   position: number;
-  kind: "MCQ" | "CODING";
+  kind: 'MCQ' | 'CODING';
   label: string | null;
   points: number;
   promptMarkdown: string;
@@ -84,7 +84,7 @@ export interface AttemptResult {
   questionCount: number;
   startedAt: string;
   endedAt: string | null;
-  endedBy: "SUBMIT" | "EXPIRY" | null;
+  endedBy: 'SUBMIT' | 'EXPIRY' | null;
   gradedAt: string | null;
   evidence: EvidenceRef | null;
   retakeAvailableAt: string | null;

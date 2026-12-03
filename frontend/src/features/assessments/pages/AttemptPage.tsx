@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { ApiError } from "../../../api/errors";
-import { ErrorState, LoadingState } from "../../../components/feedback";
-import { Badge, Button, FormAlert, formError } from "../../../components/form";
-import { formatTemplate, useLanguage } from "../../../lib/i18n";
-import { optionForKey } from "../../practice/labels";
-import { MarkdownContent } from "../../learning/components/MarkdownContent";
-import { useAttempt, useSaveAnswer, useSubmitAttempt } from "../api";
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { ApiError } from '../../../api/errors';
+import { ErrorState, LoadingState } from '../../../components/feedback';
+import { Badge, Button, FormAlert, formError } from '../../../components/form';
+import { formatTemplate, useLanguage } from '../../../lib/i18n';
+import { optionForKey } from '../../practice/labels';
+import { MarkdownContent } from '../../learning/components/MarkdownContent';
+import { useAttempt, useSaveAnswer, useSubmitAttempt } from '../api';
 import {
   announcementFor,
   answeredCount,
@@ -15,18 +15,18 @@ import {
   initialAnswers,
   remainingMs,
   timerTone,
-} from "../logic";
-import { useAssessmentText } from "../text";
-import type { AttemptQuestion, AttemptView } from "../types";
+} from '../logic';
+import { useAssessmentText } from '../text';
+import type { AttemptQuestion, AttemptView } from '../types';
 
-type SaveState = "saving" | "saved" | "error";
+type SaveState = 'saving' | 'saved' | 'error';
 
 /** Errors that mean the attempt is over on the server: show the result instead. */
-const ENDED_CODES = new Set(["ATTEMPT_EXPIRED", "ATTEMPT_CLOSED"]);
+const ENDED_CODES = new Set(['ATTEMPT_EXPIRED', 'ATTEMPT_CLOSED']);
 
 /** `/tests/attempts/:attemptId`: the timed test workspace. */
 export function AttemptPage() {
-  const { attemptId = "" } = useParams();
+  const { attemptId = '' } = useParams();
   const text = useAssessmentText();
   const attempt = useAttempt(attemptId);
 
@@ -40,32 +40,17 @@ export function AttemptPage() {
   if (attempt.isError) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-        <ErrorState
-          error={attempt.error}
-          onRetry={() => void attempt.refetch()}
-        />
+        <ErrorState error={attempt.error} onRetry={() => void attempt.refetch()} />
       </div>
     );
   }
-  if (attempt.data.status !== "IN_PROGRESS") {
+  if (attempt.data.status !== 'IN_PROGRESS') {
     return <Navigate to={`/tests/attempts/${attemptId}/result`} replace />;
   }
-  return (
-    <Workspace
-      key={attempt.data.id}
-      attempt={attempt.data}
-      receivedAt={attempt.dataUpdatedAt}
-    />
-  );
+  return <Workspace key={attempt.data.id} attempt={attempt.data} receivedAt={attempt.dataUpdatedAt} />;
 }
 
-function Workspace({
-  attempt,
-  receivedAt,
-}: {
-  attempt: AttemptView;
-  receivedAt: number;
-}) {
+function Workspace({ attempt, receivedAt }: { attempt: AttemptView; receivedAt: number }) {
   const text = useAssessmentText();
   const { lang } = useLanguage();
   const navigate = useNavigate();
@@ -80,7 +65,7 @@ function Workspace({
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
   const [current, setCurrent] = useState(0);
   const [confirming, setConfirming] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState('');
   const [timeUp, setTimeUp] = useState(false);
   const submitted = useRef(false);
 
@@ -122,26 +107,21 @@ function Workspace({
       }
     }, 250);
     return () => window.clearInterval(id);
-  }, [
-    attempt.deadlineAt,
-    offset,
-    text.attempt.fiveMinutes,
-    text.attempt.oneMinute,
-  ]);
+  }, [attempt.deadlineAt, offset, text.attempt.fiveMinutes, text.attempt.oneMinute]);
 
   const choose = (questionId: string, optionKey: string) => {
     if (timeUp || submit.isPending) return;
     setAnswers((prev) => ({ ...prev, [questionId]: optionKey }));
-    setSaveStates((prev) => ({ ...prev, [questionId]: "saving" }));
+    setSaveStates((prev) => ({ ...prev, [questionId]: 'saving' }));
     save
       .mutateAsync({ questionId, optionKey })
-      .then(() => setSaveStates((prev) => ({ ...prev, [questionId]: "saved" })))
+      .then(() => setSaveStates((prev) => ({ ...prev, [questionId]: 'saved' })))
       .catch((error: unknown) => {
         if (error instanceof ApiError && ENDED_CODES.has(error.code)) {
           void navigate(resultPath, { replace: true });
           return;
         }
-        setSaveStates((prev) => ({ ...prev, [questionId]: "error" }));
+        setSaveStates((prev) => ({ ...prev, [questionId]: 'error' }));
       });
   };
 
@@ -157,9 +137,7 @@ function Workspace({
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
       const typing =
-        tag === "TEXTAREA" ||
-        tag === "SELECT" ||
-        (tag === "INPUT" && (target as HTMLInputElement).type !== "radio");
+        tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (target as HTMLInputElement).type !== 'radio');
       if (typing || target?.isContentEditable) return;
       const option = optionForKey(
         event.key,
@@ -170,17 +148,17 @@ function Workspace({
         chooseRef.current(question.id, option);
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [question, confirming]);
 
   const tone = timerTone(remaining);
   const timerClass =
-    tone === "danger"
-      ? "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200"
-      : tone === "warning"
-        ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-        : "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200";
+    tone === 'danger'
+      ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200'
+      : tone === 'warning'
+        ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+        : 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200';
   const unanswered = total - answered;
   const saveState = question ? saveStates[question.id] : undefined;
 
@@ -211,10 +189,7 @@ function Workspace({
               })}
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-lg font-bold tabular-nums ${timerClass}`}
             >
-              <span
-                aria-hidden="true"
-                className="font-sans text-xs font-semibold tracking-wide uppercase"
-              >
+              <span aria-hidden="true" className="font-sans text-xs font-semibold tracking-wide uppercase">
                 {text.attempt.timeLeft}
               </span>
               <span aria-hidden="true">{formatCountdown(remaining)}</span>
@@ -226,9 +201,7 @@ function Workspace({
       {timeUp ? (
         <div className="mt-10">
           <LoadingState label={text.attempt.timeUp} />
-          <FormAlert
-            message={submit.isError ? formError(submit.error, lang) : null}
-          />
+          <FormAlert message={submit.isError ? formError(submit.error, lang) : null} />
           {submit.isError && (
             <Button className="mt-3" onClick={finish}>
               {text.attempt.submit}
@@ -251,18 +224,16 @@ function Workspace({
                       <button
                         type="button"
                         onClick={() => setCurrent(index)}
-                        aria-current={isCurrent ? "step" : undefined}
+                        aria-current={isCurrent ? 'step' : undefined}
                         aria-label={formatTemplate(text.attempt.paletteItem, {
                           n: index + 1,
-                          state: isAnswered
-                            ? text.attempt.stateAnswered
-                            : text.attempt.stateUnanswered,
+                          state: isAnswered ? text.attempt.stateAnswered : text.attempt.stateUnanswered,
                         })}
                         className={`inline-flex size-10 items-center justify-center rounded-xl border text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                           isAnswered
-                            ? "border-emerald-700 bg-emerald-800 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950"
-                            : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                        } ${isCurrent ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#f5faf8] dark:ring-offset-[#060f12]" : ""}`}
+                            ? 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                        } ${isCurrent ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#f5faf8] dark:ring-offset-[#060f12]' : ''}`}
                       >
                         {index + 1}
                       </button>
@@ -271,9 +242,7 @@ function Workspace({
                 })}
               </ol>
             </nav>
-            <p className="mt-4 hidden text-xs text-slate-500 lg:block dark:text-slate-400">
-              {text.attempt.shortcuts}
-            </p>
+            <p className="mt-4 hidden text-xs text-slate-500 lg:block dark:text-slate-400">{text.attempt.shortcuts}</p>
           </aside>
 
           <div className="min-w-0">
@@ -292,26 +261,14 @@ function Workspace({
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={current === 0}
-                  onClick={() => setCurrent((c) => c - 1)}
-                >
+                <Button variant="secondary" disabled={current === 0} onClick={() => setCurrent((c) => c - 1)}>
                   ← {text.attempt.previous}
                 </Button>
-                <Button
-                  variant="secondary"
-                  disabled={current >= total - 1}
-                  onClick={() => setCurrent((c) => c + 1)}
-                >
+                <Button variant="secondary" disabled={current >= total - 1} onClick={() => setCurrent((c) => c + 1)}>
                   {text.attempt.next} →
                 </Button>
               </div>
-              {!confirming && (
-                <Button onClick={() => setConfirming(true)}>
-                  {text.attempt.submit}
-                </Button>
-              )}
+              {!confirming && <Button onClick={() => setConfirming(true)}>{text.attempt.submit}</Button>}
             </div>
 
             {confirming && (
@@ -321,38 +278,22 @@ function Workspace({
                 aria-describedby="confirm-body"
                 className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-emerald-800/70 dark:bg-emerald-950/30"
               >
-                <h2
-                  id="confirm-title"
-                  className="font-bold text-slate-950 dark:text-white"
-                >
+                <h2 id="confirm-title" className="font-bold text-slate-950 dark:text-white">
                   {text.attempt.confirmTitle}
                 </h2>
-                <p
-                  id="confirm-body"
-                  className="mt-1 text-sm text-slate-700 dark:text-slate-300"
-                >
+                <p id="confirm-body" className="mt-1 text-sm text-slate-700 dark:text-slate-300">
                   {unanswered > 0
                     ? formatTemplate(text.attempt.confirmUnanswered, {
                         n: unanswered,
                       })
                     : text.attempt.confirmAll}
                 </p>
-                <FormAlert
-                  message={
-                    submit.isError ? formError(submit.error, lang) : null
-                  }
-                />
+                <FormAlert message={submit.isError ? formError(submit.error, lang) : null} />
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button autoFocus busy={submit.isPending} onClick={finish}>
-                    {submit.isPending
-                      ? text.attempt.submitting
-                      : text.attempt.confirmSubmit}
+                    {submit.isPending ? text.attempt.submitting : text.attempt.confirmSubmit}
                   </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={submit.isPending}
-                    onClick={() => setConfirming(false)}
-                  >
+                  <Button variant="secondary" disabled={submit.isPending} onClick={() => setConfirming(false)}>
                     {text.attempt.keepWorking}
                   </Button>
                 </div>
@@ -387,33 +328,20 @@ function QuestionPanel({
   return (
     <article aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2
-          id={headingId}
-          className="text-base font-bold text-slate-950 dark:text-white"
-        >
+        <h2 id={headingId} className="text-base font-bold text-slate-950 dark:text-white">
           {formatTemplate(text.attempt.question, { n: number, total })}
         </h2>
         <Badge>
-          {question.points === 1
-            ? text.attempt.point
-            : formatTemplate(text.attempt.points, { n: question.points })}
+          {question.points === 1 ? text.attempt.point : formatTemplate(text.attempt.points, { n: question.points })}
         </Badge>
         {question.label && <Badge tone="warning">{question.label}</Badge>}
         <span aria-live="polite" className="ml-auto text-sm">
-          {saveState === "saving" && (
-            <span className="text-slate-500 dark:text-slate-400">
-              {text.attempt.saving}
-            </span>
+          {saveState === 'saving' && <span className="text-slate-500 dark:text-slate-400">{text.attempt.saving}</span>}
+          {saveState === 'saved' && (
+            <span className="font-semibold text-emerald-700 dark:text-emerald-400">✓ {text.attempt.saved}</span>
           )}
-          {saveState === "saved" && (
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-              ✓ {text.attempt.saved}
-            </span>
-          )}
-          {saveState === "error" && (
-            <span className="font-semibold text-red-700 dark:text-red-400">
-              {text.attempt.saveFailed}
-            </span>
+          {saveState === 'error' && (
+            <span className="font-semibold text-red-700 dark:text-red-400">{text.attempt.saveFailed}</span>
           )}
         </span>
       </div>
@@ -423,9 +351,7 @@ function QuestionPanel({
       </div>
 
       <fieldset className="mt-5" disabled={disabled}>
-        <legend className="font-semibold text-slate-950 dark:text-white">
-          {text.attempt.chooseOne}
-        </legend>
+        <legend className="font-semibold text-slate-950 dark:text-white">{text.attempt.chooseOne}</legend>
         <div className="mt-3 space-y-2">
           {question.options.map((option, index) => {
             const isSelected = selected === option.key;
@@ -434,8 +360,8 @@ function QuestionPanel({
                 key={option.key}
                 className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-emerald-700 ${
                   isSelected
-                    ? "border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600 dark:bg-emerald-950/30"
-                    : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20"
+                    ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600 dark:bg-emerald-950/30'
+                    : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
                 }`}
               >
                 <input
@@ -450,17 +376,14 @@ function QuestionPanel({
                   aria-hidden="true"
                   className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold ${
                     isSelected
-                      ? "border-emerald-600 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950"
-                      : "border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      ? 'border-emerald-600 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
+                      : 'border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   {index + 1}
                 </kbd>
                 <span className="pt-0.5">
-                  <span className="sr-only">
-                    {formatTemplate(text.attempt.option, { key: option.key })}
-                    :{" "}
-                  </span>
+                  <span className="sr-only">{formatTemplate(text.attempt.option, { key: option.key })}: </span>
                   {option.label}
                 </span>
               </label>

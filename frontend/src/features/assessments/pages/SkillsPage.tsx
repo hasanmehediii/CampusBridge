@@ -1,23 +1,19 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "../../../components/feedback";
-import { Badge, Button, FormAlert, formError } from "../../../components/form";
-import { formatDate, formatDateTime } from "../../../lib/format";
-import { formatTemplate, useLanguage } from "../../../lib/i18n";
-import { trackStyle } from "../../learning/components/trackStyles";
-import { useTracks } from "../../learning/api";
-import { useSkills, type StudentSkill } from "../../profile/api";
-import { useAssessments, useEvidence, useStartAttempt } from "../api";
-import { formatPercent, minutesOf, testAction } from "../logic";
-import { useAssessmentText } from "../text";
-import type { AssessmentSummary, EvidenceItem } from "../types";
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback';
+import { Badge, Button, FormAlert, formError } from '../../../components/form';
+import { formatDate, formatDateTime } from '../../../lib/format';
+import { formatTemplate, useLanguage } from '../../../lib/i18n';
+import { trackStyle } from '../../learning/components/trackStyles';
+import { useTracks } from '../../learning/api';
+import { useSkills, type StudentSkill } from '../../profile/api';
+import { useAssessments, useEvidence, useStartAttempt } from '../api';
+import { formatPercent, minutesOf, testAction } from '../logic';
+import { useAssessmentText } from '../text';
+import type { AssessmentSummary, EvidenceItem } from '../types';
 
 const linkButton =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
 const primaryLink = `${linkButton} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
 const secondaryLink = `${linkButton} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
@@ -30,18 +26,9 @@ export function SkillsPage() {
   const tracks = useTracks();
 
   const skillBySlug = new Map((skills.data ?? []).map((s) => [s.slug, s]));
-  const trackBySkill = new Map(
-    (tracks.data?.items ?? []).map((t, index) => [
-      t.skill.slug,
-      { id: t.id, index },
-    ]),
-  );
-  const verifiedCount = (skills.data ?? []).filter(
-    (s) => s.verifiedLevel > 0,
-  ).length;
-  const passedCount = (tests.data ?? []).filter(
-    (t) => t.standing.state === "PASSED",
-  ).length;
+  const trackBySkill = new Map((tracks.data?.items ?? []).map((t, index) => [t.skill.slug, { id: t.id, index }]));
+  const verifiedCount = (skills.data ?? []).filter((s) => s.verifiedLevel > 0).length;
+  const passedCount = (tests.data ?? []).filter((t) => t.standing.state === 'PASSED').length;
 
   return (
     <>
@@ -58,43 +45,27 @@ export function SkillsPage() {
             <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
               {text.skills.title}
             </h1>
-            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              {text.skills.subtitle}
-            </p>
+            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">{text.skills.subtitle}</p>
           </header>
           <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
             <HeroStat label={text.skills.statVerified} value={verifiedCount} />
             <HeroStat label={text.skills.statPassed} value={passedCount} />
-            <HeroStat
-              label={text.skills.statAvailable}
-              value={tests.data?.length ?? 0}
-            />
+            <HeroStat label={text.skills.statAvailable} value={tests.data?.length ?? 0} />
           </dl>
         </div>
       </section>
 
-      <section
-        aria-labelledby="tests-heading"
-        className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
-      >
-        <h2
-          id="tests-heading"
-          className="text-xl font-bold text-slate-950 dark:text-white"
-        >
+      <section aria-labelledby="tests-heading" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <h2 id="tests-heading" className="text-xl font-bold text-slate-950 dark:text-white">
           {text.skills.testsHeading}
         </h2>
         <div className="mt-4">
           {tests.isPending ? (
             <LoadingState label={text.skills.loading} />
           ) : tests.isError ? (
-            <ErrorState
-              error={tests.error}
-              onRetry={() => void tests.refetch()}
-            />
+            <ErrorState error={tests.error} onRetry={() => void tests.refetch()} />
           ) : tests.data.length === 0 ? (
-            <EmptyState title={text.skills.emptyTitle}>
-              {text.skills.emptyBody}
-            </EmptyState>
+            <EmptyState title={text.skills.emptyTitle}>{text.skills.emptyBody}</EmptyState>
           ) : (
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {tests.data.map((test, index) => {
@@ -115,22 +86,13 @@ export function SkillsPage() {
         </div>
       </section>
 
-      <section
-        aria-labelledby="evidence-heading"
-        className="mx-auto max-w-6xl px-4 pb-14 sm:px-6"
-      >
-        <h2
-          id="evidence-heading"
-          className="text-xl font-bold text-slate-950 dark:text-white"
-        >
+      <section aria-labelledby="evidence-heading" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+        <h2 id="evidence-heading" className="text-xl font-bold text-slate-950 dark:text-white">
           {text.skills.evidenceHeading}
         </h2>
         <div className="mt-4">
           {evidence.isPending ? null : evidence.isError ? (
-            <ErrorState
-              error={evidence.error}
-              onRetry={() => void evidence.refetch()}
-            />
+            <ErrorState error={evidence.error} onRetry={() => void evidence.refetch()} />
           ) : evidence.data.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-5 py-6 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
               {text.skills.evidenceEmpty}
@@ -151,12 +113,8 @@ export function SkillsPage() {
 function HeroStat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl border border-emerald-900/10 bg-white/80 px-4 py-3 shadow-xs backdrop-blur dark:border-emerald-400/15 dark:bg-slate-900/70">
-      <dt className="text-xs font-medium text-slate-600 dark:text-slate-400">
-        {label}
-      </dt>
-      <dd className="mt-1 text-2xl font-extrabold text-slate-950 tabular-nums dark:text-white">
-        {value}
-      </dd>
+      <dt className="text-xs font-medium text-slate-600 dark:text-slate-400">{label}</dt>
+      <dd className="mt-1 text-2xl font-extrabold text-slate-950 tabular-nums dark:text-white">{value}</dd>
     </div>
   );
 }
@@ -189,11 +147,11 @@ function TestCard({
     });
 
   const stateBadge =
-    test.standing.state === "PASSED" ? (
+    test.standing.state === 'PASSED' ? (
       <Badge tone="success">{text.skills.statePassed}</Badge>
-    ) : test.standing.state === "IN_PROGRESS" ? (
+    ) : test.standing.state === 'IN_PROGRESS' ? (
       <Badge tone="info">{text.skills.stateInProgress}</Badge>
-    ) : test.standing.state === "FAILED" ? (
+    ) : test.standing.state === 'FAILED' ? (
       <Badge tone="warning">{text.skills.stateFailed}</Badge>
     ) : null;
 
@@ -207,19 +165,14 @@ function TestCard({
           aria-hidden="true"
           className={`inline-flex size-11 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold ${style.iconBg}`}
         >
-          {verified > 0 ? `L${verified}` : "–"}
+          {verified > 0 ? `L${verified}` : '–'}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge>
-              {formatTemplate(text.skills.level, { n: test.level })}
-            </Badge>
+            <Badge>{formatTemplate(text.skills.level, { n: test.level })}</Badge>
             {stateBadge}
           </div>
-          <h3
-            id={headingId}
-            className="mt-1.5 font-bold text-slate-950 dark:text-white"
-          >
+          <h3 id={headingId} className="mt-1.5 font-bold text-slate-950 dark:text-white">
             {test.title}
           </h3>
         </div>
@@ -231,9 +184,7 @@ function TestCard({
             n: minutesOf(test.durationSeconds),
           })}
         </li>
-        <li>
-          {formatTemplate(text.skills.questions, { n: test.questionCount })}
-        </li>
+        <li>{formatTemplate(text.skills.questions, { n: test.questionCount })}</li>
         <li>{formatTemplate(text.skills.passMark, { n: test.passPercent })}</li>
       </ul>
 
@@ -243,9 +194,7 @@ function TestCard({
             {formatTemplate(text.skills.verified, { n: verified })}
           </span>
         ) : (
-          <span className="text-slate-500 dark:text-slate-400">
-            {text.skills.notVerified}
-          </span>
+          <span className="text-slate-500 dark:text-slate-400">{text.skills.notVerified}</span>
         )}
         {declared > 0 && (
           <span className="text-slate-500 dark:text-slate-400">
@@ -254,7 +203,7 @@ function TestCard({
         )}
         {test.standing.bestPercent !== null && (
           <span className="text-slate-500 dark:text-slate-400">
-            ·{" "}
+            ·{' '}
             {formatTemplate(text.skills.best, {
               score: formatPercent(test.standing.bestPercent),
             })}
@@ -269,9 +218,7 @@ function TestCard({
             aria-label={text.skills.beforeTitle}
             className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm dark:border-emerald-800/70 dark:bg-emerald-950/30"
           >
-            <p className="font-semibold text-slate-950 dark:text-white">
-              {text.skills.beforeTitle}
-            </p>
+            <p className="font-semibold text-slate-950 dark:text-white">{text.skills.beforeTitle}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700 dark:text-slate-300">
               <li>
                 {formatTemplate(text.skills.beforeTimer, {
@@ -281,9 +228,7 @@ function TestCard({
               <li>{text.skills.beforeSave}</li>
               <li>{text.skills.beforeRetake}</li>
             </ul>
-            <FormAlert
-              message={start.isError ? formError(start.error, lang) : null}
-            />
+            <FormAlert message={start.isError ? formError(start.error, lang) : null} />
             <div className="mt-3 flex flex-wrap gap-2">
               <Button autoFocus busy={start.isPending} onClick={begin}>
                 {text.skills.startNow}
@@ -295,43 +240,27 @@ function TestCard({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            {action.kind === "start" && (
-              <Button onClick={() => setConfirming(true)}>
-                {text.skills.start}
-              </Button>
-            )}
-            {action.kind === "retake" && (
-              <Button onClick={() => setConfirming(true)}>
-                {text.skills.retake}
-              </Button>
-            )}
-            {action.kind === "resume" && (
-              <Link
-                to={`/tests/attempts/${action.attemptId}`}
-                className={primaryLink}
-              >
+            {action.kind === 'start' && <Button onClick={() => setConfirming(true)}>{text.skills.start}</Button>}
+            {action.kind === 'retake' && <Button onClick={() => setConfirming(true)}>{text.skills.retake}</Button>}
+            {action.kind === 'resume' && (
+              <Link to={`/tests/attempts/${action.attemptId}`} className={primaryLink}>
                 {text.skills.resume}
               </Link>
             )}
-            {action.kind === "cooldown" && (
+            {action.kind === 'cooldown' && (
               <span className="text-sm font-medium text-amber-800 dark:text-amber-300">
                 {formatTemplate(text.skills.cooldown, {
                   date: formatDateTime(action.until),
                 })}
               </span>
             )}
-            {(action.kind === "passed" ||
-              action.kind === "cooldown" ||
-              action.kind === "retake") &&
+            {(action.kind === 'passed' || action.kind === 'cooldown' || action.kind === 'retake') &&
               action.attemptId && (
-                <Link
-                  to={`/tests/attempts/${action.attemptId}/result`}
-                  className={secondaryLink}
-                >
+                <Link to={`/tests/attempts/${action.attemptId}/result`} className={secondaryLink}>
                   {text.skills.viewResult}
                 </Link>
               )}
-            {action.kind !== "passed" && trackId && (
+            {action.kind !== 'passed' && trackId && (
               <Link
                 to={`/learn/tracks/${trackId}`}
                 className="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300"

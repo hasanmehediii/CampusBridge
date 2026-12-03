@@ -1,22 +1,22 @@
-import { Link, useParams } from "react-router-dom";
-import { ApiError } from "../../../api/errors";
-import { ErrorState, LoadingState } from "../../../components/feedback";
-import { formatDateTime } from "../../../lib/format";
-import { formatTemplate } from "../../../lib/i18n";
-import { useTracks } from "../../learning/api";
-import { useAttemptResult } from "../api";
-import { formatPercent } from "../logic";
-import { useAssessmentText } from "../text";
-import type { AttemptResult } from "../types";
+import { Link, useParams } from 'react-router-dom';
+import { ApiError } from '../../../api/errors';
+import { ErrorState, LoadingState } from '../../../components/feedback';
+import { formatDateTime } from '../../../lib/format';
+import { formatTemplate } from '../../../lib/i18n';
+import { useTracks } from '../../learning/api';
+import { useAttemptResult } from '../api';
+import { formatPercent } from '../logic';
+import { useAssessmentText } from '../text';
+import type { AttemptResult } from '../types';
 
 const linkClass =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
 const primaryLink = `${linkClass} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
 const secondaryLink = `${linkClass} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
 /** `/tests/attempts/:attemptId/result`: score, pass or fail, and the evidence a pass created. */
 export function AttemptResultPage() {
-  const { attemptId = "" } = useParams();
+  const { attemptId = '' } = useParams();
   const text = useAssessmentText();
   const result = useAttemptResult(attemptId);
 
@@ -25,24 +25,15 @@ export function AttemptResultPage() {
       {result.isPending ? (
         <LoadingState label={text.attempt.loading} />
       ) : result.isError ? (
-        result.error instanceof ApiError &&
-        result.error.code === "ATTEMPT_IN_PROGRESS" ? (
+        result.error instanceof ApiError && result.error.code === 'ATTEMPT_IN_PROGRESS' ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-slate-700 dark:text-slate-300">
-              {text.result.inProgress}
-            </p>
-            <Link
-              to={`/tests/attempts/${attemptId}`}
-              className={`${primaryLink} mt-4`}
-            >
+            <p className="text-slate-700 dark:text-slate-300">{text.result.inProgress}</p>
+            <Link to={`/tests/attempts/${attemptId}`} className={`${primaryLink} mt-4`}>
               {text.result.resume}
             </Link>
           </div>
         ) : (
-          <ErrorState
-            error={result.error}
-            onRetry={() => void result.refetch()}
-          />
+          <ErrorState error={result.error} onRetry={() => void result.refetch()} />
         )
       ) : (
         <ResultView result={result.data} />
@@ -54,11 +45,9 @@ export function AttemptResultPage() {
 function ResultView({ result }: { result: AttemptResult }) {
   const text = useAssessmentText();
   const tracks = useTracks();
-  const track = tracks.data?.items.find(
-    (t) => t.skill.slug === result.assessment.skill.slug,
-  );
-  const passed = result.outcome === "PASSED";
-  const pending = result.status === "PENDING";
+  const track = tracks.data?.items.find((t) => t.skill.slug === result.assessment.skill.slug);
+  const passed = result.outcome === 'PASSED';
+  const pending = result.status === 'PENDING';
   const percent = Math.max(0, Math.min(100, result.percent));
   const passMark = result.assessment.passPercent;
 
@@ -77,37 +66,26 @@ function ResultView({ result }: { result: AttemptResult }) {
       <section
         className={`mt-6 overflow-hidden rounded-3xl border p-6 shadow-xs sm:p-8 ${
           passed
-            ? "border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-800/70 dark:from-emerald-950/50 dark:to-teal-950/40"
-            : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-800/70 dark:from-emerald-950/50 dark:to-teal-950/40'
+            : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
         }`}
       >
         <div className="flex flex-wrap items-center gap-6">
-          <ScoreRing
-            percent={percent}
-            passMark={passMark}
-            passed={passed}
-            label={text.result.score}
-          />
+          <ScoreRing percent={percent} passMark={passMark} passed={passed} label={text.result.score} />
           <div className="min-w-0 flex-1">
             <p
               className={`text-2xl font-extrabold ${
-                passed
-                  ? "text-emerald-800 dark:text-emerald-300"
-                  : "text-slate-900 dark:text-white"
+                passed ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-900 dark:text-white'
               }`}
             >
-              {pending
-                ? text.result.pending
-                : passed
-                  ? text.result.passed
-                  : text.result.failed}
+              {pending ? text.result.pending : passed ? text.result.passed : text.result.failed}
             </p>
             <ul className="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-400">
               <li>
                 {formatTemplate(text.result.earned, {
                   earned: result.earned ?? 0,
                   possible: result.possible,
-                })}{" "}
+                })}{' '}
                 · {formatTemplate(text.result.passMark, { n: passMark })}
               </li>
               <li>
@@ -118,7 +96,7 @@ function ResultView({ result }: { result: AttemptResult }) {
               </li>
               {result.endedAt && (
                 <li>
-                  {result.endedBy === "EXPIRY"
+                  {result.endedBy === 'EXPIRY'
                     ? formatTemplate(text.result.expired, {
                         date: formatDateTime(result.endedAt),
                       })
@@ -148,9 +126,7 @@ function ResultView({ result }: { result: AttemptResult }) {
                   level: result.evidence.level,
                 })}
               </h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                {text.result.evidenceBody}
-              </p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{text.result.evidenceBody}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link to="/jobs" className={primaryLink}>
                   {text.result.seeJobs}
@@ -166,9 +142,7 @@ function ResultView({ result }: { result: AttemptResult }) {
         !passed &&
         !pending && (
           <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-slate-700 dark:text-slate-300">
-              {text.result.failedBody}
-            </p>
+            <p className="text-slate-700 dark:text-slate-300">{text.result.failedBody}</p>
             <p className="mt-1 text-sm font-medium text-amber-800 dark:text-amber-300">
               {result.retakeAvailableAt
                 ? formatTemplate(text.result.retakeAt, {
@@ -190,9 +164,7 @@ function ResultView({ result }: { result: AttemptResult }) {
         )
       )}
 
-      <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">
-        {text.result.fairness}
-      </p>
+      <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">{text.result.fairness}</p>
     </article>
   );
 }
@@ -240,11 +212,7 @@ function ScoreRing({
           strokeLinecap="round"
           strokeDasharray={`${(percent / 100) * circumference} ${circumference}`}
           transform="rotate(-90 50 50)"
-          className={
-            passed
-              ? "stroke-emerald-600 dark:stroke-emerald-400"
-              : "stroke-amber-500 dark:stroke-amber-400"
-          }
+          className={passed ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-amber-500 dark:stroke-amber-400'}
         />
         <line
           x1={tickInner.x}
@@ -259,9 +227,7 @@ function ScoreRing({
         <span className="text-2xl font-extrabold text-slate-950 tabular-nums dark:text-white">
           {formatPercent(percent)}
         </span>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
-          {label}
-        </span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
       </figcaption>
     </figure>
   );

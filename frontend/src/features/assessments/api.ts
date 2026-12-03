@@ -1,31 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiPost, apiPut } from "../../api/client";
-import { shouldRetry } from "../../api/errors";
-import { jobKeys } from "../jobs/api";
-import { profileKeys } from "../profile/api";
-import type {
-  AssessmentSummary,
-  AttemptResult,
-  AttemptView,
-  EvidenceItem,
-  SavedAnswer,
-} from "./types";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPost, apiPut } from '../../api/client';
+import { shouldRetry } from '../../api/errors';
+import { jobKeys } from '../jobs/api';
+import { profileKeys } from '../profile/api';
+import type { AssessmentSummary, AttemptResult, AttemptView, EvidenceItem, SavedAnswer } from './types';
 
 export const assessmentKeys = {
-  all: ["assessments"] as const,
-  list: () => [...assessmentKeys.all, "list"] as const,
-  attempt: (attemptId: string) =>
-    [...assessmentKeys.all, "attempt", attemptId] as const,
-  result: (attemptId: string) =>
-    [...assessmentKeys.all, "result", attemptId] as const,
-  evidence: () => [...assessmentKeys.all, "evidence"] as const,
+  all: ['assessments'] as const,
+  list: () => [...assessmentKeys.all, 'list'] as const,
+  attempt: (attemptId: string) => [...assessmentKeys.all, 'attempt', attemptId] as const,
+  result: (attemptId: string) => [...assessmentKeys.all, 'result', attemptId] as const,
+  evidence: () => [...assessmentKeys.all, 'evidence'] as const,
 };
 
 export function useAssessments() {
   return useQuery({
     queryKey: assessmentKeys.list(),
-    queryFn: ({ signal }) =>
-      apiGet<AssessmentSummary[]>("/assessments", signal),
+    queryFn: ({ signal }) => apiGet<AssessmentSummary[]>('/assessments', signal),
     retry: shouldRetry,
   });
 }
@@ -33,8 +24,7 @@ export function useAssessments() {
 export function useEvidence() {
   return useQuery({
     queryKey: assessmentKeys.evidence(),
-    queryFn: ({ signal }) =>
-      apiGet<EvidenceItem[]>("/students/me/evidence", signal),
+    queryFn: ({ signal }) => apiGet<EvidenceItem[]>('/students/me/evidence', signal),
     retry: shouldRetry,
   });
 }
@@ -44,9 +34,7 @@ export function useStartAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (assessmentId: string) =>
-      apiPost<AttemptView>(
-        `/assessments/${encodeURIComponent(assessmentId)}/attempts`,
-      ),
+      apiPost<AttemptView>(`/assessments/${encodeURIComponent(assessmentId)}/attempts`),
     onSuccess: (attempt) => {
       queryClient.setQueryData(assessmentKeys.attempt(attempt.id), attempt);
       void queryClient.invalidateQueries({ queryKey: assessmentKeys.list() });
@@ -57,8 +45,7 @@ export function useStartAttempt() {
 export function useAttempt(attemptId: string) {
   return useQuery({
     queryKey: assessmentKeys.attempt(attemptId),
-    queryFn: ({ signal }) =>
-      apiGet<AttemptView>(`/attempts/${encodeURIComponent(attemptId)}`, signal),
+    queryFn: ({ signal }) => apiGet<AttemptView>(`/attempts/${encodeURIComponent(attemptId)}`, signal),
     retry: shouldRetry,
     // The server copy is the source of truth; never refetch under the student mid-test.
     refetchOnWindowFocus: false,
@@ -68,17 +55,10 @@ export function useAttempt(attemptId: string) {
 
 export function useSaveAnswer(attemptId: string) {
   return useMutation({
-    mutationFn: ({
-      questionId,
-      optionKey,
-    }: {
-      questionId: string;
-      optionKey: string;
-    }) =>
-      apiPut<SavedAnswer>(
-        `/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`,
-        { optionKey },
-      ),
+    mutationFn: ({ questionId, optionKey }: { questionId: string; optionKey: string }) =>
+      apiPut<SavedAnswer>(`/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`, {
+        optionKey,
+      }),
   });
 }
 
@@ -86,10 +66,7 @@ export function useSaveAnswer(attemptId: string) {
 export function useSubmitAttempt(attemptId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      apiPost<AttemptResult>(
-        `/attempts/${encodeURIComponent(attemptId)}/submit`,
-      ),
+    mutationFn: () => apiPost<AttemptResult>(`/attempts/${encodeURIComponent(attemptId)}/submit`),
     onSuccess: (result) => {
       queryClient.setQueryData(assessmentKeys.result(attemptId), result);
       invalidateAfterGrading(queryClient, attemptId);
@@ -100,20 +77,13 @@ export function useSubmitAttempt(attemptId: string) {
 export function useAttemptResult(attemptId: string) {
   return useQuery({
     queryKey: assessmentKeys.result(attemptId),
-    queryFn: ({ signal }) =>
-      apiGet<AttemptResult>(
-        `/attempts/${encodeURIComponent(attemptId)}/result`,
-        signal,
-      ),
+    queryFn: ({ signal }) => apiGet<AttemptResult>(`/attempts/${encodeURIComponent(attemptId)}/result`, signal),
     retry: shouldRetry,
   });
 }
 
 /** Grading can change the verified level, so every view built on it is refreshed. */
-export function invalidateAfterGrading(
-  queryClient: ReturnType<typeof useQueryClient>,
-  attemptId: string,
-) {
+export function invalidateAfterGrading(queryClient: ReturnType<typeof useQueryClient>, attemptId: string) {
   void queryClient.invalidateQueries({ queryKey: assessmentKeys.list() });
   void queryClient.invalidateQueries({ queryKey: assessmentKeys.evidence() });
   void queryClient.invalidateQueries({
