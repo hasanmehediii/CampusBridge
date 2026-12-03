@@ -57,7 +57,7 @@ Pop-Location
 
 Use `sh ./mvnw verify` and `npm` on macOS or Linux. Run `npm run dev` from `frontend/` for Vite development. Set `CAMPUSBRIDGE_API_URL` if the backend uses an address other than `http://localhost:8080`.
 
-With Compose running, run `bash scripts/smoke-test.sh` from the root, or run `npx playwright install chromium` followed by `npm run test:e2e` from `frontend/`. Set `CAMPUSBRIDGE_BASE_URL` to use a different gateway address. To export the PostgreSQL database, run `bash scripts/backup.sh > campusbridge.dump` in Bash and store the dump privately.
+With Compose running, run `bash scripts/smoke-test.sh` from the root, or run `npx playwright install chromium` followed by `npm run test:e2e` from `frontend/`. Set `CAMPUSBRIDGE_BASE_URL` to use a different gateway address. To back up, run `bash scripts/backup.sh > campusbridge.dump` for the database and `bash scripts/backup-cvs.sh > campusbridge-cvs.tar` for the CV files. Both contain private student data, so store them privately. To restore into a running stack, run `bash scripts/restore.sh < campusbridge.dump` and `bash scripts/restore-cvs.sh < campusbridge-cvs.tar`, then `docker compose restart api`. The restore replaces the current database contents.
 
 See the [build status](docs/BUILD_STATUS.md), [build plan](PROJECT_STRUCTURE_AND_BUILD_PLAN.md), and [system design](SYSTEM_DESIGN.md) for scope and progress.
 
