@@ -4,24 +4,20 @@ import { apiGet, apiPatch } from '../../api/client';
 import { shouldRetry } from '../../api/errors';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback';
 import { Button, fieldError, FormAlert, formError, TextAreaField, TextField } from '../../components/form';
+import { useLanguage } from '../../lib/i18n';
+import { cleanWebInput, stripHttpsPrefix, toHttpsUrl } from '../../lib/urls';
 import { authKeys, useMe } from '../auth/api';
 import { StatusBadge, type Organization } from './organization';
 
-const STATUS_TEXT = {
-  PENDING: 'An administrator is reviewing your organization. You can edit its details meanwhile.',
-  APPROVED: 'Your organization is approved.',
-  REJECTED: 'Your organization was not approved. Contact the CampusBridge administrators.',
-  SUSPENDED: 'Your organization is suspended. Jobs and tests are unavailable until it is reinstated.',
-} as const;
-
 export function RecruiterHomePage() {
   const me = useMe();
+  const { t } = useLanguage();
   const membership = me.data?.organizations[0];
 
   if (!membership) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <EmptyState title="You are not a member of an organization" />
+        <EmptyState title={t.recruiter.noOrgTitle} />
       </div>
     );
   }
@@ -30,6 +26,7 @@ export function RecruiterHomePage() {
 
 function OrganizationPanel({ orgId }: { orgId: string }) {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   const org = useQuery({
     queryKey: ['recruiter', 'organization', orgId],
     queryFn: ({ signal }) => apiGet<Organization>(`/organizations/${encodeURIComponent(orgId)}`, signal),
@@ -38,8 +35,8 @@ function OrganizationPanel({ orgId }: { orgId: string }) {
 
   if (org.isPending) {
     return (
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <LoadingState label="Loading your organization…" />
+      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <LoadingState label={t.recruiter.loadingOrg} />
       </div>
     );
   }
@@ -53,11 +50,15 @@ function OrganizationPanel({ orgId }: { orgId: string }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{org.data.name}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+          {org.data.name}
+        </h1>
         <StatusBadge status={org.data.status} />
       </div>
-      <p className="mt-2 text-slate-600 dark:text-slate-400">{STATUS_TEXT[org.data.status]}</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        {t.recruiter.statusText[org.data.status]}
+      </p>
       <OrganizationForm
         key={org.data.id}
         org={org.data}
@@ -71,14 +72,15 @@ function OrganizationPanel({ orgId }: { orgId: string }) {
 }
 
 function OrganizationForm({ org, onSaved }: { org: Organization; onSaved: (org: Organization) => void }) {
+  const { lang, t } = useLanguage();
   const [name, setName] = useState(org.name);
-  const [website, setWebsite] = useState(org.website ?? '');
+  const [website, setWebsite] = useState(stripHttpsPrefix(org.website));
   const [description, setDescription] = useState(org.description ?? '');
   const save = useMutation({
     mutationFn: () =>
       apiPatch<Organization>(`/organizations/${encodeURIComponent(org.id)}`, {
         name,
-        website: website.trim() || null,
+        website: toHttpsUrl(website),
         description: description.trim() || null,
       }),
     onSuccess: onSaved,
@@ -90,32 +92,44 @@ function OrganizationForm({ org, onSaved }: { org: Organization; onSaved: (org: 
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800" noValidate>
-      <h2 className="text-lg font-semibold">Organization details</h2>
-      <FormAlert message={formError(save.error)} />
-      <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)} error={fieldError(save.error, 'name')} />
+    <form
+      onSubmit={submit}
+      className="mt-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+      noValidate
+    >
+      <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{t.recruiter.detailsHeading}</h2>
+      <FormAlert message={formError(save.error, lang)} />
       <TextField
-        label="Website"
-        type="url"
-        placeholder="https://"
+        label={t.recruiter.nameLabel}
+        required
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        error={fieldError(save.error, 'name')}
+      />
+      <TextField
+        label={t.recruiter.websiteLabel}
+        type="text"
+        inputMode="url"
+        prefix="https://"
+        placeholder="company.example.com"
         value={website}
-        onChange={(e) => setWebsite(e.target.value)}
+        onChange={(e) => setWebsite(cleanWebInput(e.target.value))}
         error={fieldError(save.error, 'website')}
       />
       <TextAreaField
-        label="Description"
+        label={t.recruiter.descriptionLabel}
         rows={4}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         error={fieldError(save.error, 'description')}
       />
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 pt-1">
         <Button type="submit" busy={save.isPending}>
-          {save.isPending ? 'Saving…' : 'Save'}
+          {save.isPending ? t.common.saving : t.common.save}
         </Button>
         {save.isSuccess && (
-          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
-            Saved
+          <span role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+            {t.common.saved}
           </span>
         )}
       </div>

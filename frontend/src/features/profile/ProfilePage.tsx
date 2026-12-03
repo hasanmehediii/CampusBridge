@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { describeError } from '../../api/errors';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback';
 import { Badge, Button, fieldError, FormAlert, formError, TextAreaField, TextField } from '../../components/form';
-import { describeError } from '../../api/errors';
+import { formatTemplate, useLanguage } from '../../lib/i18n';
+import { cleanGithubInput, cleanWebInput, stripGithubPrefix, stripHttpsPrefix, toGithubUrl, toHttpsUrl } from '../../lib/urls';
 import {
   checkCvFile,
   cvDownloadUrl,
@@ -22,17 +24,18 @@ import {
 
 export function ProfilePage() {
   const profile = useProfile();
+  const { t } = useLanguage();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-10 px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Your profile</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Academic details and CVs are private. Recruiters see a CV only when you apply to their job.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+          {t.profile.title}
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t.profile.subtitle}</p>
       </div>
       {profile.isPending ? (
-        <LoadingState label="Loading your profile…" />
+        <LoadingState label={t.profile.loadingProfile} />
       ) : profile.isError ? (
         <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
       ) : (
@@ -50,6 +53,7 @@ const optionalNumber = (value: string) => (value.trim() === '' ? null : Number(v
 
 function ProfileForm({ profile }: { profile: StudentProfile }) {
   const update = useUpdateProfile();
+  const { lang, t } = useLanguage();
   const [form, setForm] = useState({
     fullName: profile.fullName,
     university: text(profile.university),
@@ -58,8 +62,8 @@ function ProfileForm({ profile }: { profile: StudentProfile }) {
     semester: profile.semester?.toString() ?? '',
     graduationYear: profile.graduationYear?.toString() ?? '',
     cgpa: profile.cgpa?.toString() ?? '',
-    githubUrl: text(profile.githubUrl),
-    portfolioUrl: text(profile.portfolioUrl),
+    githubUrl: stripGithubPrefix(profile.githubUrl),
+    portfolioUrl: stripHttpsPrefix(profile.portfolioUrl),
     bio: text(profile.bio),
   });
   const set = (key: keyof typeof form) => (event: { target: { value: string } }) =>
@@ -76,25 +80,62 @@ function ProfileForm({ profile }: { profile: StudentProfile }) {
       semester: optionalNumber(form.semester),
       graduationYear: optionalNumber(form.graduationYear),
       cgpa: optionalNumber(form.cgpa),
-      githubUrl: optionalText(form.githubUrl),
-      portfolioUrl: optionalText(form.portfolioUrl),
+      githubUrl: toGithubUrl(form.githubUrl),
+      portfolioUrl: toHttpsUrl(form.portfolioUrl),
       bio: optionalText(form.bio),
     });
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800" noValidate>
-      <h2 className="text-lg font-semibold">Academic profile</h2>
-      <p className="text-sm text-slate-600 dark:text-slate-400">{profile.email}</p>
-      <FormAlert message={formError(update.error)} />
-      <TextField label="Full name" required value={form.fullName} onChange={set('fullName')} error={err('fullName')} />
+    <form
+      onSubmit={submit}
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+      noValidate
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{t.profile.academicHeading}</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{profile.email}</p>
+      </div>
+      <FormAlert message={formError(update.error, lang)} />
+      <TextField
+        label={t.profile.fullName}
+        required
+        value={form.fullName}
+        onChange={set('fullName')}
+        error={err('fullName')}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="University" value={form.university} onChange={set('university')} error={err('university')} />
-        <TextField label="Degree" placeholder="BSc" value={form.degree} onChange={set('degree')} error={err('degree')} />
-        <TextField label="Department" placeholder="CSE" value={form.department} onChange={set('department')} error={err('department')} />
-        <TextField label="Semester" type="number" min={1} max={16} value={form.semester} onChange={set('semester')} error={err('semester')} />
         <TextField
-          label="Graduation year"
+          label={t.profile.university}
+          value={form.university}
+          onChange={set('university')}
+          error={err('university')}
+        />
+        <TextField
+          label={t.profile.degree}
+          placeholder="BSc"
+          value={form.degree}
+          onChange={set('degree')}
+          error={err('degree')}
+        />
+        <TextField
+          label={t.profile.department}
+          placeholder="CSE"
+          value={form.department}
+          onChange={set('department')}
+          error={err('department')}
+        />
+        <TextField
+          label={t.profile.semester}
+          type="number"
+          min={1}
+          max={16}
+          value={form.semester}
+          onChange={set('semester')}
+          error={err('semester')}
+        />
+        <TextField
+          label={t.profile.graduationYear}
           type="number"
           min={1990}
           max={2100}
@@ -103,34 +144,45 @@ function ProfileForm({ profile }: { profile: StudentProfile }) {
           error={err('graduationYear')}
         />
         <TextField
-          label="CGPA"
+          label={t.profile.cgpa}
           type="number"
           step="0.01"
           min={0}
           max={4}
-          hint="Private. Never used in job matching."
+          hint={t.profile.cgpaHint}
           value={form.cgpa}
           onChange={set('cgpa')}
           error={err('cgpa')}
         />
-        <TextField label="GitHub URL" type="url" placeholder="https://" value={form.githubUrl} onChange={set('githubUrl')} error={err('githubUrl')} />
         <TextField
-          label="Portfolio URL"
-          type="url"
-          placeholder="https://"
+          label={t.profile.githubUrl}
+          type="text"
+          inputMode="url"
+          prefix="https://github.com/"
+          placeholder="username"
+          value={form.githubUrl}
+          onChange={(e) => setForm((current) => ({ ...current, githubUrl: cleanGithubInput(e.target.value) }))}
+          error={err('githubUrl')}
+        />
+        <TextField
+          label={t.profile.portfolioUrl}
+          type="text"
+          inputMode="url"
+          prefix="https://"
+          placeholder="your-portfolio.vercel.app"
           value={form.portfolioUrl}
-          onChange={set('portfolioUrl')}
+          onChange={(e) => setForm((current) => ({ ...current, portfolioUrl: cleanWebInput(e.target.value) }))}
           error={err('portfolioUrl')}
         />
       </div>
-      <TextAreaField label="About you" rows={4} value={form.bio} onChange={set('bio')} error={err('bio')} />
-      <div className="flex items-center gap-3">
+      <TextAreaField label={t.profile.bio} rows={4} value={form.bio} onChange={set('bio')} error={err('bio')} />
+      <div className="flex items-center gap-3 pt-1">
         <Button type="submit" busy={update.isPending}>
-          {update.isPending ? 'Saving…' : 'Save profile'}
+          {update.isPending ? t.common.saving : t.profile.saveProfile}
         </Button>
         {update.isSuccess && (
-          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
-            Saved
+          <span role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+            {t.common.saved}
           </span>
         )}
       </div>
@@ -148,6 +200,7 @@ function CvSection() {
   const remove = useDeleteCv();
   const input = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const { lang, t } = useLanguage();
 
   function choose(file: File | undefined) {
     if (!file) {
@@ -164,13 +217,16 @@ function CvSection() {
   }
 
   return (
-    <section aria-labelledby="cv-heading" className="space-y-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
+    <section
+      aria-labelledby="cv-heading"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="cv-heading" className="text-lg font-semibold">
-            CVs
+          <h2 id="cv-heading" className="text-lg font-semibold text-slate-950 dark:text-white">
+            {t.profile.cvsHeading}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">PDF only, up to 5 MB, up to 5 files.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{t.profile.cvsHint}</p>
         </div>
         <div>
           <input
@@ -182,40 +238,45 @@ function CvSection() {
             onChange={(e) => choose(e.target.files?.[0])}
           />
           <Button busy={upload.isPending} onClick={() => input.current?.click()}>
-            {upload.isPending ? 'Uploading…' : 'Upload CV'}
+            {upload.isPending ? t.profile.uploadingCv : t.profile.uploadCv}
           </Button>
         </div>
       </div>
-      <FormAlert message={localError ?? formError(upload.error) ?? (remove.isError ? describeError(remove.error) : null)} />
+      <FormAlert
+        message={localError ?? formError(upload.error, lang) ?? (remove.isError ? describeError(remove.error, lang) : null)}
+      />
       {cvs.isPending ? (
-        <LoadingState label="Loading CVs…" />
+        <LoadingState label={t.profile.loadingCvs} />
       ) : cvs.isError ? (
         <ErrorState error={cvs.error} onRetry={() => void cvs.refetch()} />
       ) : cvs.data.length === 0 ? (
-        <EmptyState title="No CV uploaded yet">Upload a PDF to attach it when you apply for jobs.</EmptyState>
+        <EmptyState title={t.profile.noCvTitle}>{t.profile.noCvBody}</EmptyState>
       ) : (
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {cvs.data.map((cv) => (
-            <li key={cv.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={cv.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
               <div className="min-w-0">
-                <a href={cvDownloadUrl(cv.id)} className="font-medium break-all text-indigo-700 hover:underline dark:text-indigo-300">
+                <a
+                  href={cvDownloadUrl(cv.id)}
+                  className="font-medium break-all text-indigo-700 hover:underline dark:text-indigo-300"
+                >
                   {cv.fileName}
                 </a>
-                <p className="text-xs text-slate-500">
-                  {formatSize(cv.sizeBytes)} · uploaded {new Date(cv.uploadedAt).toLocaleString()}
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {formatSize(cv.sizeBytes)} · {t.profile.uploadedPrefix} {new Date(cv.uploadedAt).toLocaleString()}
                 </p>
               </div>
               <Button
                 variant="secondary"
                 busy={remove.isPending && remove.variables === cv.id}
                 onClick={() => {
-                  if (window.confirm(`Delete ${cv.fileName}?`)) {
+                  if (window.confirm(`${t.profile.confirmDeleteCv} ${cv.fileName}?`)) {
                     remove.mutate(cv.id);
                   }
                 }}
-                aria-label={`Delete ${cv.fileName}`}
+                aria-label={`${t.common.delete} ${cv.fileName}`}
               >
-                Delete
+                {t.common.delete}
               </Button>
             </li>
           ))}
@@ -225,54 +286,67 @@ function CvSection() {
   );
 }
 
-const LEVEL_NAMES = ['None', 'Beginner', 'Intermediate', 'Advanced'];
-
 function SkillsSection() {
   const skills = useSkills();
+  const { t } = useLanguage();
+  const levels = t.common.skillLevels;
+
   return (
-    <section aria-labelledby="skills-heading" className="space-y-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
+    <section
+      aria-labelledby="skills-heading"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
       <div>
-        <h2 id="skills-heading" className="text-lg font-semibold">
-          Skills
+        <h2 id="skills-heading" className="text-lg font-semibold text-slate-950 dark:text-white">
+          {t.profile.skillsHeading}
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Verified levels come only from passed platform assessments. Self-declared levels are shown separately and are not
-          used in job matching.
-        </p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t.profile.skillsSubtitle}</p>
       </div>
       {skills.isPending ? (
-        <LoadingState label="Loading skills…" />
+        <LoadingState label={t.profile.loadingSkills} />
       ) : skills.isError ? (
         <ErrorState error={skills.error} onRetry={() => void skills.refetch()} />
       ) : skills.data.length === 0 ? (
-        <EmptyState title="No skills yet">Pass a platform assessment to earn a verified skill level.</EmptyState>
+        <EmptyState title={t.profile.noSkillsTitle}>{t.profile.noSkillsBody}</EmptyState>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-slate-500 uppercase">
-            <tr>
-              <th scope="col" className="py-2">Skill</th>
-              <th scope="col" className="py-2">Verified</th>
-              <th scope="col" className="py-2">Self-declared</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {skills.data.map((skill) => (
-              <tr key={skill.skillId}>
-                <td className="py-2">
-                  <span className="font-medium">{skill.name}</span>
-                  <span className="ml-2 text-xs text-slate-500">{skill.category}</span>
-                </td>
-                <td className="py-2">
-                  <Badge tone={skill.verifiedLevel > 0 ? 'success' : 'neutral'}>{LEVEL_NAMES[skill.verifiedLevel] ?? 'None'}</Badge>
-                  {skill.evidenceAt && (
-                    <span className="ml-2 text-xs text-slate-500">{new Date(skill.evidenceAt).toLocaleDateString()}</span>
-                  )}
-                </td>
-                <td className="py-2">{LEVEL_NAMES[skill.declaredLevel] ?? 'None'}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
+              <tr>
+                <th scope="col" className="py-2.5 pr-4">
+                  {t.profile.colSkill}
+                </th>
+                <th scope="col" className="py-2.5 pr-4">
+                  {t.profile.colVerified}
+                </th>
+                <th scope="col" className="py-2.5">
+                  {t.profile.colDeclared}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              {skills.data.map((skill) => (
+                <tr key={skill.skillId}>
+                  <td className="py-3 pr-4">
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{skill.name}</span>
+                    <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">{skill.category}</span>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <Badge tone={skill.verifiedLevel > 0 ? 'success' : 'neutral'}>
+                      {levels[skill.verifiedLevel] ?? levels[0]}
+                    </Badge>
+                    {skill.evidenceAt && (
+                      <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+                        {new Date(skill.evidenceAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 text-slate-700 dark:text-slate-300">{levels[skill.declaredLevel] ?? levels[0]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {skills.data && <DeclaredSkillsEditor current={skills.data} />}
     </section>
@@ -282,6 +356,8 @@ function SkillsSection() {
 function DeclaredSkillsEditor({ current }: { current: StudentSkill[] }) {
   const catalog = useSkillCatalog();
   const update = useUpdateDeclaredSkills();
+  const { lang, t } = useLanguage();
+  const levelsList = t.common.skillLevels;
   const [levels, setLevels] = useState<DeclaredLevels>(() => declaredLevelsOf(current));
   const [saved, setSaved] = useState(false);
   const [open, setOpen] = useState(false);
@@ -316,43 +392,45 @@ function DeclaredSkillsEditor({ current }: { current: StudentSkill[] }) {
   if (!open) {
     return (
       <Button variant="secondary" onClick={() => setOpen(true)}>
-        Edit self-declared skills
+        {t.profile.editDeclaredBtn}
       </Button>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800" aria-labelledby="declared-heading">
+    <form
+      onSubmit={onSubmit}
+      className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800"
+      aria-labelledby="declared-heading"
+    >
       <div>
-        <h3 id="declared-heading" className="font-semibold">
-          Self-declared skills
+        <h3 id="declared-heading" className="font-semibold text-slate-950 dark:text-white">
+          {t.profile.declaredHeading}
         </h3>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Tell recruiters what you know. This never changes your verified level.
-        </p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t.profile.declaredSubtitle}</p>
       </div>
       {catalog.isPending ? (
-        <LoadingState label="Loading skill catalog…" />
+        <LoadingState label={t.profile.loadingCatalog} />
       ) : catalog.isError ? (
         <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
       ) : catalog.data.length === 0 ? (
-        <EmptyState title="Skill catalog is empty">No skills have been added to the platform yet.</EmptyState>
+        <EmptyState title={t.profile.emptyCatalogTitle}>{t.profile.emptyCatalogBody}</EmptyState>
       ) : (
         groups.map(([category, items]) => (
           <fieldset key={category} className="space-y-2">
-            <legend className="text-xs font-medium text-slate-500 uppercase">{category}</legend>
+            <legend className="text-xs font-medium text-slate-500 uppercase dark:text-slate-400">{category}</legend>
             {items.map((skill) => (
               <label key={skill.id} className="flex items-center justify-between gap-4 text-sm">
-                <span>{skill.name}</span>
+                <span className="text-slate-800 dark:text-slate-200">{skill.name}</span>
                 <select
-                  aria-label={`${skill.name} level`}
+                  aria-label={`${skill.name} ${t.profile.levelAriaSuffix}`}
                   value={levels[skill.id] ?? 0}
                   onChange={(event) => setLevel(skill.id, Number(event.target.value))}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
                 >
-                  {LEVEL_NAMES.map((name, level) => (
+                  {levelsList.map((name, level) => (
                     <option key={name} value={level}>
-                      {level === 0 ? 'Not declared' : name}
+                      {level === 0 ? t.profile.notDeclaredOption : name}
                     </option>
                   ))}
                 </select>
@@ -361,18 +439,18 @@ function DeclaredSkillsEditor({ current }: { current: StudentSkill[] }) {
           </fieldset>
         ))
       )}
-      {tooMany && <FormAlert message={`Declare at most ${MAX_DECLARED_SKILLS} skills.`} />}
-      <FormAlert message={formError(update.error)} />
+      {tooMany && <FormAlert message={formatTemplate(t.profile.maxDeclaredError, { max: MAX_DECLARED_SKILLS })} />}
+      <FormAlert message={formError(update.error, lang)} />
       <div className="flex items-center gap-3">
         <Button type="submit" busy={update.isPending} disabled={tooMany || !catalog.data?.length}>
-          Save skills
+          {t.profile.saveSkills}
         </Button>
         <Button variant="secondary" onClick={() => setOpen(false)}>
-          Close
+          {t.profile.closeBtn}
         </Button>
         {saved && (
-          <span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-            Saved
+          <span role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            {t.common.saved}
           </span>
         )}
       </div>

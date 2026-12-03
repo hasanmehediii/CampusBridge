@@ -1,3 +1,5 @@
+import { translations, type Language } from '../lib/translations';
+
 export interface FieldError {
   field: string;
   message: string;
@@ -56,23 +58,24 @@ export async function toApiError(response: Response): Promise<ApiError> {
 }
 
 /** A short, user-facing explanation for an error from any query or mutation. */
-export function describeError(error: unknown): string {
+export function describeError(error: unknown, lang: Language = 'en'): string {
+  const c = translations[lang].common;
   if (!(error instanceof ApiError)) {
-    return 'Something went wrong. Try again.';
+    return c.unknownError;
   }
   switch (true) {
     case error.status === 0:
-      return 'CampusBridge cannot be reached. Check your connection and try again.';
+      return c.networkError;
     case error.status === 401:
-      return 'Please sign in to continue.';
+      return c.unauthenticatedError;
     case error.status === 403:
-      return 'You do not have access to this.';
+      return c.forbiddenError;
     case error.status === 404:
-      return 'This could not be found. It may have been moved or unpublished.';
+      return c.notFoundError;
     case error.status >= 500:
-      return 'CampusBridge is temporarily unavailable. Try again in a moment.';
+      return c.serverError;
     default:
-      return error.message || 'The request could not be completed.';
+      return error.message || c.requestFailed;
   }
 }
 
