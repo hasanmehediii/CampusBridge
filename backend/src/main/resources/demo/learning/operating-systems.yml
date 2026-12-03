@@ -1,0 +1,249 @@
+track:
+  slug: operating-systems
+  skill: operating-systems
+  title: Operating Systems
+  summary: >-
+    What the operating system does for every program: processes and threads, CPU scheduling,
+    synchronization and deadlock, and virtual memory with paging.
+  modules:
+    - title: Processes, scheduling and memory
+      lessons:
+        - slug: processes-threads-scheduling
+          title: Processes, threads and CPU scheduling
+          minutes: 15
+          body: |
+            # Processes, threads and CPU scheduling
+
+            ## Process versus thread
+
+            A **process** is a running program with its own address space, open files and resources.
+            A **thread** is a path of execution inside a process. Threads of the same process share
+            memory and files but each has its own registers and stack.
+
+            - Creating a thread is cheaper than creating a process.
+            - Sharing memory makes threads fast to communicate but easy to break with data races.
+
+            ## Process states
+
+            `New` → `Ready` → `Running` → `Terminated`, with `Running` → `Waiting` when the process
+            waits for I/O, and `Waiting` → `Ready` when the I/O finishes. A **context switch** saves the
+            running process's registers and loads another's. It is pure overhead.
+
+            ## Scheduling algorithms
+
+            Three jobs arrive at time 0 in this order: A needs 6 ms, B needs 2 ms, C needs 4 ms.
+
+            **First-Come, First-Served (FCFS):** A runs 0–6, B 6–8, C 8–12.
+            Waiting times 0, 6 and 8, average **4.67 ms**. A long job at the front makes everyone wait
+            (the *convoy effect*).
+
+            **Shortest Job First (SJF):** B 0–2, C 2–6, A 6–12.
+            Waiting times 0, 2 and 6, average **2.67 ms**. SJF gives the lowest average waiting time but
+            needs to know job lengths, and long jobs can **starve**.
+
+            **Round Robin (RR):** each job runs for at most one **time quantum**, then goes to the back of
+            the queue. It is fair and responsive for interactive systems. A very small quantum wastes time
+            on context switches; a very large one behaves like FCFS.
+        - slug: sync-deadlock-memory
+          title: Synchronization, deadlock and virtual memory
+          minutes: 15
+          body: |
+            # Synchronization, deadlock and virtual memory
+
+            ## Race conditions
+
+            Two threads run `count = count + 1` on a shared variable. Each one reads, adds and writes.
+            If both read 5 before either writes, both write 6 and one increment is lost. The code that
+            touches shared data is a **critical section**; only one thread may be inside it at a time.
+
+            A **mutex** (lock) enforces this: `lock()`, critical section, `unlock()`. A **semaphore** is
+            a counter that allows up to *n* threads in, which suits pools of identical resources.
+
+            ## Deadlock
+
+            Thread 1 holds lock X and waits for Y. Thread 2 holds Y and waits for X. Neither can move.
+            A deadlock needs all four **Coffman conditions** at once:
+
+            1. **Mutual exclusion:** a resource is held by one thread at a time.
+            2. **Hold and wait:** a thread holds one resource while waiting for another.
+            3. **No preemption:** a resource cannot be taken away.
+            4. **Circular wait:** a cycle of threads each waiting for the next.
+
+            Break any one and deadlock is impossible. The most practical rule: always acquire locks in
+            one **global order**, which removes circular wait.
+
+            ## Virtual memory and paging
+
+            Each process sees its own **virtual address space**. The OS and the CPU's MMU map virtual
+            **pages** to physical **frames**, usually 4 KB each, using a **page table**.
+
+            With 4 KB pages, a virtual address splits into a page number and a 12-bit **offset**
+            (2^12 = 4096). The offset is copied unchanged; only the page number is translated.
+
+            If a page is not in memory, the CPU raises a **page fault** and the OS loads it from disk.
+            When memory is full the OS evicts a page using a replacement policy such as **LRU** (least
+            recently used). If processes need far more pages than fit, the system spends its time
+            swapping instead of working; this is **thrashing**.
+
+practice:
+  - slug: os-p-thread-share
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What do two threads of the **same** process share?
+    options:
+      - key: a
+        label: Their stack
+      - key: b
+        label: Their registers
+      - key: c
+        label: The process's memory (heap and global variables)
+      - key: d
+        label: Nothing
+    answer: c
+    explanation: |
+      Threads share the address space and open files of their process. Each thread has its own
+      registers and stack.
+  - slug: os-p-rr-quantum
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      In Round Robin scheduling, what happens when the time quantum is made extremely large?
+    options:
+      - key: a
+        label: It behaves like First-Come, First-Served
+      - key: b
+        label: It behaves like Shortest Job First
+      - key: c
+        label: Context switches increase sharply
+      - key: d
+        label: Every job starves
+    answer: a
+    explanation: |
+      If no job ever uses up its quantum, each job runs to completion in arrival order, which is FCFS.
+  - slug: os-p-lock-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A team makes every thread acquire locks in the same global order. Which deadlock condition does
+      this remove?
+    options:
+      - key: a
+        label: Mutual exclusion
+      - key: b
+        label: No preemption
+      - key: c
+        label: Circular wait
+      - key: d
+        label: None of them
+    answer: c
+    explanation: |
+      With one global order, no cycle of threads waiting on each other can form, so circular wait
+      is impossible.
+
+assessment:
+  slug: operating-systems-level-1
+  title: Operating Systems, Level 1
+  level: 1
+  durationSeconds: 900
+  passPercent: 70
+  questions:
+    - slug: os-a-sjf-average
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        Jobs P (5 ms), Q (1 ms) and R (3 ms) all arrive at time 0. With non-preemptive Shortest Job
+        First, what is the **average waiting time**?
+      options:
+        - key: a
+          label: 1.67 ms
+        - key: b
+          label: 2.33 ms
+        - key: c
+          label: 3.67 ms
+        - key: d
+          label: 4.00 ms
+      answer: a
+      explanation: |
+        Order Q, R, P. Q waits 0, R waits 1 and P waits 4. (0 + 1 + 4) / 3 = 1.67 ms.
+    - slug: os-a-race
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Two threads each run `count = count + 1` once on a shared `count` that starts at 0, without a
+        lock. Which final values are possible?
+      options:
+        - key: a
+          label: Only 2
+        - key: b
+          label: 1 or 2
+        - key: c
+          label: 0, 1 or 2
+        - key: d
+          label: Only 1
+      answer: b
+      explanation: |
+        If the read-add-write steps interleave, one update is lost and the result is 1. Otherwise it
+        is 2. It cannot be 0 because each thread writes at least once after reading.
+    - slug: os-a-coffman
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        Which is **not** one of the four conditions required for deadlock?
+      options:
+        - key: a
+          label: Mutual exclusion
+        - key: b
+          label: Hold and wait
+        - key: c
+          label: Starvation
+        - key: d
+          label: Circular wait
+      answer: c
+      explanation: |
+        The four conditions are mutual exclusion, hold and wait, no preemption and circular wait.
+        Starvation is a different problem, where a thread waits forever while others keep running.
+    - slug: os-a-page-offset
+      kind: MCQ
+      difficulty: MEDIUM
+      points: 1
+      prompt: |
+        A system uses 4 KB pages. How many bits of a virtual address form the page **offset**?
+      options:
+        - key: a
+          label: "4"
+        - key: b
+          label: "10"
+        - key: c
+          label: "12"
+        - key: d
+          label: "32"
+      answer: c
+      explanation: |
+        4 KB is 4096 bytes, and 2^12 = 4096, so 12 bits select a byte inside the page.
+    - slug: os-a-thrashing
+      kind: MCQ
+      difficulty: EASY
+      points: 1
+      prompt: |
+        A machine spends most of its time moving pages between memory and disk and very little time
+        running programs. What is this called?
+      options:
+        - key: a
+          label: Thrashing
+        - key: b
+          label: Deadlock
+        - key: c
+          label: Context switching
+        - key: d
+          label: Fragmentation
+      answer: a
+      explanation: |
+        Thrashing happens when the working sets of running processes do not fit in physical memory,
+        so page faults dominate.

@@ -156,3 +156,11 @@ Updated 2026-12-03. Branch `feature/demo-seed`.
 
 **Not here:** learning content, jobs and assessments seeds belong to their modules (Sojib, Mim).
 
+## Phase 6 networking and operating systems content (Akram)
+
+Updated 2026-12-03. Branch `feature/net-os-content`.
+
+**Done:** `demo/learning/networking.yml` and `operating-systems.yml` contain original content. Each track has 2 lessons, 3 practice MCQs and a 5-question level-1 assessment. The answers to the subnet, scheduling and paging questions were worked out by hand. The explanations in the lessons show the working.
+
+**Verification:** `ContentFixturesTest` now requires both files and passes. `mvnw verify`: 52 tests, 0 failures, 0 skipped. The content loader belongs to Sojib's learning module.
+
