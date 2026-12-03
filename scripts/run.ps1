@@ -19,12 +19,20 @@ try {
     if (-not (Test-Path -LiteralPath '.env') -and -not $env:POSTGRES_PASSWORD) {
         $template = Get-Content -LiteralPath '.env.example' -Raw
         $password = [Guid]::NewGuid().ToString('N')
+        $adminPassword = [Guid]::NewGuid().ToString('N')
         $settings = $template.Replace(
             'POSTGRES_PASSWORD=replace_with_local_secret',
             "POSTGRES_PASSWORD=$password"
+        ).Replace(
+            'CAMPUSBRIDGE_ADMIN_EMAIL=',
+            'CAMPUSBRIDGE_ADMIN_EMAIL=admin@campusbridge.local'
+        ).Replace(
+            'CAMPUSBRIDGE_ADMIN_PASSWORD=',
+            "CAMPUSBRIDGE_ADMIN_PASSWORD=$adminPassword"
         )
         New-Item -Path '.env' -ItemType File -Value $settings | Out-Null
-        Write-Host 'Created .env with a generated local database password.'
+        Write-Host 'Created .env with a generated local database password and admin account.'
+        Write-Host 'Admin sign-in: admin@campusbridge.local (password is CAMPUSBRIDGE_ADMIN_PASSWORD in .env)'
     }
 
     docker compose up --build --wait --wait-timeout 120

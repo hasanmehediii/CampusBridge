@@ -113,8 +113,287 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /api/v1/auth/csrf:
+    get:
+      operationId: getCsrfToken
+      summary: Get the session CSRF token
+      description: >-
+        Public. Creates a session if needed. Send `token` in the `headerName` header (X-CSRF-TOKEN) on every POST, PUT, PATCH and DELETE, including login and registration. Fetch it again after login, registration or logout.
+      tags: [identity]
+      responses:
+        '200':
+          description: The CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+  /api/v1/auth/register/student:
+    post:
+      operationId: registerStudent
+      summary: Register a student and sign in
+      description: >-
+        Public, CSRF required. Creates the account and an empty private profile, then starts a new session. The role comes from the route, never the body.
+      tags: [identity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRegistration'
+      responses:
+        '201':
+          description: The signed-in student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/register/recruiter:
+    post:
+      operationId: registerRecruiter
+      summary: Register a recruiter with a pending organization
+      description: >-
+        Public, CSRF required. Creates the recruiter, a PENDING organization they own, and a session. Organization work needs admin approval.
+      tags: [identity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecruiterRegistration'
+      responses:
+        '201':
+          description: The signed-in recruiter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Sign in
+      description: >-
+        Public, CSRF required. Rotates the session ID and the CSRF token. A wrong email or password both return 401 INVALID_CREDENTIALS. Five failures for one email within 15 minutes return 429 RATE_LIMITED.
+      tags: [identity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Sign out
+      description: >-
+        CSRF required. Invalidates the session.
+      tags: [identity]
+      responses:
+        '204':
+          description: Signed out.
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/me:
+    get:
+      operationId: getMe
+      summary: Get the signed-in user
+      description: >-
+        Signed-in session. Recruiters also get their organization memberships and statuses.
+      tags: [identity]
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/students/me:
+    get:
+      operationId: getOwnProfile
+      summary: Get own student profile
+      description: >-
+        Student only. Private to the student.
+      tags: [profile]
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentProfile'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updateOwnProfile
+      summary: Replace own student profile fields
+      description: >-
+        Student only, CSRF required. Send the whole form; a null optional field clears it. CGPA is never used in matching.
+      tags: [profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentProfileUpdate'
+      responses:
+        '200':
+          description: The saved profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentProfile'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/organizations/{orgId}:
+    get:
+      operationId: getOrganization
+      summary: Get own organization
+      description: >-
+        Recruiter member only, any status. Non-members get 404.
+      tags: [organization]
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updateOrganization
+      summary: Update own organization details
+      description: >-
+        Recruiter member only, CSRF required. Non-members get 404.
+      tags: [organization]
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationUpdate'
+      responses:
+        '200':
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/organizations:
+    get:
+      operationId: listOrganizationsForAdmin
+      summary: List organizations for approval
+      description: >-
+        Admin only. Oldest first.
+      tags: [admin]
+      parameters:
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/OrganizationStatus'}
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of organizations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrganizationPage'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/organizations/{orgId}/status:
+    patch:
+      operationId: changeOrganizationStatus
+      summary: Approve, reject, suspend or reinstate an organization
+      description: >-
+        Admin only, CSRF required. Allowed changes are PENDING to APPROVED or REJECTED, APPROVED to SUSPENDED, and SUSPENDED or REJECTED to APPROVED. Others return 409 INVALID_TRANSITION. Audited.
+      tags: [admin]
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationStatusChange'
+      responses:
+        '200':
+          description: The organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrganization'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
 components:
   parameters:
+    OrgId:
+      name: orgId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     Page:
       name: page
       in: query
@@ -256,3 +535,120 @@ components:
         lessonId: {type: string, format: uuid}
         completed: {type: boolean}
         completedAt: {type: [string, 'null'], format: date-time}
+    CsrfToken:
+      type: object
+      required: [headerName, token]
+      properties:
+        headerName: {type: string, examples: [X-CSRF-TOKEN]}
+        token: {type: string}
+    Role:
+      type: string
+      enum: [STUDENT, RECRUITER, ADMIN]
+    OrganizationStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, SUSPENDED]
+    Membership:
+      type: object
+      required: [organizationId, name, status, memberRole]
+      properties:
+        organizationId: {type: string, format: uuid}
+        name: {type: string}
+        status: {$ref: '#/components/schemas/OrganizationStatus'}
+        memberRole: {type: string, enum: [OWNER, MEMBER]}
+    Me:
+      type: object
+      required: [id, email, displayName, role, organizations]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        organizations:
+          type: array
+          items: {$ref: '#/components/schemas/Membership'}
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, maxLength: 254}
+        password: {type: string, maxLength: 72}
+    StudentRegistration:
+      type: object
+      required: [email, password, fullName]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 10, maxLength: 72}
+        fullName: {type: string, maxLength: 120}
+    RecruiterRegistration:
+      type: object
+      required: [email, password, fullName, organizationName]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 10, maxLength: 72}
+        fullName: {type: string, maxLength: 120}
+        organizationName: {type: string, maxLength: 160}
+        organizationWebsite: {type: [string, 'null'], format: uri, maxLength: 300}
+        organizationDescription: {type: [string, 'null'], maxLength: 2000}
+    StudentProfileUpdate:
+      type: object
+      required: [fullName]
+      properties:
+        fullName: {type: string, maxLength: 120}
+        university: {type: [string, 'null'], maxLength: 160}
+        degree: {type: [string, 'null'], maxLength: 120}
+        department: {type: [string, 'null'], maxLength: 120}
+        semester: {type: [integer, 'null'], minimum: 1, maximum: 16}
+        graduationYear: {type: [integer, 'null'], minimum: 1990, maximum: 2100}
+        cgpa: {type: [number, 'null'], minimum: 0, maximum: 4}
+        githubUrl: {type: [string, 'null'], format: uri, maxLength: 300}
+        portfolioUrl: {type: [string, 'null'], format: uri, maxLength: 300}
+        bio: {type: [string, 'null'], maxLength: 2000}
+    StudentProfile:
+      allOf:
+        - $ref: '#/components/schemas/StudentProfileUpdate'
+        - type: object
+          required: [userId, email, updatedAt]
+          properties:
+            userId: {type: string, format: uuid}
+            email: {type: string, format: email}
+            updatedAt: {type: string, format: date-time}
+    OrganizationUpdate:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, maxLength: 160}
+        website: {type: [string, 'null'], format: uri, maxLength: 300}
+        description: {type: [string, 'null'], maxLength: 2000}
+    Organization:
+      type: object
+      required: [id, name, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        website: {type: [string, 'null']}
+        description: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/OrganizationStatus'}
+        createdAt: {type: string, format: date-time}
+        approvedAt: {type: [string, 'null'], format: date-time}
+    AdminOrganization:
+      allOf:
+        - $ref: '#/components/schemas/Organization'
+        - type: object
+          properties:
+            ownerName: {type: string}
+            ownerEmail: {type: string, format: email}
+    AdminOrganizationPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/AdminOrganization'}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    OrganizationStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status: {$ref: '#/components/schemas/OrganizationStatus'}

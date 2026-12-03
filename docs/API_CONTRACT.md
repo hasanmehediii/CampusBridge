@@ -1,13 +1,33 @@
 # CampusBridge API contract
 
+The [OpenAPI specification](openapi.yaml) has the request and response schemas. The gateway forwards `/api` and `/api/*` to the API and forwards the exact health path. The React client calls the same origin.
+
+## Conventions
+
+- JSON responses use DTOs. Lists use `{items,page,size,total}`, with zero-based pages, a default page size of 20 and a maximum of 100.
+- Errors use `{code,message,fieldErrors,requestId}`. `requestId` matches the `X-Request-Id` response header and the server logs.
+- Status codes: 400 `VALIDATION_FAILED` or `MALFORMED_REQUEST`, 401 `UNAUTHENTICATED` or `INVALID_CREDENTIALS`, 403 `FORBIDDEN` or `CSRF_INVALID`, 404 `NOT_FOUND`, 409 conflicts such as `EMAIL_TAKEN`, `INVALID_TRANSITION` or `STALE_UPDATE`, 429 `RATE_LIMITED`.
+- Authentication uses an HTTP-only session cookie. Every POST, PUT, PATCH and DELETE needs the CSRF header, including login and registration. Get it from `GET /api/v1/auth/csrf` as `{headerName: "X-CSRF-TOKEN", token}`. Login, registration and logout rotate the session and token, so fetch the token again afterwards.
+- Roles come from the server session, never from a request body. Organization access is a membership check; a recruiter who is not a member of an organization gets 404 for it.
+- New routes must specify authentication, ownership and organization membership requirements.
+
 ## Available
 
-| Method | Path | Response |
+| Method | Path | Rule |
 | --- | --- | --- |
-| GET | `/actuator/health` | `200` and `{"status":"UP"}` when the API and its configured dependencies are healthy. `503` when a required dependency is down. |
+| GET | `/actuator/health` | Public. `{"status":"UP"}` or 503 |
+| GET | `/api/v1/auth/csrf` | Public. Session CSRF token |
+| POST | `/api/v1/auth/register/student` | Public. Creates a student, an empty private profile and a session. 201 with `Me` |
+| POST | `/api/v1/auth/register/recruiter` | Public. Creates a recruiter, a PENDING organization they own and a session. 201 with `Me` |
+| POST | `/api/v1/auth/login` | Public. Generic 401 on a wrong email or password; 429 after 5 failures per email in 15 minutes |
+| POST | `/api/v1/auth/logout` | Ends the session. 204 |
+| GET | `/api/v1/auth/me` | Signed in. `{id,email,displayName,role,organizations[]}` |
+| GET, PATCH | `/api/v1/students/me` | Student only, own profile. PATCH replaces every editable field |
+| GET, PATCH | `/api/v1/organizations/{orgId}` | Recruiter member of that organization only |
+| GET | `/api/v1/admin/organizations?status=` | Admin only. Paginated, oldest first |
+| PATCH | `/api/v1/admin/organizations/{orgId}/status` | Admin only. PENDING → APPROVED or REJECTED; APPROVED → SUSPENDED; SUSPENDED or REJECTED → APPROVED. Audited |
 
-The gateway forwards `/api` and `/api/*` to the API and forwards the exact health path. The React client calls the same origin.
-The [OpenAPI specification](openapi.yaml) describes the current HTTP surface.
+The first admin comes from `CAMPUSBRIDGE_ADMIN_EMAIL` and `CAMPUSBRIDGE_ADMIN_PASSWORD` at startup. There is no admin registration route.
 
 ## Planned product API
 
@@ -22,9 +42,4 @@ These schemas are in [OpenAPI](openapi.yaml) with `x-implementation-status: plan
 | GET | `/api/v1/lessons/{lessonId}` | Signed-in session. Markdown body, completion, previous and next lesson |
 | PUT | `/api/v1/lessons/{lessonId}/progress` | Student only, own progress, CSRF required, idempotent. Never creates verified evidence |
 
-Section 10 of the [system design](../SYSTEM_DESIGN.md#10-rest-api-contract) lists the planned `/api/v1` resource paths. Add the request and response schemas to OpenAPI as each feature lands.
-
-- JSON responses use DTOs. Lists use `{items,page,size,total}`, with a default page size of 20 and a maximum of 100.
-- Request errors use `{code,message,fieldErrors,requestId}`.
-- Authentication uses an HTTP session cookie, with CSRF protection on mutations.
-- New routes must specify authentication, ownership, and organization membership requirements.
+Section 10 of the [system design](../SYSTEM_DESIGN.md#10-rest-api-contract) lists the other planned `/api/v1` resource paths. Add their schemas to OpenAPI as each feature lands.
