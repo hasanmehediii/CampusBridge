@@ -164,3 +164,11 @@ Updated 2026-12-03. Branch `feature/net-os-content`.
 
 **Verification:** `ContentFixturesTest` now requires both files and passes. `mvnw verify`: 52 tests, 0 failures, 0 skipped. The content loader belongs to Sojib's learning module.
 
+## Phase 6 synthetic demo CVs (Akram)
+
+Updated 2026-12-03. Branch `feature/demo-cv`.
+
+**Done:** each demo student gets a one-page synthetic PDF CV marked "SYNTHETIC DEMO CV - fictional person". The PDF is generated in code by `SyntheticCvPdf`, with no library and no external content. It is stored through `CvService.storeSynthetic`, which applies the upload checks and requires a transaction, so it goes to the same private storage and audit as an upload.
+
+**Verification:** `mvnw verify`: 52 tests, 0 failures, 0 skipped. The seed test downloads the CV and checks the PDF header, trailer and every xref offset. In Compose with the seed on, the demo student downloaded the CV and `pypdf` in strict mode read 1 page with the expected text.
+

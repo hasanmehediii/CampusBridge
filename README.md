@@ -32,7 +32,7 @@ Demo accounts are off by default. To create them, set `DEMO_SEED_ENABLED=true` i
 
 | Email (`@demo.campusbridge.local`) | Role | Notes |
 | --- | --- | --- |
-| `nadia`, `tanvir`, `farhana` | Student | Profiles filled in |
+| `nadia`, `tanvir`, `farhana` | Student | Profiles filled in, each with a synthetic PDF CV |
 | `hr.lumen`, `hr.padma`, `hr.meghna` | Recruiter | Organization approved |
 | `hr.pending` | Recruiter | Organization pending, to show admin approval |
 

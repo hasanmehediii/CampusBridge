@@ -5,6 +5,7 @@ import com.campusbridge.identity.UserAccountRepository;
 import com.campusbridge.integration.ApiClient;
 import com.campusbridge.integration.IntegrationTest;
 import com.campusbridge.organization.OrganizationService;
+import com.campusbridge.profile.CvService;
 import com.campusbridge.profile.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,12 +22,13 @@ class DemoSeedRunnerIntegrationTest extends IntegrationTest {
 
     @Autowired AuthService auth;
     @Autowired ProfileService profiles;
+    @Autowired CvService cvs;
     @Autowired OrganizationService organizations;
     @Autowired UserAccountRepository users;
     @Autowired TransactionTemplate tx;
 
     private DemoSeedRunner runner(String password) {
-        return new DemoSeedRunner(auth, profiles, organizations, users, jdbc, tx, password);
+        return new DemoSeedRunner(auth, profiles, cvs, organizations, users, jdbc, tx, password);
     }
 
     @Test
@@ -52,6 +54,25 @@ class DemoSeedRunnerIntegrationTest extends IntegrationTest {
         student.login(DemoSeedRunner.email("nadia"), PASSWORD).andExpect(status().isOk());
         student.get("/api/v1/students/me").andExpect(status().isOk())
                 .andExpect(jsonPath("$.university").value("Demo University of Technology"));
+        String cvs = student.get("/api/v1/students/me/cvs").andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].fileName").value("nadia-demo-cv.pdf"))
+                .andReturn().getResponse().getContentAsString();
+        String cvId = com.jayway.jsonpath.JsonPath.read(cvs, "$[0].id");
+        byte[] pdf = student.get("/api/v1/cvs/" + cvId).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        String text = new String(pdf, java.nio.charset.StandardCharsets.US_ASCII);
+        assertThat(text).startsWith("%PDF-1.4").contains("SYNTHETIC DEMO CV").endsWith("%%EOF\n");
+        int startxref = Integer.parseInt(text.substring(text.lastIndexOf("startxref\n") + 10,
+                text.lastIndexOf("\n%%EOF")));
+        assertThat(text.substring(startxref)).startsWith("xref");
+        String[] entries = text.substring(startxref).split("\n");
+        for (int obj = 1; obj <= 5; obj++) {
+            int offset = Integer.parseInt(entries[2 + obj].substring(0, 10));
+            assertThat(text.substring(offset)).as("xref entry %d", obj).startsWith(obj + " 0 obj");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cv_files", Integer.class))
+                .isEqualTo(DemoSeedRunner.STUDENTS.size());
 
         ApiClient recruiter = client();
         recruiter.login(DemoSeedRunner.email("hr.lumen"), PASSWORD).andExpect(status().isOk())

@@ -62,17 +62,32 @@ public class CvService {
         if (!isPdf(bytes)) {
             throw ApiException.badRequest("INVALID_FILE", "The CV must be a PDF file");
         }
-        if (cvs.countByStudentId(user.id()) >= MAX_CVS_PER_STUDENT) {
+        return store(user.id(), file.getOriginalFilename(), bytes);
+    }
+
+    /**
+     * For the demo seed only: stores a server-generated synthetic PDF for a student, with the same checks as an
+     * upload. Must run inside a transaction.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public CvFileResponse storeSynthetic(UUID studentId, String fileName, byte[] bytes) {
+        if (bytes.length == 0 || bytes.length > maxBytes || !isPdf(bytes)) {
+            throw new IllegalArgumentException("Synthetic CV must be a PDF within the size limit");
+        }
+        return store(studentId, fileName, bytes);
+    }
+
+    private CvFileResponse store(UUID studentId, String originalName, byte[] bytes) {
+        if (cvs.countByStudentId(studentId) >= MAX_CVS_PER_STUDENT) {
             throw ApiException.conflict("CV_LIMIT_REACHED",
                     "You can keep up to " + MAX_CVS_PER_STUDENT + " CVs. Delete one first");
         }
-
         UUID id = UUID.randomUUID();
         String key = id + ".pdf";
-        CvFile cv = new CvFile(id, user.id(), key, safeName(file.getOriginalFilename()), bytes.length,
-                sha256(bytes), clock.instant());
+        CvFile cv = new CvFile(id, studentId, key, safeName(originalName), bytes.length, sha256(bytes),
+                clock.instant());
         cvs.saveAndFlush(cv);
-        audit.record(user.id(), "CV_UPLOADED", "CV_FILE", id, null);
+        audit.record(studentId, "CV_UPLOADED", "CV_FILE", id, null);
         storage.put(key, bytes);
         afterRollback(() -> storage.delete(key));
         return toResponse(cv);
