@@ -114,3 +114,27 @@ Updated 2026-12-03. Branch `feature/student-skills`.
 
 **Depends on:** the skill catalog seed (Sojib). Until then `PUT` returns `UNKNOWN_SKILL` for every skill.
 
+## Phase 1 frontend auth, profile and admin screens (Akram)
+
+Updated 2026-12-03. Branch `feature/frontend-auth`.
+
+**Done:**
+
+- The API client has `apiPost`, `apiPatch`, `apiDelete` and `apiUpload` (multipart), and handles 204 responses.
+- Pages: sign-in, student and recruiter registration, the student profile with CV upload, list, download and delete, and read-only skills that keep declared and verified levels separate.
+- The recruiter organization page shows the status and lets the recruiter edit details. The admin organization approval screen filters by status, pages through results, and approves, rejects, suspends or reinstates.
+- `RequireRole` route guards. The role-based menu has sign-out. The CSRF token is dropped and the user cache cleared whenever the session changes.
+- Shared form components: fields with server field errors, buttons, badges and alerts.
+
+**Verification:**
+
+- `npm run lint`: clean. `npm run build`: passed. `npm run test`: 26 tests passed.
+- Playwright against Compose (`cbfe`, port 18080), 4 tests passed:
+  - Foundation.
+  - A student registers, saves the profile, uploads a CV, signs out and signs back in, and the data is still there.
+  - A wrong password shows an error.
+  - An admin approves a new recruiter organization, the recruiter sees Approved, and the recruiter gets "No access" on the admin page.
+- `admin-approval.spec.ts` runs only when `CAMPUSBRIDGE_E2E_ADMIN_EMAIL` and `CAMPUSBRIDGE_E2E_ADMIN_PASSWORD` are set; otherwise it is reported as skipped.
+
+**Not done:** editing declared skills needs Sojib's `GET /skills`.
+

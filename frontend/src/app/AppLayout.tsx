@@ -1,4 +1,21 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useLogout, useMe } from '../features/auth/api';
+import type { Role } from '../features/auth/types';
+
+const NAV: Record<Role, { to: string; label: string }[]> = {
+  STUDENT: [
+    { to: '/learn', label: 'Learn' },
+    { to: '/profile', label: 'Profile' },
+  ],
+  RECRUITER: [
+    { to: '/recruiter', label: 'Organization' },
+    { to: '/learn', label: 'Learn' },
+  ],
+  ADMIN: [
+    { to: '/admin/organizations', label: 'Organizations' },
+    { to: '/learn', label: 'Learn' },
+  ],
+};
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
@@ -7,8 +24,13 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
   }`;
 
-/** Minimal app shell. Navigation styling and role-based menus are owned by the shared UI work. */
+/** App shell with a role-based menu. The menu is a convenience; the API enforces access. */
 export function AppLayout() {
+  const me = useMe();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const user = me.data ?? null;
+
   return (
     <>
       <a
@@ -23,10 +45,42 @@ export function AppLayout() {
             CampusBridge
           </Link>
           <nav aria-label="Main" className="flex gap-1">
-            <NavLink to="/learn" className={navLinkClass}>
-              Learn
-            </NavLink>
+            {user &&
+              NAV[user.role].map((item) => (
+                <NavLink key={item.to} to={item.to} className={navLinkClass}>
+                  {item.label}
+                </NavLink>
+              ))}
           </nav>
+          <div className="ml-auto flex items-center gap-3 text-sm">
+            {user ? (
+              <>
+                <span className="hidden text-slate-600 sm:inline dark:text-slate-400">{user.displayName}</span>
+                <button
+                  type="button"
+                  disabled={logout.isPending}
+                  onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/', { replace: true }) })}
+                  className="rounded-md px-3 py-2 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              !me.isPending && (
+                <>
+                  <NavLink to="/login" className={navLinkClass}>
+                    Sign in
+                  </NavLink>
+                  <Link
+                    to="/register"
+                    className="rounded-md bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  >
+                    Register
+                  </Link>
+                </>
+              )
+            )}
+          </div>
         </div>
       </header>
       <main id="main">
