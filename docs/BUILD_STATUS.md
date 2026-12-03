@@ -187,3 +187,23 @@ Updated 2026-12-03. Branch `feature/backup-restore`.
 5. After restoring both and restarting the API there were 8 users. The demo student signed in and downloaded a CV byte-identical to the one from before the backup.
 6. The stack was removed with `down -v`.
 
+
+## Phase 2 learning API (Sojib)
+
+Updated 2026-12-03. Branch `feature/learning-v2`.
+
+**Done:**
+
+- `V2__learning_questions_progress.sql`: `tracks`, `modules`, `lessons`, `lesson_progress`, `questions` (with `explanation_md`, `purpose` PRACTICE or ASSESSMENT, private `answer_key_json`), `question_options` and `coding_cases`.
+- `SkillCatalog` seeds the 7 track skills on every start, not only in demo mode, upserting by slug. `ai-ml-theory` and `backend-design` are proposed slugs until Mim confirms them. Akram's `PUT /students/me/skills` now has real skill ids.
+- `LearningContentImporter` loads `demo/learning/*.yml` when `DEMO_SEED_ENABLED=true`. Tracks and lessons are upserted by slug. Questions are insert-only by slug, because attempts may refer to them. Each file loads in its own transaction, and a bad file is rolled back and logged. Assessment definitions wait for V3; their questions are stored now.
+- `GET /skills`, `GET /tracks`, `GET /tracks/{id}`, `GET /lessons/{id}` for any signed-in role. `PUT /lessons/{id}/progress` for students only; it is idempotent and keeps the first completion time. Unpublished content returns 404. No answer keys in any payload.
+- The lesson page shows "Mark as complete" only to students. OpenAPI and the API contract no longer mark the learning routes as planned.
+
+**Verification:**
+
+- `sh ./mvnw verify` on macOS with Java 21.0.8 and Docker 29.9.2: 56 tests, 0 failures, 0 skipped. `LearningIntegrationTest` (4) imports the real fixtures into PostgreSQL. It covers idempotent import with stable ids, track order and paging, lesson order and previous/next, no answer keys, idempotent progress across sessions, another student's progress, completion not creating verified skills, anonymous 401, recruiter 403 on progress, missing CSRF, validation, unknown ids and unpublished content.
+- `npm ci`, `npm run lint`, `npm run test` (26 passed) and `npm run build` passed on Node 25.2.1, which is outside the `engines` range.
+- Compose project `cblearn` on port 18080 with the demo seed: V1 and V2 applied, 7 skills, 5 tracks, 10 lessons and 51 questions loaded. The demo student signed in through the gateway and completed a DSA lesson. After an API restart the import added 0 questions, and the student's completion and track count were still there. Playwright: 4 passed, including the new `learning.spec.ts`; `admin-approval.spec.ts` was skipped because no admin variables were set. The stack was removed with `down -v`.
+
+**Next:** practice API (`GET /practice/questions`, `POST /practice/questions/{id}/answer`) and the practice screen, then V3 platform assessments.

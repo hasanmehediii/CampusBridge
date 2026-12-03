@@ -20,12 +20,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthStatus'
+  /api/v1/skills:
+    get:
+      operationId: listSkills
+      summary: List the platform skill catalog
+      description: >-
+        Any signed-in role. One skill per learning track, ordered by category and name. Use the ids for declared
+        skills, job requirements and matching.
+      tags: [learning]
+      responses:
+        '200':
+          description: Every skill in the catalog.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/Error'
   /api/v1/tracks:
     get:
       operationId: listTracks
       summary: List published learning tracks with the current student's progress
-      description: Planned. Not implemented yet. Requires a signed-in session.
-      x-implementation-status: planned
+      description: >-
+        Any signed-in role, in catalog order. Completion counts are the signed-in student's; other roles see 0.
       tags: [learning]
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -43,8 +62,9 @@ paths:
     get:
       operationId: getTrack
       summary: Get a published track with its ordered modules and lessons
-      description: Planned. Not implemented yet. Requires a signed-in session.
-      x-implementation-status: planned
+      description: >-
+        Any signed-in role. Modules in order with their published lessons; modules without published lessons are
+        left out. 404 when the track is missing or unpublished.
       tags: [learning]
       parameters:
         - $ref: '#/components/parameters/TrackId'
@@ -64,9 +84,8 @@ paths:
       operationId: getLesson
       summary: Get a published lesson
       description: >-
-        Planned. Not implemented yet. Requires a signed-in session. `bodyMarkdown` is rendered
-        without raw HTML.
-      x-implementation-status: planned
+        Any signed-in role. `bodyMarkdown` is rendered without raw HTML. Previous and next follow the track's
+        reading order. 404 when the lesson or its track is missing or unpublished.
       tags: [learning]
       parameters:
         - $ref: '#/components/parameters/LessonId'
@@ -86,9 +105,9 @@ paths:
       operationId: setLessonProgress
       summary: Mark a lesson complete or not complete for the current student
       description: >-
-        Planned. Not implemented yet. Student role only, own progress only, CSRF token required.
-        Idempotent. Completion records progress only; it never creates verified skill evidence.
-      x-implementation-status: planned
+        Student role only (403 `FORBIDDEN` otherwise), own progress only, CSRF token required. Idempotent:
+        marking complete again keeps the first `completedAt`; `completed: false` clears it. Completion records
+        progress only; it never creates verified skill evidence.
       tags: [learning]
       parameters:
         - $ref: '#/components/parameters/LessonId'
@@ -601,6 +620,14 @@ components:
       properties:
         slug: {type: string}
         name: {type: string}
+    Skill:
+      type: object
+      required: [id, slug, name, category]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        category: {type: string}
     TrackSummary:
       type: object
       required: [id, slug, title, summary, skill, lessonCount, completedLessonCount]
