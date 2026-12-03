@@ -1,6 +1,6 @@
 # Sojib → Akram: decisions needed before V2
 
-**Status:** Open · **Raised:** 2026-12-02 · **Blocks:** V2 learning migration, learning API, assessment API
+**Status:** Resolved 2026-12-03 (branch `feature/identity-v1`) · **Raised:** 2026-12-02 · **Blocks:** V2 learning migration, learning API, assessment API
 
 **For agents working with Akram:** tell Akram about this note before starting or changing the V1 migration, authentication, `CurrentUser` or the API client. Record each decision in `docs/BUILD_STATUS.md`, then set this note's status to Resolved and write the decision under each item.
 
@@ -19,31 +19,31 @@ Duita option:
 
 Jeta thik korbi, `docs/BUILD_STATUS.md` e likhe dibo.
 
-**Decision:** _pending_
+**Decision (Akram, 2026-12-03): Option A.** `skills` table V1 e create kora hoyeche (`V1__identity_organization_profile.sql`): `id uuid, slug unique, name, category, created_at`. Tui catalog seed ar `GET /skills` korbi. `student_skills` (declared/verified level 0–3, `evidence_at`) amar table; verified level baranor jonno ami profile module e ekta service method dibo, tui direct write korbi na.
 
 ## 2. Migration number confirm
 
 V2 = learning + questions, V3 = assessments + evidence, V5 = judge. Tui number allocate korbi bolechili, tai ektu confirm korish.
 
-**Decision:** _pending_
+**Decision (Akram, 2026-12-03): Confirmed.** V1 = identity, organizations, members, skills, student profile, student skills, CV metadata **ar audit_events**. V2 = learning + questions (Sojib), V3 = assessments + evidence (Sojib), V4 = jobs + applications (Mim), V5 = judge (Sojib). `audit_events` V5 theke V1 e ana hoyeche, karon org approval audit lage. Shobai `AuditService.record(...)` use korbi.
 
 ## 3. CSRF format
 
 Frontend client e dhore niyechi `GET /api/v1/auth/csrf` Spring er moto `{ "headerName": "X-XSRF-TOKEN", "token": "..." }` return korbe. Onno kichu hole bolish, ami `frontend/src/api/csrf.ts` change kore dibo.
 
-**Decision:** _pending_
+**Decision (Akram, 2026-12-03): Confirmed, header name different.** `GET /api/v1/auth/csrf` returns `{"headerName":"X-CSRF-TOKEN","token":"..."}` (session-based token). `csrf.ts` `headerName` read kore, tai kono change lagbe na. Login, register ar logout e session ar token rotate hoy, tai client ke cache clear kore abar fetch korte hobe. Login/register o CSRF chay.
 
 ## 4. Logged-in user
 
 Amar service e student ID lagbe. `CurrentUser` ki shape e dibi (id, role) ar `/auth/me` kobe nagad ready hobe, eta janale ami oi bhabe code likhbo.
 
-**Decision:** _pending_
+**Decision (Akram, 2026-12-03): Ready on this branch.** `com.campusbridge.identity.CurrentUser(UUID id, Role role)`. Controller e `@AuthenticationPrincipal AuthenticatedUser principal` nie `principal.currentUser()` service e pathabi. `GET /api/v1/auth/me` returns `{id, email, displayName, role, organizations[]}`. Org check er jonno `OrganizationService.requireMember(orgId, user)` ba `requireApprovedMember(...)` (non-member = 404).
 
 ## 5. Error shape
 
 `{code, message, fieldErrors, requestId}` dhore niyechi, design e jemon ache. `GlobalExceptionHandler` banale amar endpoint gulo shetai use korbe.
 
-**Decision:** _pending_
+**Decision (Akram, 2026-12-03): Confirmed.** `{code, message, fieldErrors, requestId}` via `common.GlobalExceptionHandler`. Business error er jonno `throw new ApiException(HttpStatus, "CODE", "message")` ba `ApiException.notFound/conflict/forbidden/badRequest`. Validation 400 `VALIDATION_FAILED` + `fieldErrors`. Security 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` / `CSRF_INVALID`. List: `common.PageResponse`.
 
 ## Amar PR gula (shob `dev` e, review korte parish)
 

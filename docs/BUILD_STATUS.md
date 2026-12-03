@@ -14,7 +14,7 @@ Updated 2026-11-30.
 
 ## Pending product work
 
-- **Open handoff (blocks V2):** [Sojib → Akram, decisions needed before V2](handoffs/2026-12-02-sojib-to-akram.md). It covers `skills` table ownership, migration numbers, the CSRF token format, `CurrentUser` and the error shape. Agents working with Akram should raise it before changing V1 or authentication.
+- **Handoff resolved:** [Sojib → Akram V2 decisions](handoffs/2026-12-02-sojib-to-akram.md) were decided on 2026-12-03 on `feature/identity-v1`. See the section below.
 - Phase 1 starts with versioned identity, profile, and organization migrations, followed by session authentication, CSRF token handling, organization approval, and private CV upload.
 - The migration and fixture directories are ready for feature slices. Demo seeding and business API routes are pending. The optional judge Compose configuration is deferred until isolated infrastructure is available.
 
@@ -59,3 +59,36 @@ Updated 2026-12-02.
 - Windows Maven Wrapper `verify` passed 26 tests. On Node 22, `npm ci`, lint, all 18 Vitest tests, and the production build passed. A fresh Compose build, HTTP smoke check, and Chromium Playwright smoke test passed.
 - Added the [release workflow](../.github/workflows/release.yml) for promotions to `main`. Local Git fixtures verified annotated tag numbering, commit notes for direct and rewritten histories, retries, and skipped unrelated pushes using a mocked GitHub API. GitHub publication awaits the first promotion.
 - Phase 1 identity and the learning API are pending. The [Sojib to Akram handoff](handoffs/2026-12-02-sojib-to-akram.md) still tracks the V2 decisions.
+
+## Phase 1 identity, organizations and profile (Akram)
+
+Updated 2026-12-03. Branch `feature/identity-v1`.
+
+**Decisions** (details in the [handoff](handoffs/2026-12-02-sojib-to-akram.md)):
+
+- `skills` is created in V1. The learning module owns the catalog seed and `GET /skills`.
+- Migrations: V1 identity, organizations, profile, skills, CV metadata and `audit_events`; V2 learning; V3 assessments and evidence; V4 jobs and applications; V5 judge. `audit_events` moved from V5 to V1.
+- CSRF: `GET /api/v1/auth/csrf` returns `{headerName: "X-CSRF-TOKEN", token}`. Login and registration also need it.
+- `CurrentUser(id, role)` comes from `@AuthenticationPrincipal AuthenticatedUser`. Error shape `{code,message,fieldErrors,requestId}` through `GlobalExceptionHandler` and `ApiException`.
+- The student's name is stored once as `users.display_name`, not in `student_profiles`.
+
+**Done:**
+
+- `V1__identity_organization_profile.sql` with constraints and indexes.
+- Session login, logout, `/auth/me`, student and recruiter registration, login rate limit, admin bootstrap from environment variables, and the request ID filter.
+- Pending organizations, recruiter membership checks, and admin approval with an audit trail.
+- `GET` and `PATCH /students/me`, OpenAPI and the API contract.
+- Testcontainers PostgreSQL integration tests: CSRF, wrong role, cross-organization 404, duplicate email, validation, generic login errors, rate limit, session rotation, status transitions, and Unicode profile data.
+
+**Verification:**
+
+- `mvnw.cmd verify` on Windows with Java 21.0.9 and Docker 29.0.2: 42 tests, 0 failures, 0 skipped. The 17 integration tests ran against `postgres:17-alpine`.
+- Compose project `cbsmoke` on port 18080 used a temporary password and admin account. Through the gateway, student and recruiter registration worked. The admin signed in and approved the organization, and the student got 403 on the admin API. After an API restart, the recruiter signed in and saw APPROVED.
+- `scripts/smoke-test.sh` and Playwright were not rerun. The backend health endpoint they check was healthy in Compose.
+
+**Next:**
+
+1. Private PDF CV upload and download (`POST /students/me/cvs`, `GET /cvs/{id}`), a storage adapter, and signature and size checks.
+2. A profile service method for verified skill levels that Sojib's evidence code calls.
+3. Frontend sign-in, registration, role guards, and the admin approval screen, plus `apiPost` and `apiPatch` in the client.
+4. Demo seed runner.

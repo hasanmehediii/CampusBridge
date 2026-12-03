@@ -9,7 +9,7 @@ let cached: Promise<CsrfToken> | null = null;
 
 /**
  * Fetches the session's CSRF token from `GET /api/v1/auth/csrf` (SYSTEM_DESIGN section 10) and caches it.
- * Assumes Spring Security's CsrfToken JSON shape (`headerName`, `token`); confirm with the identity owner.
+ * The backend returns `{headerName: 'X-CSRF-TOKEN', token}`. Clear the cache after login, registration and logout.
  */
 export function getCsrfToken(): Promise<CsrfToken> {
   cached ??= fetchCsrfToken().catch((error: unknown) => {

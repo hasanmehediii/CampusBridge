@@ -26,6 +26,7 @@ server:
         http-only: true
         same-site: lax
         secure: ${SESSION_COOKIE_SECURE:false}
+      timeout: ${SESSION_TIMEOUT:8h}
 
 management:
   endpoints:
@@ -35,3 +36,11 @@ management:
   endpoint:
     health:
       show-details: never
+
+campusbridge:
+  admin:
+    # First administrator, created on startup only when both are set and the email is unused.
+    email: ${CAMPUSBRIDGE_ADMIN_EMAIL:}
+    password: ${CAMPUSBRIDGE_ADMIN_PASSWORD:}
+  security:
+    bcrypt-strength: ${BCRYPT_STRENGTH:12}
