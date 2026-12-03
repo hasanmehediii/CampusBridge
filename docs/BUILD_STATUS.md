@@ -315,3 +315,39 @@ Updated 2026-12-04. Merged `dev` into `feature/recruitment-matching` (PR #19). M
 - Learning and practice tests count tracks and questions from the imported fixtures, so new tracks do not break them.
 
 **Verification:** `mvnw clean verify`: 89 tests, 0 failures, 0 skipped. Frontend lint, 48 Vitest tests and the build passed. Compose with the demo seed and admin variables: 7 skills, 7 tracks, 14 lessons, 67 questions and 8 jobs. Playwright 8/8 passed, including the recruitment journey and admin approval.
+
+## Learning UI redesign and interactive labs (Sojib)
+
+Updated 2026-12-04. Branch `feature/learning-ui`, based on `dev` at 9420dcd. Frontend only: no API, schema or backend change.
+
+**Done:**
+
+- Learn, Track and Lesson pages use the landing page's emerald/teal design:
+  - Learn: a grid hero with stats computed from `/tracks` (tracks, lessons completed, tracks finished) and numbered, colour-coded track cards.
+  - Track: a progress ring, a module timeline and "Interactive lab" badges.
+  - Lesson: a reading-progress bar, a "Lesson n of m" chip and a sticky track outline on wide screens. It also has a restyled completion panel and next/previous cards that show the lesson titles.
+- Six interactive labs, loaded lazily on the lesson they belong to:
+  - binary search (the lesson's `first_index`)
+  - BFS on an editable grid
+  - CPU scheduling: FCFS, SJF and RR with a Gantt chart and a waiting-time comparison
+  - subnet calculator with a same-subnet check
+  - TCP three-way handshake
+  - SQL WHERE/ORDER BY playground over the lesson's table
+  - The logic lives in `features/learning/labs/*.ts` and matches the numbers in the lessons. Every lab is labelled as running fixed example logic in the browser. The SQL lab says "No SQL is executed"; nothing reaches the server, and no student code or SQL is executed.
+- "Check your understanding" on lessons, for students only: up to three practice MCQs of the track's skill, answered inline through the stateless practice API. Nothing is stored and no evidence is created.
+- Practice pages:
+  - redesigned, with English and Bangla text
+  - keyboard shortcuts: 1–9 choose an option and Enter checks it
+  - next/previous question within the list the student came from, crossing pages, with "Question n of m"
+- Feature text lives in `features/learning/text.ts` (en/bn), so the shared translations file stays as it is.
+
+**Verification:**
+
+- `npm run lint` passed. `npm run test`: 66 passed, including 14 lab-logic tests and the practice helper tests. `npm run build` passed, with each lab in its own chunk.
+- Compose project `cbui` with the demo seed and admin variables: Playwright 8/8 passed.
+  - The learning spec now checks the SQL lab and the quick-check section.
+  - The practice spec checks the keyboard shortcuts and next/previous.
+- Screenshots were checked in light, dark, Bangla and 390 px mobile, with no horizontal overflow at 390 px. The stack was removed with `down -v`.
+- The backend is unchanged, so `mvnw verify` was not rerun.
+
+**Next:** V3 platform assessments: start, save, submit, grade, evidence and the test workspace.

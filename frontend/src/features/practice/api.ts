@@ -19,9 +19,10 @@ export function practiceListPath(skill: string | null, page: number): string {
   return `/practice/questions?${params.toString()}`;
 }
 
-export function usePracticeQuestions(skill: string | null, page: number) {
+export function usePracticeQuestions(skill: string | null, page: number, enabled = true) {
   return useQuery({
     queryKey: practiceKeys.list(skill, page),
+    enabled,
     queryFn: ({ signal }) => apiGet<Page<PracticeQuestionSummary>>(practiceListPath(skill, page), signal),
     retry: shouldRetry,
   });

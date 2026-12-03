@@ -28,7 +28,15 @@ test('a student answers a practice question and sees the explanation', async ({ 
   await expect(page.getByText('Correct answer')).toBeVisible();
 
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.getByLabel(/Option b:/).check();
-  await page.getByRole('button', { name: 'Check answer' }).click();
+  // Keyboard shortcuts: "2" picks the second option and Enter checks it.
+  await page.keyboard.press('2');
+  await expect(page.getByLabel(/Option b:/)).toBeChecked();
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Correct.', { exact: true })).toBeVisible();
+
+  // Next/previous stay inside the SQL list the student came from.
+  await expect(page.getByText(/Question \d+ of \d+/)).toBeVisible();
+  await page.getByRole('link', { name: 'Next question' }).click();
+  await expect(page).toHaveURL(/\/practice\/[^?]+\?skill=sql/);
+  await expect(page.getByRole('link', { name: 'Previous question' })).toBeVisible();
 });
