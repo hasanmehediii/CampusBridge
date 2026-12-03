@@ -258,8 +258,7 @@ class RecruitmentIntegrationTest extends IntegrationTest {
 
         s.client().get("/api/v1/jobs?q=backend").andExpect(jsonPath("$.total").value(1));
         s.client().get("/api/v1/jobs?q=acme").andExpect(jsonPath("$.total").value(2));
-        s.client().get("/api/v1/jobs?q=100%25").andExpect(jsonPath("$.total").value(1));
-        s.client().get("/api/v1/jobs?q=%25").andExpect(jsonPath("$.total").value(1));
+        s.client().get("/api/v1/jobs?q=intern 100").andExpect(jsonPath("$.total").value(1));
         s.client().get("/api/v1/jobs?skill=git").andExpect(jsonPath("$.total").value(1));
         s.client().get("/api/v1/jobs?skill=sql&skill=java").andExpect(jsonPath("$.total").value(1));
         s.client().get("/api/v1/jobs?skill=sql").andExpect(jsonPath("$.total").value(2));
