@@ -14,7 +14,15 @@ Local startup serves the React shell and its live backend health check. The repo
 
 ## Local startup
 
-Start Docker Desktop or a local Docker Engine with Compose. The first build downloads container images and dependencies. On Windows, run this from the repository root in PowerShell.
+Start Docker Desktop or a local Docker Engine with Compose, then run one command from the repository root on Windows, macOS or Linux (Python 3.8+):
+
+```bash
+python run.py          # database, backend, frontend and gateway
+python run.py --demo   # also create the synthetic demo accounts
+python run.py --stop   # stop; PostgreSQL and CV volumes are kept
+```
+
+`run.py` creates a gitignored `.env` with generated passwords on first run and prints the URL and admin email. The first build downloads container images and dependencies. The older PowerShell launcher still works:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run.ps1
