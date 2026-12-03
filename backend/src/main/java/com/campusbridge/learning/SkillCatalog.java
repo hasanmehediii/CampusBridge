@@ -27,7 +27,7 @@ public class SkillCatalog implements ApplicationRunner {
     public record CatalogSkill(String slug, String name, String category) {
     }
 
-    /** The seven tracks from SYSTEM_DESIGN. Slugs agreed with matching; track slug equals skill slug. */
+    /** The seven tracks from docs/ARCHITECTURE.md. Slugs agreed with matching; track slug equals skill slug. */
     public static final List<CatalogSkill> SKILLS = List.of(
             new CatalogSkill("programming-fundamentals", "Programming Fundamentals", "Programming"),
             new CatalogSkill("dsa", "Data Structures and Algorithms", "Computer Science"),

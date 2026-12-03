@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Deterministic grading rules from SYSTEM_DESIGN section 7.
+ * Deterministic grading rules from docs/ARCHITECTURE.md section 6.
  *
  * <ul>
  *   <li>MCQ: full points when the selected option matches the key, otherwise zero.</li>

@@ -1,76 +1,106 @@
 # CampusBridge
 
-CampusBridge connects practical learning, skills assessments, and recruitment for CSE students in Bangladesh.
+CampusBridge connects learning, skill tests and hiring for CSE students in Bangladesh. Students learn and practise, prove skills through server-graded tests, see an explained match against each job and apply. Recruiters from approved organizations publish jobs, review applicants and screen them with their own tests.
 
-Local startup serves the React shell and its live backend health check. The repository also includes assessment grading rules, synthetic learning content, and learning pages. The learning API and full student and recruiter workflows are pending.
+It is a 48-hour hackathon MVP, not a production service. The UI is in English and Bangla, with light and dark themes.
+
+**Working now:**
+- sign-in and roles, with admin approval of organizations
+- student profiles and private PDF CVs
+- seven learning tracks with interactive labs
+- practice questions with feedback
+- job search with an explained match, applications, and recruiter applicant review
+
+**Not built yet:**
+- timed platform tests and verified evidence
+- company tests and invitations
+- the code judge, which is disabled by design
+
+See [status](docs/STATUS.md) for details.
+
+## Repository
 
 | Path | Contents |
 | --- | --- |
-| [backend/](backend/) | Java 21 modular monolith, Spring Boot configuration, Flyway migration directory, Maven Wrapper, and tests |
-| [frontend/](frontend/) | React, TypeScript, Vite, Tailwind, React Router, TanStack Query, and frontend tests |
-| [infra/](infra/) | Nginx gateway and judge isolation guide |
-| [scripts/](scripts/) | Windows launcher, local smoke check, and PostgreSQL backup |
-| [docs/](docs/) | Build status, API contract, security decisions, and demo plan |
+| [backend/](backend/) | Java 21 Spring Boot modular monolith, Flyway migrations, tests |
+| [frontend/](frontend/) | React, TypeScript, Vite, Tailwind, React Router, TanStack Query, Vitest and Playwright |
+| [infra/](infra/) | Nginx gateway |
+| [scripts/](scripts/) | Smoke test, backup and restore, Windows launcher, release helper |
+| [docs/](docs/) | Architecture, API, plan, status and demo guide (below) |
 
-## Local startup
+## Run it
 
-Start Docker Desktop or a local Docker Engine with Compose, then run one command from the repository root on Windows, macOS or Linux (Python 3.8+):
+You need Docker with Compose and Python 3.8+. Run from the repository root on Windows, macOS or Linux:
 
 ```bash
-python run.py          # database, backend, frontend and gateway
-python run.py --demo   # also create the synthetic demo accounts
-python run.py --stop   # stop; PostgreSQL and CV volumes are kept
+python run.py          # database, API, frontend and gateway
+python run.py --demo   # also load the synthetic demo accounts, content and jobs
+python run.py --logs   # follow the logs after starting
+python run.py --stop   # stop; the database and CV volumes are kept
 ```
 
-`run.py` creates a gitignored `.env` with generated passwords on first run and prints the URL and admin email. The first build downloads container images and dependencies. The older PowerShell launcher still works:
+The first run creates a gitignored `.env` with generated passwords and builds the images, which takes a few minutes. It prints the URL (default <http://127.0.0.1:8080>) and the admin email. The admin and demo passwords are in `.env`.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run.ps1
-```
-
-The script starts React, Spring Boot, and PostgreSQL and prints the gateway URL, which defaults to <http://127.0.0.1:8080>. It creates a gitignored `.env` with a generated database password when no local password is configured. It reuses an existing `.env` and reads the configured port from Docker Compose.
-
-On macOS or Linux, copy `.env.example` to `.env`, set `POSTGRES_PASSWORD` to a local secret, and run `docker compose up --build --wait` from the repository root.
-
-Open the gateway URL and check for **Backend connected**. Use `docker compose down` from the repository root to stop services and keep the PostgreSQL and CV volumes.
+To run without `run.py`, copy `.env.example` to `.env`, fill in the secrets and run `docker compose up --build --wait`. On Windows, `scripts/run.ps1` does the same as `run.py`.
 
 ## Demo accounts
 
-Demo accounts are off by default. To create them, set `DEMO_SEED_ENABLED=true` in `.env` and restart. `scripts/run.ps1` generates `DEMO_PASSWORD` on its first run. Every demo account uses that password, and the bootstrap admin approves the demo organizations. All names are fictional and marked "(Demo)". Running the seed again skips existing accounts. Use it only locally, never on a public deployment.
+These accounts are created only with `--demo` (`DEMO_SEED_ENABLED=true`). They all use `DEMO_PASSWORD` from `.env`. Every name is fictional and marked "(Demo)". Use them locally only.
 
 | Email (`@demo.campusbridge.local`) | Role | Notes |
 | --- | --- | --- |
-| `nadia`, `tanvir`, `farhana` | Student | Profiles filled in, each with a synthetic PDF CV |
-| `hr.lumen`, `hr.padma`, `hr.meghna` | Recruiter | Organization approved |
-| `hr.pending` | Recruiter | Organization pending, to show admin approval |
+| `nadia`, `tanvir`, `farhana` | Student | Profile filled in, with a synthetic PDF CV |
+| `hr.lumen`, `hr.padma`, `hr.meghna` | Recruiter | Approved organization with published demo jobs |
+| `hr.pending` | Recruiter | Pending organization, for showing admin approval |
+
+The admin is `CAMPUSBRIDGE_ADMIN_EMAIL` from `.env`. Walkthroughs are in the [demo guide](docs/DEMO.md).
 
 ## Development checks
 
-Use Java 21 and Node 22.13+ or Node 24. Run each block from the repository root.
+Use Java 21 and Node 22.13+ or 24. On Windows, use `mvnw.cmd` and `npm.cmd`.
 
-```powershell
-Push-Location backend
-.\mvnw.cmd verify
-Pop-Location
+```bash
+(cd backend && sh ./mvnw clean verify)        # unit + PostgreSQL integration tests (needs Docker)
+(cd frontend && npm ci && npm run lint && npm run test && npm run build)
 ```
 
-```powershell
-Push-Location frontend
-npm.cmd ci
-npm.cmd run lint
-npm.cmd run test
-npm.cmd run build
-Pop-Location
+With the stack running, run the end-to-end checks:
+
+```bash
+bash scripts/smoke-test.sh
+(cd frontend && npx playwright install chromium && npm run test:e2e)
 ```
 
-Use `sh ./mvnw verify` and `npm` on macOS or Linux. Run `npm run dev` from `frontend/` for Vite development. Set `CAMPUSBRIDGE_API_URL` if the backend uses an address other than `http://localhost:8080`.
+- Set `CAMPUSBRIDGE_BASE_URL` for a gateway other than the default.
+- Set `CAMPUSBRIDGE_E2E_ADMIN_EMAIL` and `CAMPUSBRIDGE_E2E_ADMIN_PASSWORD` to include the admin test.
+- For frontend development, run `npm run dev` in `frontend/`. Set `CAMPUSBRIDGE_API_URL` if the API is not on `http://localhost:8080`.
 
-With Compose running, run `bash scripts/smoke-test.sh` from the root, or run `npx playwright install chromium` followed by `npm run test:e2e` from `frontend/`. Set `CAMPUSBRIDGE_BASE_URL` to use a different gateway address. To back up, run `bash scripts/backup.sh > campusbridge.dump` for the database and `bash scripts/backup-cvs.sh > campusbridge-cvs.tar` for the CV files. Both contain private student data, so store them privately. To restore into a running stack, run `bash scripts/restore.sh < campusbridge.dump` and `bash scripts/restore-cvs.sh < campusbridge-cvs.tar`, then `docker compose restart api`. The restore replaces the current database contents.
+**Backup and restore.** These files contain private student data, so keep them private.
 
-See the [build status](docs/BUILD_STATUS.md), [build plan](PROJECT_STRUCTURE_AND_BUILD_PLAN.md), and [system design](SYSTEM_DESIGN.md) for scope and progress.
+```bash
+bash scripts/backup.sh > campusbridge.dump
+bash scripts/backup-cvs.sh > campusbridge-cvs.tar
+bash scripts/restore.sh < campusbridge.dump
+bash scripts/restore-cvs.sh < campusbridge-cvs.tar
+docker compose restart api
+```
 
-## Releases
+The restore replaces the current data.
 
-Promote `dev` to `main` with a GitHub pull request or a direct Git merge or fast-forward from the published `dev` branch. The [release workflow](.github/workflows/release.yml) runs on the resulting push to `main`. It publishes **CampusBridge V1**, **CampusBridge V2**, and so on, using annotated Git tags `CampusBridge-V1`, `CampusBridge-V2`, and so on.
+## Documentation
 
-Each release note lists the original commit IDs and subjects introduced from `dev` in that promotion. GitHub squash and rebase merges use the pull request's original `dev` history. For a direct promotion, publish `dev` first and push each promotion to `main` separately so the workflow can identify its source.
+| Document | Read it for |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Rules every contributor and coding agent follows |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Product scope, architecture, data model, domain rules, security, UI conventions and decisions |
+| [docs/API.md](docs/API.md) | REST conventions and every endpoint ([OpenAPI](docs/openapi.yaml) has the schemas) |
+| [docs/PLAN.md](docs/PLAN.md) | Team ownership, phases, remaining work and open proposals |
+| [docs/STATUS.md](docs/STATUS.md) | What is built, how it was verified, and what is next |
+| [docs/DEMO.md](docs/DEMO.md) | Demo walkthroughs and the five-minute pitch |
+| [Demo content format](backend/src/main/resources/demo/README.md) | Writing lessons, questions and tests |
+
+## Branches and releases
+
+- Work on a feature branch and open a pull request into `dev`. Never push straight to `dev`.
+- Promoting `dev` to `main` runs the [release workflow](.github/workflows/release.yml). It tags `CampusBridge-V1`, `CampusBridge-V2` and so on, and lists the promoted commits in the release notes.
+- For a direct promotion, publish `dev` first and push each promotion to `main` separately.

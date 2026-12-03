@@ -1,0 +1,59 @@
+# CampusBridge demo
+
+## Setup
+
+1. Run `python run.py --demo` (see the [README](../README.md#run-it)). Open <http://127.0.0.1:8080> and check that the landing page shows **Backend connected**.
+2. The demo accounts and their shared password are in the [README](../README.md#demo-accounts) and `.env`.
+3. Optional: run `bash scripts/smoke-test.sh` and the Playwright suite first (see [development checks](../README.md#development-checks)).
+
+Everything shown is synthetic and marked "(Demo)". Simulations, such as the labs and SQL theory, say so on screen. Never present a fixture or a seeded result as a live one.
+
+## What works today
+
+**Learning and practice** (as `nadia@demo.campusbridge.local`):
+1. **Learn** shows seven tracks with progress. Open **Data Structures and Algorithms**, then **Complexity and binary search**.
+2. Step through the binary-search lab, answer the "Check your understanding" questions, and choose **Mark as complete**. Progress survives a reload.
+3. Try the other labs:
+   - BFS grid (**Stacks, queues and breadth-first search**)
+   - CPU scheduling (**Operating Systems**)
+   - subnet calculator and TCP handshake (**Computer Networking**)
+   - SQL playground (**SQL and Databases**)
+4. **Practice**: filter by a skill, open a question, press `1`–`4` and Enter, read the explanation, and go to **Next question**. Coding questions show their samples with the "execution unavailable" banner.
+5. Switch to **বাংলা** and to dark mode at any point.
+
+**Recruitment:**
+1. As Nadia, open **Jobs**, filter by skill or location, and open **Junior Backend Engineer**.
+   - The match table shows the verified level, the declared level and gap links for each skill.
+   - The match is 0% until platform tests create evidence.
+2. Apply with the seeded CV. **Applications** shows the status and timeline.
+3. As `hr.lumen@demo.campusbridge.local`, open **Jobs**, then the job, then the applicant. Download the submitted CV, review the match and choose **Shortlist**.
+4. As Nadia again, **Applications** shows *Shortlisted*.
+5. As `hr.padma@demo.campusbridge.local`, open the same applicant URL. It shows "not found": another organization cannot see the applicant.
+6. As Lumen, create a job with **New job**, save the draft and publish it. It appears in student search at once.
+
+**Admin:** sign in as the admin from `.env`, open **Organizations**, and approve the organization of `hr.pending`.
+
+## Target MVP walkthrough
+
+This needs V3 platform tests and company tests (see [PLAN.md](PLAN.md#remaining-work)).
+
+1. A student signs up, fills in the profile and uploads a synthetic CV.
+2. The student completes a lesson and passes a platform theory test. The verified skill appears, and the job match goes up.
+3. The student filters jobs and applies.
+4. The recruiter publishes a job, reviews the applicant, invites them to a timed test and reviews the server-graded result.
+5. The student sees the status change. A second organization is denied.
+6. After a restart, everything is still there.
+
+## Five-minute pitch
+
+| Time | Beat |
+| --- | --- |
+| 0:00–0:40 | The university-to-job gap; why CGPA is a poor proxy; a two-sided product |
+| 0:40–1:35 | Student: profile and CV, a lesson with a lab, practice |
+| 1:35–2:25 | A platform test earns verified evidence, and the job match updates with the gap explained |
+| 2:25–3:05 | Filter jobs and apply |
+| 3:05–4:10 | Recruiter: publish, review the applicant, invite to a test, review the result |
+| 4:10–4:40 | The student sees the status; another organization is denied; the judge is disabled by design and labelled |
+| 4:40–5:00 | Architecture, free local stack, what comes next |
+
+Keep a recorded run, screenshots and a `pg_dump` of the rehearsed data as a fallback. If any step uses a preseeded result, say so.

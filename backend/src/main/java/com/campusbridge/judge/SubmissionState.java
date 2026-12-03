@@ -1,7 +1,7 @@
 package com.campusbridge.judge;
 
 /**
- * Lifecycle and verdict of a code submission, as defined in SYSTEM_DESIGN section 7.
+ * Lifecycle and verdict of a code submission, as defined in docs/ARCHITECTURE.md section 8.
  */
 public enum SubmissionState {
     QUEUED,
