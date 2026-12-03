@@ -26,6 +26,13 @@ public final class ProfileDtos {
                                          String portfolioUrl, String bio, Instant updatedAt) {
     }
 
+    /** What an organization sees about an applicant. No CGPA; shared only for that organization's applications. */
+    public record ApplicantProfileResponse(UUID studentId, String fullName, String email, String university,
+                                           String degree, String department, Integer semester,
+                                           Integer graduationYear, String githubUrl, String portfolioUrl,
+                                           String bio) {
+    }
+
     /**
      * Replaces every editable field. Send the full form; a null optional field clears it.
      */
