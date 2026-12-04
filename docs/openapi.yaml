@@ -1145,8 +1145,214 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/students/me/invitations:
+    get:
+      operationId: listOwnInvitations
+      summary: Company tests the student was invited to, newest first
+      description: >-
+        Start one with POST /api/v1/assessments/{assessmentId}/attempts. An unstarted invitation past expiresAt is
+        shown as EXPIRED. Results are the student's own score only.
+      tags: [assessments]
+      responses:
+        '200':
+          description: The invitations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/StudentInvitation'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments:
+    get:
+      operationId: listCompanyTests
+      summary: The organization's company tests, newest first
+      description: Approved members only. Another organization's tests are never listed.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}]
+      responses:
+        '200':
+          description: The tests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CompanyTestSummary'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createCompanyTest
+      summary: Create a draft company test
+      description: Approved members only, CSRF required. 400 UNKNOWN_SKILL for an unknown skill slug.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompanyTestRequest'}
+      responses:
+        '201':
+          description: The draft.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyTestDetail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments/{testId}:
+    get:
+      operationId: getCompanyTest
+      summary: One company test with its questions and answer keys
+      description: Approved members of the owning organization only; anyone else gets 404.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      responses:
+        '200':
+          description: The test.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyTestDetail'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateCompanyTest
+      summary: Edit a draft test
+      description: CSRF required. 409 TEST_PUBLISHED once published.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompanyTestRequest'}
+      responses:
+        '200':
+          description: The test.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyTestDetail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments/{testId}/questions:
+    put:
+      operationId: replaceCompanyTestQuestions
+      summary: Replace the question list of a draft test
+      description: >-
+        CSRF required. Multiple choice only while the code judge is disabled. Options get the keys a, b, c... in
+        order. 400 INVALID_CORRECT_OPTION or DUPLICATE_OPTION; 409 TEST_PUBLISHED once published.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompanyQuestionsRequest'}
+      responses:
+        '200':
+          description: The test.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyTestDetail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments/{testId}/publish:
+    post:
+      operationId: publishCompanyTest
+      summary: Publish and freeze a test
+      description: CSRF required, idempotent. 409 TEST_HAS_NO_QUESTIONS for an empty draft.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      responses:
+        '200':
+          description: The published test.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyTestDetail'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments/{testId}/invitations:
+    post:
+      operationId: inviteToCompanyTest
+      summary: Invite applicants to a published test
+      description: >-
+        CSRF required. All or nothing. Each application must belong to one of this organization's jobs (else 404)
+        and moves to INVITED (409 INVALID_TRANSITION for a withdrawn or decided application). Inviting a candidate
+        again returns the existing invitation. expiresAt is the last moment to start, within 30 days (400
+        INVALID_EXPIRY). 409 TEST_NOT_PUBLISHED for a draft.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InviteRequest'}
+      responses:
+        '200':
+          description: The invitations of the requested applicants.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CompanyResult'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/assessments/{testId}/results:
+    get:
+      operationId: listCompanyTestResults
+      summary: Every invitation of the test with its attempt and score
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/TestId'}]
+      responses:
+        '200':
+          description: The results, newest invitation first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CompanyResult'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/organizations/{orgId}/applications/{applicationId}/invitations:
+    get:
+      operationId: listApplicationInvitations
+      summary: The organization's test invitations for one application
+      description: For the applicant page. Same rule as the application itself.
+      tags: [company-tests]
+      parameters: [{$ref: '#/components/parameters/OrgId'}, {$ref: '#/components/parameters/ApplicationId'}]
+      responses:
+        '200':
+          description: The invitations, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CompanyResult'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
 components:
   parameters:
+    TestId:
+      name: testId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     OrgId:
       name: orgId
       in: path
@@ -1840,17 +2046,29 @@ components:
         totalPoints: {type: integer}
         standing: {$ref: '#/components/schemas/StudentStanding'}
     AssessmentDetail:
-      allOf:
-        - $ref: '#/components/schemas/AssessmentSummary'
-        - type: object
-          required: [descriptionMarkdown]
-          properties:
-            descriptionMarkdown: {type: string}
-    AssessmentRef:
       type: object
-      required: [id, title, skill, level, passPercent]
+      description: A platform test, or a company test the student is invited to (level 0).
+      required: [id, type, title, descriptionMarkdown, skill, level, durationSeconds, passPercent, questionCount,
+                 totalPoints, standing]
       properties:
         id: {type: string, format: uuid}
+        type: {type: string, enum: [PLATFORM, COMPANY]}
+        title: {type: string}
+        descriptionMarkdown: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        level: {type: integer, minimum: 0, maximum: 3}
+        durationSeconds: {type: integer}
+        passPercent: {type: integer}
+        questionCount: {type: integer}
+        totalPoints: {type: integer}
+        standing: {$ref: '#/components/schemas/StudentStanding'}
+    AssessmentRef:
+      type: object
+      description: level is 0 for a company test.
+      required: [id, type, title, skill, level, passPercent]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string, enum: [PLATFORM, COMPANY]}
         title: {type: string}
         skill: {$ref: '#/components/schemas/SkillRef'}
         level: {type: integer}
@@ -1942,3 +2160,147 @@ components:
         assessmentTitle: {type: string}
         attemptId: {type: string, format: uuid}
         createdAt: {type: string, format: date-time}
+    CompanyTestRequest:
+      type: object
+      required: [title, skill, durationMinutes, passPercent]
+      properties:
+        title: {type: string, maxLength: 160}
+        descriptionMarkdown: {type: string, maxLength: 20000}
+        skill: {type: string, description: Skill slug every question is filed under}
+        durationMinutes: {type: integer, minimum: 1, maximum: 240}
+        passPercent: {type: integer, minimum: 0, maximum: 100}
+    CompanyQuestionInput:
+      type: object
+      required: [promptMarkdown, options, correctOption, points]
+      properties:
+        promptMarkdown: {type: string, maxLength: 20000}
+        options:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items: {type: string, maxLength: 1000}
+        correctOption: {type: integer, minimum: 0, maximum: 5, description: Index into options}
+        points: {type: integer, minimum: 1, maximum: 100}
+    CompanyQuestionsRequest:
+      type: object
+      required: [questions]
+      properties:
+        questions:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: {$ref: '#/components/schemas/CompanyQuestionInput'}
+    InviteRequest:
+      type: object
+      required: [applicationIds, expiresAt]
+      properties:
+        applicationIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {type: string, format: uuid}
+        expiresAt: {type: string, format: date-time}
+    CompanyTestSummary:
+      type: object
+      required: [id, title, skill, status, durationSeconds, passPercent, questionCount, totalPoints, invitedCount,
+                 gradedCount, createdAt, publishedAt]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        status: {type: string, enum: [DRAFT, PUBLISHED, CLOSED]}
+        durationSeconds: {type: integer}
+        passPercent: {type: integer}
+        questionCount: {type: integer}
+        totalPoints: {type: integer}
+        invitedCount: {type: integer}
+        gradedCount: {type: integer}
+        createdAt: {type: string, format: date-time}
+        publishedAt: {type: [string, 'null'], format: date-time}
+    CompanyQuestion:
+      type: object
+      description: Recruiter view. Carries the answer key; never sent to students.
+      required: [id, position, promptMarkdown, points, options, correctOptionKey]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer}
+        promptMarkdown: {type: string}
+        points: {type: integer}
+        options:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: {type: string}
+              label: {type: string}
+        correctOptionKey: {type: string}
+    CompanyTestDetail:
+      type: object
+      required: [id, title, descriptionMarkdown, skill, status, durationSeconds, passPercent, questionCount,
+                 totalPoints, createdAt, publishedAt, questions]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        descriptionMarkdown: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        status: {type: string, enum: [DRAFT, PUBLISHED, CLOSED]}
+        durationSeconds: {type: integer}
+        passPercent: {type: integer}
+        questionCount: {type: integer}
+        totalPoints: {type: integer}
+        createdAt: {type: string, format: date-time}
+        publishedAt: {type: [string, 'null'], format: date-time}
+        questions:
+          type: array
+          items: {$ref: '#/components/schemas/CompanyQuestion'}
+    InvitationStatus:
+      type: string
+      description: EXPIRED is shown as soon as an unstarted invitation passes expiresAt.
+      enum: [INVITED, STARTED, SUBMITTED, EXPIRED, GRADED]
+    CompanyResult:
+      type: object
+      required: [invitationId, assessmentId, assessmentTitle, applicationId, studentId, studentName, status,
+                 invitedAt, expiresAt, attemptId, attemptStatus, startedAt, endedAt, endedBy, outcome, earned,
+                 possible, percent, passPercent]
+      properties:
+        invitationId: {type: string, format: uuid}
+        assessmentId: {type: string, format: uuid}
+        assessmentTitle: {type: string}
+        applicationId: {type: [string, 'null'], format: uuid}
+        studentId: {type: string, format: uuid}
+        studentName: {type: string}
+        status: {$ref: '#/components/schemas/InvitationStatus'}
+        invitedAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+        attemptId: {type: [string, 'null'], format: uuid}
+        attemptStatus: {type: [string, 'null'], enum: [IN_PROGRESS, PENDING, GRADED, null]}
+        startedAt: {type: [string, 'null'], format: date-time}
+        endedAt: {type: [string, 'null'], format: date-time}
+        endedBy: {type: [string, 'null'], enum: [SUBMIT, EXPIRY, null]}
+        outcome: {type: [string, 'null'], enum: [PASSED, FAILED, PENDING, null]}
+        earned: {type: [number, 'null']}
+        possible: {type: [integer, 'null']}
+        percent: {type: [number, 'null']}
+        passPercent: {type: integer}
+    StudentInvitation:
+      type: object
+      required: [id, assessmentId, title, skill, organizationName, jobTitle, durationSeconds, passPercent,
+                 questionCount, status, invitedAt, expiresAt, attemptId, attemptStatus, outcome, percent]
+      properties:
+        id: {type: string, format: uuid}
+        assessmentId: {type: string, format: uuid}
+        title: {type: string}
+        skill: {$ref: '#/components/schemas/SkillRef'}
+        organizationName: {type: string}
+        jobTitle: {type: [string, 'null']}
+        durationSeconds: {type: integer}
+        passPercent: {type: integer}
+        questionCount: {type: integer}
+        status: {$ref: '#/components/schemas/InvitationStatus'}
+        invitedAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+        attemptId: {type: [string, 'null'], format: uuid}
+        attemptStatus: {type: [string, 'null'], enum: [IN_PROGRESS, PENDING, GRADED, null]}
+        outcome: {type: [string, 'null'], enum: [PASSED, FAILED, PENDING, null]}
+        percent: {type: [number, 'null']}

@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `1f00bd3` (PR #24, diagrams). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -16,8 +16,8 @@ Updated 2026-12-04. `dev` is at `1f00bd3` (PR #24, diagrams). Agents and contrib
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
-| Company tests, invitations, results | **Next** | Sojib, Mim |
-| Code judge | Disabled by decision | Sojib, Akram |
+| Company tests, invitations, results | Backend and API done on `feature/company-tests`; screens **next** | Sojib, Mim |
+| Code judge | Disabled by decision; `JudgePort` with a disabled adapter | Sojib, Akram |
 
 **Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a published level-1 platform test (5 or 6 MCQs, 15 minutes, pass mark 70%).
 
@@ -31,18 +31,26 @@ Updated 2026-12-04. `dev` is at `1f00bd3` (PR #24, diagrams). Agents and contrib
 - Only level-1 platform tests exist, so verified levels go up to 1. A job asking for level 2 or 3 stays a gap.
 - Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
 - Results show the score only, by design. Retakes keep the same question order.
-- Recruiters cannot invite applicants to a test yet; the application-side hooks and the V3 invitation table are ready.
+- Company tests are multiple choice only. The invitation API is built, but the recruiter test builder, the results page and the student's invitation list have no screens yet.
 - Coding questions cannot run (judge disabled) and SQL is theory-only. Both are labelled in the UI.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
 
 ## Next
 
-Company tests and invitations (Sojib, with Mim's invite screens). The full list is in [PLAN.md](PLAN.md#remaining-work).
+Company test screens: the recruiter test builder and results (Sojib), the student's invited tests (Sojib) and the invite entry point on the applicant page (Mim, API ready). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `feature/company-tests` (Sojib).**
+  - Company tests backend: draft, multiple-choice questions, publish and freeze, invitations tied to applications, one attempt per invitation with expiry, and results for the owning organization only. Grading an invited attempt marks the invitation GRADED and moves the application to ASSESSED; it never creates evidence.
+  - Student: `GET /students/me/invitations`; invited company tests start through the existing attempt routes.
+  - `JudgePort` with a `DisabledJudge` adapter replaces the `JUDGE_AVAILABLE` constant.
+  - V5 adds the invitation → application foreign key and an index for the results list.
+  - Questions are authored inside the draft (`PUT …/questions`) instead of a separate `POST /organizations/{orgId}/questions`; recorded in API.md.
+  - Verified: `sh ./mvnw clean verify` 98 tests, 0 failures, 0 skipped (new `CompanyTestIntegrationTest`: full flow, cross-org and uninvited 404s, pending org 403, missing CSRF, no answer keys to students, expiry). Frontend lint, 73 Vitest tests and the build passed. Compose and Playwright were not run for this change.
 
 - **2026-12-04 · `ci/run-full-e2e` (Sojib).**
   - Before this, the CI smoke job started Compose without the demo seed or an admin, so Playwright ran 4 specs and skipped 5: learning, practice, platform tests, the recruitment journey and admin approval. The smoke job now sets CI-only demo and admin values, so all specs run.

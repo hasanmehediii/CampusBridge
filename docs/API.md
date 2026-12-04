@@ -73,18 +73,39 @@ Platform practice questions only. Assessment and company questions return 404. P
 
 ## Assessments
 
-Platform tests (V3). Student only; anyone else's attempt is 404. Rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §6. No response carries answer keys, explanations or which questions were right.
+Platform tests (V3) and invited company tests. Student only; anyone else's attempt is 404. Rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §6. No response carries answer keys, explanations or which questions were right.
 
 | Method | Path | Rule |
 | --- | --- | --- |
 | GET | `/api/v1/assessments` | Published platform tests in track order, each with the student's `standing` (state, open attempt, best score, `retakeAvailableAt`) |
-| GET | `/api/v1/assessments/{assessmentId}` | One platform test with its standing |
-| POST | `/api/v1/assessments/{assessmentId}/attempts` | CSRF. Starts a timed attempt or returns the open one, with `serverNow`. 409 `ALREADY_PASSED`, 409 `RETAKE_COOLDOWN`, 503 `JUDGE_DISABLED` for coding tests |
+| GET | `/api/v1/assessments/{assessmentId}` | One platform test, or a company test the student is invited to (`type: COMPANY`, level 0), with its standing. Any other company test is 404 |
+| POST | `/api/v1/assessments/{assessmentId}/attempts` | CSRF. Starts a timed attempt or returns the open one, with `serverNow`. 409 `ALREADY_PASSED`, 409 `RETAKE_COOLDOWN`, 503 `JUDGE_DISABLED` for coding tests. Company tests: one attempt per invitation (409 `ALREADY_SUBMITTED`), started before `expiresAt` (409 `INVITATION_EXPIRED`) |
 | GET | `/api/v1/attempts/{attemptId}` | Own attempt with questions and saved choices. Past the deadline it is graded and returned without questions |
 | PUT | `/api/v1/attempts/{attemptId}/answers/{questionId}` | CSRF. `{optionKey}`. 409 `ATTEMPT_EXPIRED` from the deadline, 409 `ATTEMPT_CLOSED` after submit, 400 `UNKNOWN_OPTION` |
 | POST | `/api/v1/attempts/{attemptId}/submit` | CSRF, idempotent. Grades; a platform pass writes evidence and raises the verified level |
 | GET | `/api/v1/attempts/{attemptId}/result` | Score, outcome, evidence and `retakeAvailableAt`. 409 `ATTEMPT_IN_PROGRESS` before the end |
 | GET | `/api/v1/students/me/evidence` | The student's evidence from passed platform tests, newest first |
+| GET | `/api/v1/students/me/invitations` | Company tests the student was invited to, newest first, with organization, job, status and their own score once graded |
+
+`AssessmentRef` and `AssessmentDetail` carry `type` (PLATFORM or COMPANY). A company result never has evidence or `retakeAvailableAt`. Grading an invited attempt marks the invitation GRADED and moves its application from INVITED to ASSESSED.
+
+## Company tests
+
+Approved members of the owning organization only; another organization's test or application is 404, a pending organization is 403 `ORGANIZATION_NOT_APPROVED`. Multiple choice only while the code judge is disabled. Recruiter responses include the answer key; student responses never do.
+
+| Method | Path | Rule |
+| --- | --- | --- |
+| GET | `/api/v1/organizations/{orgId}/assessments` | The organization's tests, newest first, with question, invited and graded counts |
+| POST | `/api/v1/organizations/{orgId}/assessments` | CSRF. `{title, descriptionMarkdown, skill, durationMinutes 1–240, passPercent}` creates a DRAFT. 400 `UNKNOWN_SKILL` |
+| GET | `/api/v1/organizations/{orgId}/assessments/{testId}` | The test with its questions, options and correct keys |
+| PUT | `/api/v1/organizations/{orgId}/assessments/{testId}` | CSRF. Edits a draft; 409 `TEST_PUBLISHED` after publishing |
+| PUT | `/api/v1/organizations/{orgId}/assessments/{testId}/questions` | CSRF. Replaces the draft's questions: `{questions: [{promptMarkdown, options[2–6], correctOption, points}]}`. Option keys are a, b, c… 400 `INVALID_CORRECT_OPTION`, `DUPLICATE_OPTION`; 409 `TEST_PUBLISHED` |
+| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/publish` | CSRF, idempotent. Freezes the test. 409 `TEST_HAS_NO_QUESTIONS` |
+| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/invitations` | CSRF. `{applicationIds, expiresAt}`, all or nothing. Each application must be the organization's (else 404) and moves to INVITED (409 `INVALID_TRANSITION` if withdrawn or decided). Re-inviting returns the existing invitation. `expiresAt` within 30 days (400 `INVALID_EXPIRY`). 409 `TEST_NOT_PUBLISHED` |
+| GET | `/api/v1/organizations/{orgId}/assessments/{testId}/results` | Every invitation with status, attempt times and score. Unstarted invitations past `expiresAt` show EXPIRED |
+| GET | `/api/v1/organizations/{orgId}/applications/{applicationId}/invitations` | The organization's invitations for one application, for the applicant page |
+
+Decision (2026-12-04): questions are authored inside the draft through `PUT …/questions` instead of a separate `POST /organizations/{orgId}/questions`, so a draft and its questions change together and company questions never exist outside a test.
 
 ## Planned
 
@@ -92,11 +113,4 @@ These routes are agreed but not built. Add their OpenAPI schemas as each one lan
 
 | Method | Path | Rule |
 | --- | --- | --- |
-| GET | `/api/v1/assessments` (company tests) | Student. Company tests the student is invited to, next to the platform tests |
 | POST, GET | `/api/v1/submissions`, `/api/v1/submissions/{id}` | Own attempts. 202 and poll. 503 `JUDGE_DISABLED` while the judge is off |
-| POST | `/api/v1/organizations/{orgId}/questions` | Approved member. Company question authoring |
-| GET, POST | `/api/v1/organizations/{orgId}/assessments` | Approved member. Company tests |
-| PUT | `/api/v1/organizations/{orgId}/assessments/{testId}/questions` | Approved member. Draft tests only |
-| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/publish` | Approved member. Freezes question versions |
-| POST | `/api/v1/organizations/{orgId}/assessments/{testId}/invitations` | Approved member. `{applicationIds, expiresAt}`; moves applications to INVITED |
-| GET | `/api/v1/organizations/{orgId}/assessments/{testId}/results` | Approved member. Results for that organization only |

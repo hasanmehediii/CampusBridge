@@ -26,8 +26,12 @@ export interface AssessmentSummary {
   standing: StudentStanding;
 }
 
+export type AssessmentType = 'PLATFORM' | 'COMPANY';
+
+/** `level` is 0 for a company test. */
 export interface AssessmentRef {
   id: string;
+  type: AssessmentType;
   title: string;
   skill: SkillRef;
   level: number;

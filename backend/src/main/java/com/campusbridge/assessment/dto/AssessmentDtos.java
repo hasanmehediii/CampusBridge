@@ -33,12 +33,14 @@ public final class AssessmentDtos {
                                     int passPercent, int questionCount, int totalPoints, StudentStanding standing) {
     }
 
-    public record AssessmentDetail(UUID id, String title, String descriptionMarkdown, SkillRef skill, int level,
-                                   int durationSeconds, int passPercent, int questionCount, int totalPoints,
+    /** {@code type} is PLATFORM or COMPANY; a company test has level 0 and is shown only to invited students. */
+    public record AssessmentDetail(UUID id, String type, String title, String descriptionMarkdown, SkillRef skill,
+                                   int level, int durationSeconds, int passPercent, int questionCount, int totalPoints,
                                    StudentStanding standing) {
     }
 
-    public record AssessmentRef(UUID id, String title, SkillRef skill, int level, int passPercent) {
+    /** {@code level} is 0 for a company test. */
+    public record AssessmentRef(UUID id, String type, String title, SkillRef skill, int level, int passPercent) {
     }
 
     public record OptionView(String key, String label) {

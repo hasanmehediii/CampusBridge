@@ -25,7 +25,7 @@ import java.util.UUID;
 @Repository
 public class AssessmentRepository {
 
-    /** A published test with its frozen totals. */
+    /** A published test with its frozen totals. {@code level} is 0 for company tests. */
     public record AssessmentRow(UUID id, AssessmentType type, String title, String description, UUID skillId,
                                 SkillRef skill, int level, int durationSeconds, int passPercent, int questionCount,
                                 int totalPoints, int codingCount) {
@@ -33,7 +33,7 @@ public class AssessmentRepository {
 
     public record AttemptRow(UUID id, UUID assessmentId, UUID studentId, String status, Instant startedAt,
                              Instant deadlineAt, Instant endedAt, String endedBy, String outcome, BigDecimal earned,
-                             Integer possible, BigDecimal percent, Instant gradedAt) {
+                             Integer possible, BigDecimal percent, Instant gradedAt, UUID invitationId) {
 
         public boolean open() {
             return "IN_PROGRESS".equals(status);
@@ -69,14 +69,15 @@ public class AssessmentRepository {
 
     private static final String ATTEMPT_COLUMNS = """
             id, assessment_id, student_id, status, started_at, deadline_at, ended_at, ended_by, outcome, earned,
-            possible, percent, graded_at
+            possible, percent, graded_at, invitation_id
             """;
 
     private static final RowMapper<AttemptRow> ATTEMPT = (rs, i) -> new AttemptRow(rs.getObject("id", UUID.class),
             rs.getObject("assessment_id", UUID.class), rs.getObject("student_id", UUID.class),
             rs.getString("status"), instant(rs, "started_at"), instant(rs, "deadline_at"), instant(rs, "ended_at"),
             rs.getString("ended_by"), rs.getString("outcome"), rs.getBigDecimal("earned"),
-            (Integer) rs.getObject("possible"), rs.getBigDecimal("percent"), instant(rs, "graded_at"));
+            (Integer) rs.getObject("possible"), rs.getBigDecimal("percent"), instant(rs, "graded_at"),
+            rs.getObject("invitation_id", UUID.class));
 
     private final JdbcTemplate jdbc;
 
@@ -98,6 +99,12 @@ public class AssessmentRepository {
     public Optional<AssessmentRow> findPublishedPlatform(UUID id) {
         return jdbc.query(ASSESSMENT_SELECT + " WHERE a.type = 'PLATFORM' AND a.status = 'PUBLISHED' AND a.id = ?",
                 ASSESSMENT, id).stream().findFirst();
+    }
+
+    /** A published test of either type. Company tests still need an invitation check by the caller. */
+    public Optional<AssessmentRow> findPublished(UUID id) {
+        return jdbc.query(ASSESSMENT_SELECT + " WHERE a.status = 'PUBLISHED' AND a.id = ?", ASSESSMENT, id).stream()
+                .findFirst();
     }
 
     /** Any test by id, for an attempt that already exists. */
