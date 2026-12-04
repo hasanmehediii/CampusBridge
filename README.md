@@ -171,4 +171,11 @@ docker compose restart api
 | [docs/DEMO.md](docs/DEMO.md) | Demo walkthroughs and the five-minute pitch |
 | [Demo content format](backend/src/main/resources/demo/README.md) | Writing lessons, questions and tests |
 
-**Branches:** work on a feature branch and open a pull request into `dev`. Promoting `dev` to `main` runs the [release workflow](.github/workflows/release.yml), which tags `CampusBridge-V1`, `CampusBridge-V2` and so on.
+Work on a feature branch and open a pull request into `dev`. For a release, fast-forward `main` to the tested `dev` commit so both branches point to the same SHA. The [release workflow](.github/workflows/release.yml) publishes CampusBridge 1.0, 2.0, and so on using Git tags `CampusBridge-1.0`, `CampusBridge-2.0`, and the corresponding release notes.
+
+The [Docker image workflow](.github/workflows/docker-release.yml) builds and publishes both images from the same release tag to GitHub Container Registry. Registry access is required to pull private images. Use the release tag as the workflow input if you need to retry an image build.
+
+| Image | Example |
+| --- | --- |
+| Frontend | `ghcr.io/hasanmehediii/campusbridge-frontend:1.0` |
+| Backend | `ghcr.io/hasanmehediii/campusbridge-backend:1.0` |
