@@ -1,36 +1,95 @@
+<div align="center">
+
 # CampusBridge
 
-CampusBridge connects learning, skill tests and hiring for CSE students in Bangladesh. Students learn and practise, prove skills through server-graded tests, see an explained match against each job and apply. Recruiters from approved organizations publish jobs, review applicants and screen them with their own tests.
+**Learn. Prove. Get hired.**
 
-It is a 48-hour hackathon MVP, not a production service. The UI is in English and Bangla, with light and dark themes.
+A bridge from campus to career for CSE students in Bangladesh, built by **Team Setu** (*setu* / সেতু means "bridge").
 
-**Working now:**
-- sign-in and roles, with admin approval of organizations
-- student profiles and private PDF CVs
-- seven learning tracks with interactive labs
-- practice questions with feedback
-- timed platform tests that turn a pass into verified skill evidence
-- job search with an explained match, applications, and recruiter applicant review
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
+![React 19](https://img.shields.io/badge/React-19-61DAFB)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791)
+![Docker Compose](https://img.shields.io/badge/runs%20on-Docker%20Compose-2496ED)
 
-**Not built yet:**
-- company tests and invitations
-- the code judge, which is disabled by design
+</div>
 
-See [status](docs/STATUS.md) for details.
+---
 
-## Repository
+## Contents
 
-| Path | Contents |
+- [About](#about)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [How to run](#how-to-run)
+- [Demo accounts](#demo-accounts)
+- [Development checks](#development-checks)
+- [Future scope](#future-scope)
+- [Team](#team)
+- [Documentation](#documentation)
+
+## About
+
+Many CSE graduates are not job-ready. Employers cannot trust CGPA or self-claimed skills, and students do not know what to learn next.
+
+CampusBridge connects learning, skill tests and hiring in one product:
+
+1. **Learn:** seven practical CSE tracks with short lessons, interactive labs and practice questions with instant feedback.
+2. **Prove:** timed tests that the server grades. A pass turns into verified skill evidence.
+3. **Get hired:** every job shows an explained match based only on verified skills, with the missing skills and the lessons that close the gap. Students apply with a private CV and follow each status change.
+
+Recruiters from admin-approved organizations publish jobs, review applicants and decide. The match is advice only; people make every hiring decision.
+
+It is a 48-hour hackathon MVP, not a production service. The UI is in English and Bangla, with light and dark themes. It needs no paid APIs and runs fully on one machine.
+
+## Features
+
+**Students**
+- Profile and private PDF CVs, which only the student and organizations they apply to can open
+- Seven tracks: programming, data structures and algorithms, SQL and databases, networking, operating systems, AI/ML theory and backend design
+- Interactive labs and practice questions with explanations
+- Timed platform tests with a server-controlled timer and server grading. Answer keys never reach the browser
+- Self-declared skills kept separate from verified skills
+- Job search with filters and an explained match, and an application timeline
+
+**Recruiters**
+- Organization registration and admin approval
+- Create, publish and close jobs with required and preferred skills
+- Review applicants, their verified skills and their submitted CV, then shortlist or reject
+- Other organizations' jobs, applicants and CVs are not found
+
+**Admin**
+- Approve, reject or suspend organizations
+
+**Matching:** `score = 100 × Σ(weight × min(verified ÷ needed, 1)) ÷ Σ weight`, with required skills weighted 2 and preferred skills 1. It never uses CGPA, university name or demographics.
+
+**Not built yet:** company tests and invitations. The code judge is disabled by design. See [status](docs/STATUS.md).
+
+## Architecture
+
+![CampusBridge architecture](docs/images/architecture.svg)
+
+- **One modular monolith and one database.** Feature packages call each other only through services, which keeps transactions and local startup simple. There are no microservices, brokers or caches.
+- **One origin.** The Nginx gateway serves the React build and proxies `/api`. Sign-in uses a session cookie with CSRF protection; no token is kept in browser storage.
+- **Private by default.** PostgreSQL and the CV volume sit on private Docker networks. Only the gateway is published, on loopback.
+- **Code judge.** `JudgePort` keeps code execution behind a separate, isolated host. It stays disabled until that host is verified safe.
+
+The diagram source is [architecture.mmd](docs/images/architecture.mmd). [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the data model, domain rules and security design.
+
+## Tech stack
+
+| Area | Tools |
 | --- | --- |
-| [backend/](backend/) | Java 21 Spring Boot modular monolith, Flyway migrations, tests |
-| [frontend/](frontend/) | React, TypeScript, Vite, Tailwind, React Router, TanStack Query, Vitest and Playwright |
-| [infra/](infra/) | Nginx gateway |
-| [scripts/](scripts/) | Smoke test, backup and restore, Windows launcher, release helper |
-| [docs/](docs/) | Architecture, API, plan, status and demo guide (below) |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Flyway, Maven Wrapper |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query |
+| Database and storage | PostgreSQL 17, private CV volume behind `StoragePort` |
+| Ops | Docker Compose, Nginx, GitHub Actions |
+| Tests | JUnit 5, MockMvc, Testcontainers, Vitest, Playwright |
 
-## Run it
+## How to run
 
-You need Docker with Compose and Python 3.8+. Run from the repository root on Windows, macOS or Linux:
+You need **Docker** with Compose and **Python 3.8+**. From the repository root, on Windows, macOS or Linux:
 
 ```bash
 python run.py          # database, API, frontend and gateway
@@ -39,13 +98,15 @@ python run.py --logs   # follow the logs after starting
 python run.py --stop   # stop; the database and CV volumes are kept
 ```
 
-The first run creates a gitignored `.env` with generated passwords and builds the images, which takes a few minutes. It prints the URL (default <http://127.0.0.1:8080>) and the admin email. The admin and demo passwords are in `.env`.
+Then open the printed URL, by default <http://127.0.0.1:8080>.
 
-To run without `run.py`, copy `.env.example` to `.env`, fill in the secrets and run `docker compose up --build --wait`. On Windows, `scripts/run.ps1` does the same as `run.py`.
+- The first run creates a gitignored `.env` with generated passwords and builds the images. This takes a few minutes.
+- The admin email is printed at startup. The admin and demo passwords are in `.env`.
+- Without `run.py`: copy `.env.example` to `.env`, fill in the secrets and run `docker compose up --build --wait`. On Windows, `scripts/run.ps1` does the same as `run.py`.
 
 ## Demo accounts
 
-These accounts are created only with `--demo` (`DEMO_SEED_ENABLED=true`). They all use `DEMO_PASSWORD` from `.env`. Every name is fictional and marked "(Demo)". Use them locally only.
+These accounts exist only after `python run.py --demo` (`DEMO_SEED_ENABLED=true`). They all use `DEMO_PASSWORD` from `.env`. Every name is fictional and marked "(Demo)". Use them locally only.
 
 | Email (`@demo.campusbridge.local`) | Role | Notes |
 | --- | --- | --- |
@@ -75,7 +136,7 @@ bash scripts/smoke-test.sh
 - Set `CAMPUSBRIDGE_E2E_ADMIN_EMAIL` and `CAMPUSBRIDGE_E2E_ADMIN_PASSWORD` to include the admin test.
 - For frontend development, run `npm run dev` in `frontend/`. Set `CAMPUSBRIDGE_API_URL` if the API is not on `http://localhost:8080`.
 
-**Backup and restore.** These files contain private student data, so keep them private.
+**Backup and restore.** These files contain private student data, so keep them private. The restore replaces the current data.
 
 ```bash
 bash scripts/backup.sh > campusbridge.dump
@@ -85,22 +146,37 @@ bash scripts/restore-cvs.sh < campusbridge-cvs.tar
 docker compose restart api
 ```
 
-The restore replaces the current data.
+## Future scope
+
+| Stage | Plan |
+| --- | --- |
+| **Next** | Company tests: recruiters build timed tests, invite applicants and review the grades |
+| **Launch** | A pilot with CSE departments and partner companies in Bangladesh |
+| **Business** | Free for students, with paid hiring and test tools for companies |
+| **Grow** | More tracks and departments, a safe isolated code judge, and a mobile app |
+| **Later** | Peer mentoring, CV parsing, email notifications and interviews |
+
+## Team
+
+**Team Setu**
+
+| Member | Role | Owns |
+| --- | --- | --- |
+| **Jubayer Ahmed Sojib** | Team leader | Learning, practice, assessments and the judge. Programming, DSA and SQL content |
+| **Mehedi Hasan** | Member | UI design: landing page, navigation, sign-in pages, Bangla/English and light/dark mode |
+| **Md. Akram Khan** | Member | Identity, profiles, organizations, admin, private CVs, Compose, CI, demo data, backup and restore. Networking and OS content |
+| **Suraya Jannat Mim** | Member | Jobs, matching, applications and recruiter screens. AI/ML and backend design content. Leads the demo |
 
 ## Documentation
 
 | Document | Read it for |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Rules every contributor and coding agent follows |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Product scope, architecture, data model, domain rules, security, UI conventions and decisions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Product scope, architecture, data model, domain rules, security and UI conventions |
 | [docs/API.md](docs/API.md) | REST conventions and every endpoint ([OpenAPI](docs/openapi.yaml) has the schemas) |
 | [docs/PLAN.md](docs/PLAN.md) | Team ownership, phases, remaining work and open proposals |
 | [docs/STATUS.md](docs/STATUS.md) | What is built, how it was verified, and what is next |
 | [docs/DEMO.md](docs/DEMO.md) | Demo walkthroughs and the five-minute pitch |
 | [Demo content format](backend/src/main/resources/demo/README.md) | Writing lessons, questions and tests |
 
-## Branches and releases
-
-- Work on a feature branch and open a pull request into `dev`. Never push straight to `dev`.
-- Promoting `dev` to `main` runs the [release workflow](.github/workflows/release.yml). It tags `CampusBridge-V1`, `CampusBridge-V2` and so on, and lists the promoted commits in the release notes.
-- For a direct promotion, publish `dev` first and push each promotion to `main` separately.
+**Branches:** work on a feature branch and open a pull request into `dev`. Promoting `dev` to `main` runs the [release workflow](.github/workflows/release.yml), which tags `CampusBridge-V1`, `CampusBridge-V2` and so on.
