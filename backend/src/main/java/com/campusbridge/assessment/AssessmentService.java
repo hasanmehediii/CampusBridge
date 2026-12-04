@@ -20,7 +20,6 @@ import com.campusbridge.common.ApiException;
 import com.campusbridge.common.audit.AuditService;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
-import com.campusbridge.judge.JudgePort;
 import com.campusbridge.profile.StudentSkillService;
 import com.campusbridge.recruitment.ApplicationService;
 import org.springframework.beans.factory.annotation.Value;
@@ -64,13 +63,12 @@ public class AssessmentService {
     private final GradingService grading;
     private final StudentSkillService skills;
     private final ApplicationService applications;
-    private final JudgePort judge;
     private final AuditService audit;
     private final Clock clock;
     private final Duration retakeCooldown;
 
     public AssessmentService(AssessmentRepository repository, CompanyTestRepository company, GradingService grading,
-                             StudentSkillService skills, ApplicationService applications, JudgePort judge,
+                             StudentSkillService skills, ApplicationService applications,
                              AuditService audit, Clock clock,
                              @Value("${campusbridge.assessment.retake-cooldown:24h}") Duration retakeCooldown) {
         this.repository = repository;
@@ -78,7 +76,6 @@ public class AssessmentService {
         this.grading = grading;
         this.skills = skills;
         this.applications = applications;
-        this.judge = judge;
         this.audit = audit;
         this.clock = clock;
         this.retakeCooldown = retakeCooldown;
@@ -119,9 +116,9 @@ public class AssessmentService {
     public AttemptView start(CurrentUser user, UUID assessmentId) {
         requireStudent(user);
         AssessmentRow assessment = visible(user, assessmentId);
-        if (assessment.codingCount() > 0 && !judge.available()) {
+        if (assessment.codingCount() > 0) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_DISABLED",
-                    "This test has coding questions. " + judge.unavailableReason());
+                    "Coding questions are unavailable in timed assessments");
         }
         Instant now = clock.instant();
         if (assessment.type() == AssessmentType.COMPANY) {

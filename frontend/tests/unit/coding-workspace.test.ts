@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   draftKey,
   editorLanguage,
+  exceedsBytes,
   loadDraft,
   MAX_DRAFT_LENGTH,
   saveDraft,
@@ -62,9 +63,14 @@ describe('coding workspace helpers', () => {
   it('has the workspace text in English and Bangla', () => {
     for (const lang of ['en', 'bn'] as const) {
       const t = learnText(lang).practice;
-      expect(t.disabledReason).toBeTruthy();
+      expect(t.judgeUnavailable).toBeTruthy();
       expect(t.run).toBeTruthy();
       expect(t.submitCode).toBeTruthy();
     }
+  });
+
+  it('limits run inputs by UTF-8 byte length', () => {
+    expect(exceedsBytes('বাংলা', 15)).toBe(false);
+    expect(exceedsBytes('বাংলা', 14)).toBe(true);
   });
 });

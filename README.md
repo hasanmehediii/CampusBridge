@@ -64,7 +64,7 @@ It is a 48-hour hackathon MVP, not a production service. The UI is in English an
 
 **Matching:** `score = 100 × Σ(weight × min(verified ÷ needed, 1)) ÷ Σ weight`, with required skills weighted 2 and preferred skills 1. It never uses CGPA, university name or demographics.
 
-**Not built yet:** company tests and invitations. The code judge is disabled by design. See [status](docs/STATUS.md).
+**Coding practice:** write Python 3 in Monaco, run samples or your own inputs, and submit against official cases. Live runs require a verified private Judge0 CE instance. [Enable the practice judge](docs/ARCHITECTURE.md#enable-a-private-practice-judge)
 
 ## Architecture
 

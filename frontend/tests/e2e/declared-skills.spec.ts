@@ -24,7 +24,9 @@ test('a student declares a skill level and it persists separately from the verif
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
 
   await page.reload();
-  const row = page.getByRole('row').filter({ hasText: name });
-  await expect(row.getByRole('cell').nth(1)).toHaveText('None');
-  await expect(row.getByRole('cell').nth(2)).toHaveText('Intermediate');
+  const skill = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(skill.getByText('Verified', { exact: true })).toBeVisible();
+  await expect(skill.getByText('None', { exact: true })).toBeVisible();
+  await expect(skill.getByText('Self-declared', { exact: true })).toBeVisible();
+  await expect(skill.getByText('Intermediate', { exact: true })).toBeVisible();
 });

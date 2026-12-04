@@ -10,14 +10,14 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 | Sign-in, sessions, CSRF, roles, admin bootstrap and approval, audit | Done | Akram |
 | Student profile, private PDF CVs, declared skills, demo accounts and CVs, backup and restore | Done | Akram |
 | Skill catalog, learning API, content import, lesson progress | Done | Sojib |
-| Practice API and pages (MCQ feedback; coding questions in a Monaco editor with run and submit off) | Done | Sojib |
+| Practice API and pages | MCQ feedback, Monaco drafts, sample and custom cases, and run results | Sojib |
 | Learning UI redesign, six interactive labs, in-lesson quick check | Done | Sojib |
 | Jobs, search, explained match, applications, recruiter review, demo jobs | Done | Mim |
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
 | Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
-| Code judge | Disabled by decision; `JudgePort` with a disabled adapter | Sojib, Akram |
+| Code judge | Optional Python 3 practice adapter. Live execution defaults to off and needs a verified private Judge0 host | Sojib, Akram |
 
 **Content:** 7 skills, 7 tracks, 72 lessons and 251 questions (145 practice, 106 in 13 platform tests), plus 8 demo jobs. Programming, DSA and SQL are full zero-to-job-ready tracks (20–22 lessons each, from first steps to interview preparation and working on a team) with platform tests for levels 1, 2 and 3. The other four tracks have 2 lessons and a level-1 test. Every test has a pass mark of 70%.
 
@@ -33,7 +33,7 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 - Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
 - Results show the score only, by design. Retakes keep the same question order.
 - Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
-- Coding questions cannot run (judge disabled): the editor works, run and submit are off with the reason shown, and drafts stay in the browser. SQL is theory-only. Both are labelled in the UI.
+- Coding practice requires a verified, separately hosted Judge0 CE instance for live runs. Drafts and test cases are available with execution off. SQL remains theory-only.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
 
@@ -41,9 +41,24 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 
 The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the team decides on [loading content without the demo seed](proposals/content-without-demo-seed.md) (proposed by Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
+For Python practice, verify the private judge host, then run the sample, custom and official-case checks against that instance. [Judge setup](ARCHITECTURE.md#enable-a-private-practice-judge)
+
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `/docs` architecture diagram.** A localized flowchart now leads the Docs page and follows a browser request through Nginx and Spring Boot to PostgreSQL and private CV storage. It marks the optional Judge0 host and uses saving a profile to explain a typical request.
+  - Frontend lint, build, and all 87 Vitest tests passed. Verified the live local Compose route in Chromium on desktop and at 390 px, including Bangla and dark mode.
+
+- **2026-12-04 · Phase 5 profile layout.** `/profile` has a student header, section links, grouped profile fields, a CV panel and skill cards that show verified and self-declared levels separately. The panels stack on phones. Profile, CV and skill APIs were reused.
+  - Frontend build and lint passed, with 87 Vitest tests. Three Playwright checks passed against isolated local Compose, covering profile saves, CV upload, sign-in persistence, skill editing and mobile navigation.
+  - Reviewed desktop light and mobile dark layouts with synthetic data and verified the synthetic CV download. The mobile check confirmed there was no horizontal overflow at 390 px.
+
+- **2026-12-04 · Phase 4 Python coding practice.** The Monaco workspace runs built-in or custom tests through the optional `JudgePort` adapter and shows case output and diagnostics. Official grading uses hidden cases and returns public sample details and an overall pass or fail. The practice endpoint waits for a bounded result and reuses the existing case schema.
+  - `mvnw.cmd test` passed all 108 tests, including Testcontainers PostgreSQL, role and CSRF checks, hidden-case filtering and Judge0 protocol fixtures.
+  - `npm ci`, `npm run build`, `npm run lint` and `npm run test` passed. Vitest ran 87 tests. The OpenAPI YAML parsed successfully.
+  - A separate local Compose project built and started with synthetic seed data. `npm run test:e2e -- practice.spec.ts --workers=1` passed all three tests, covering MCQ feedback, custom cases across reload and result and error rendering with judge-response fixtures.
+  - No verified Judge0 host or credentials were configured, so live Python execution remains unverified.
 
 - **2026-12-04 · `chore/cleanup-shared-ui` (Sojib).** No behaviour change.
   - Shared `PageHero` (practice and skills pages), `ButtonLink` (link-styled actions on the skills, invitation and result views), `OptionList` (numbered options in practice and the test workspace) and the `useAnswerKeys` hook for the 1–9 keys, which also holds `optionForKey`.

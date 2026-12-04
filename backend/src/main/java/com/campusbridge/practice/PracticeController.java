@@ -2,6 +2,8 @@ package com.campusbridge.practice;
 
 import com.campusbridge.common.PageResponse;
 import com.campusbridge.identity.AuthenticatedUser;
+import com.campusbridge.practice.dto.PracticeDtos.CodeRunRequest;
+import com.campusbridge.practice.dto.PracticeDtos.CodeRunResult;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeAnswerRequest;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeAnswerResult;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeQuestionDetail;
@@ -46,5 +48,11 @@ public class PracticeController {
     PracticeAnswerResult answer(@PathVariable UUID questionId, @Valid @RequestBody PracticeAnswerRequest request,
                                 @AuthenticationPrincipal AuthenticatedUser principal) {
         return service.answer(principal.currentUser(), questionId, request.optionKey());
+    }
+
+    @PostMapping("/{questionId}/code-runs")
+    CodeRunResult runCode(@PathVariable UUID questionId, @Valid @RequestBody CodeRunRequest request,
+                          @AuthenticationPrincipal AuthenticatedUser principal) {
+        return service.runCode(principal.currentUser(), questionId, request);
     }
 }

@@ -21,7 +21,7 @@ CampusBridge connects job requirements to measured skill evidence. Jobs state th
 | Identity | Student, recruiter, admin; organization membership; admin approval | Email verification, SSO |
 | Profile | Academic profile, private PDF CV, declared skills, links | CV parsing, portfolio checks |
 | Learning | 7 tracks, lessons, progress, interactive labs | Adaptive recommendations, peer mentoring |
-| Practice | MCQs with explanations; coding prompts with samples | Executed coding, more languages |
+| Practice | MCQs with explanations and a Python 3 workspace with sample and custom cases. Execution requires a verified private judge | More languages |
 | Assessment | Timed theory tests, server grading, verified evidence, company tests | Question pools, manual rubric grading |
 | Recruitment | Job CRUD, filters, explained match, apply, applicant review | Notifications, interviews, exports |
 | Admin | Organization approval | Moderation, analytics |
@@ -30,7 +30,7 @@ P1 also covers AI features, email, chat, gamification, video, proctoring and ric
 
 ## 2. System
 
-One Java 21 Spring Boot **modular monolith** and one PostgreSQL database. There are no microservices, brokers or caches, which keeps transactions and local startup simple. The React app and the API share one origin through an Nginx gateway. The code judge would be a separate trust boundary on separate infrastructure. It is disabled (§8).
+One Java 21 Spring Boot **modular monolith** and one PostgreSQL database. There are no microservices, brokers or caches, which keeps transactions and local startup simple. The React app and the API share one origin through an Nginx gateway. The optional practice judge runs on separate infrastructure and is disabled by default (§8).
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
   end
   API --> DB[(PostgreSQL)]
   API --> CV[Private CV volume]
-  T -. disabled .-> J[Isolated Judge0 host]
+  L -. optional practice runs .-> J[Isolated Judge0 host]
 ```
 
 | Layer | Technology |
@@ -657,20 +657,19 @@ sequenceDiagram
   A-->>S: status SHORTLISTED with timeline
 ```
 
-## 8. Code execution (disabled)
+## 8. Code execution
 
-Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `judgeAvailable: false`.
-- Coding questions show the prompt and sample cases with the banner "Code execution is unavailable in this build".
-- The answer endpoint returns 400 `UNSUPPORTED_QUESTION_KIND` for coding questions.
-- No coding verdict and no evidence ever comes from a fixture or an infrastructure failure.
+The Monaco workspace keeps drafts and custom cases in the browser. With a judge available, **Run code** runs sample or custom inputs and displays stdout, stderr, compiler diagnostics and per-case verdicts. **Submit for grading** checks official cases, including hidden cases, and returns the overall verdict plus public sample results. Practice runs create no skill evidence.
 
-**Before turning it on (planned, behind `JudgePort`):**
-- Use a patched Judge0 CE (1.13.1 or later) on a separate disposable host, over a private network.
-- The judge host must have no app secrets, no database access, no Docker socket or host mounts, and no outbound internet for submissions.
-- Python 3 only, with these limits per submission: 2 s CPU, 5 s wall, 128 MB memory, 32 KB source, 16 KB output per case, 10 cases and 2 concurrent jobs.
-- `POST /submissions` returns 202. A worker claims jobs with `FOR UPDATE SKIP LOCKED` and a lease, and retries transient errors twice.
-- Sample runs never earn evidence. Hidden case data is never returned.
-- Never run student code through `Runtime.exec`, `ProcessBuilder`, a shell, `eval`, the app containers or the browser.
+The earlier `POST /submissions` queue design remains planned for timed assessments. Practice uses `POST /practice/questions/{questionId}/code-runs`, an immediate-feedback endpoint under `/api/v1` with a bounded wait. CampusBridge polls the external judge and stores no practice submissions. A judge timeout or failure returns 503. Coding in timed assessments is disabled.
+
+### Enable a private practice judge
+
+1. Use a patched Judge0 CE (1.13.1 or later) on a separate disposable Linux host with private HTTPS access from the CampusBridge API. Verify host isolation and deny submission egress and access to CampusBridge networks, credentials, storage, host mounts and the Docker socket. Configure short retention for requests and results. [Judge0 releases](https://github.com/judge0/judge0/releases)
+2. On that host, configure `AUTHN_TOKEN` with the default `X-Auth-Token` header. Set `ENABLE_NETWORK=false`, `ALLOW_ENABLE_NETWORK=false`, `ENABLE_CALLBACKS=false`, `ENABLE_ADDITIONAL_FILES=false`, `ENABLE_COMPILER_OPTIONS=false` and `ENABLE_COMMAND_LINE_ARGUMENTS=false`. Set `COUNT=2` and keep the queue bounded. Enable Python 3 (language ID 71). [Judge0 CE configuration](https://github.com/judge0/judge0/blob/v1.13.1/judge0.conf) · [Judge0 CE API](https://ce.judge0.com/)
+3. In CampusBridge's local `.env`, set `JUDGE_BASE_URL` to the private HTTPS base URL, set `JUDGE_API_TOKEN` to the matching token, and set `JUDGE_ENABLED=true`. Apply the Compose configuration with `docker compose up -d --build`. The adapter checks the reported version and safety settings before sending source. The operator must verify the host and network isolation independently.
+
+The default `JUDGE_ENABLED=false` keeps the editor and case fields available with execution controls disabled. The API limits Python 3 to 2 seconds of CPU time, 5 seconds of wall time and 128 MB of memory per case. A request takes up to ten cases and 32 KiB of source. The judge limits runtime files to 16 KiB and CampusBridge accepts up to two runs at a time. Never run student code through `Runtime.exec`, `ProcessBuilder`, a shell, `eval`, the app containers or the browser.
 
 ## 9. Security and privacy
 
@@ -754,7 +753,7 @@ Arbitrary code execution is off: `JUDGE_ENABLED=false`, and practice reports `ju
 | Platform test results | Score only, no per-question correctness. A pass is final; a failure waits a configurable cooldown (24 hours by default) |
 | Migration order | Flyway `out-of-order: true`, because V3 shipped after V4 |
 | Admin bootstrap | From environment variables at startup; no default password |
-| Code judge | Disabled for the MVP; coding is practice-only and unverified |
+| Code judge | Optional Python 3 practice adapter. Execution defaults to off and practice creates no verified evidence |
 | SQL | Labelled theory and output prediction; never executed |
 | Applicant view | No CGPA in the recruiter view or the match |
 | Questions | `explanation_md` added; practice and test questions are separate (`purpose`) |

@@ -40,6 +40,10 @@ management:
       show-details: never
 
 campusbridge:
+  judge:
+    enabled: ${JUDGE_ENABLED:false}
+    base-url: ${JUDGE_BASE_URL:}
+    api-token: ${JUDGE_API_TOKEN:}
   admin:
     # First administrator, created on startup only when both are set and the email is unused.
     email: ${CAMPUSBRIDGE_ADMIN_EMAIL:}

@@ -17,7 +17,9 @@ export interface DocsSectionContent {
     heading: string;
     lead: string;
     diagramTitle: string;
-    diagramNodes: { layer: string; title: string; detail: string }[];
+    diagramDescription: string;
+    diagramExample: string;
+    diagramNodes: Record<'browser' | 'gateway' | 'api' | 'database' | 'cv' | 'judge', { title: string; detail: string }>;
     stack: { name: string; value: string; note: string }[];
   };
   modules: {
@@ -47,14 +49,14 @@ export const docsContent: Record<Language, DocsSectionContent> = {
     subtitle:
       'Complete system overview, modular monolith architecture, core domain rules, explainable skill matching, and upcoming P1 roadmap — designed for CSE education and fair tech hiring in Bangladesh.',
     toc: [
-      { id: 'overview', label: 'Vision & Journeys' },
       { id: 'architecture', label: 'Architecture & Stack' },
+      { id: 'overview', label: 'Vision & Journeys' },
       { id: 'modules', label: 'Backend Modules' },
       { id: 'features', label: 'Core Features & Rules' },
       { id: 'future', label: 'Future Plans (P1)' },
     ],
     overview: {
-      heading: '1. Product Vision & Two-Sided Journeys',
+      heading: '2. Product Vision & Two-Sided Journeys',
       lead: 'CampusBridge bridges the university-to-industry skills gap for Computer Science & Engineering students in Bangladesh. Instead of disconnected course catalogs or opaque job boards, it unifies practical learning, deterministic assessments, verified skill evidence, explainable matching, and company recruitment tests.',
       studentJourneyTitle: 'Student Journey',
       studentJourney: [
@@ -70,35 +72,23 @@ export const docsContent: Record<Language, DocsSectionContent> = {
         'Platform admin reviews and approves organization with full audit trail',
         'Publish vacancies specifying weighted required & preferred skill levels and UTC deadline',
         'Review applicants with verified match breakdowns and submitted CV snapshots',
-        'Build timed company theory/coding assessments, invite candidates, and update status',
+        'Build timed company theory assessments, invite candidates, and update status',
       ],
     },
     architecture: {
-      heading: '2. System Architecture & Tech Stack',
-      lead: 'Built as a clean Modular Monolith backed by a single PostgreSQL database and a same-origin Nginx reverse-proxy gateway — avoiding unnecessary microservices or paid cloud dependencies while keeping clear domain boundaries.',
-      diagramTitle: 'Logical Request & Trust Boundary Flow',
-      diagramNodes: [
-        {
-          layer: 'Client Layer',
-          title: 'React 19 + TypeScript + Vite',
-          detail: 'Tailwind CSS v4, React Router, TanStack Query, lazy-loaded Monaco / Markdown, EN & বাংলা i18n, Light & Dark theme',
-        },
-        {
-          layer: 'Gateway',
-          title: 'Same-Origin Nginx Proxy',
-          detail: 'Serves built SPA assets and proxies /api/v1 & /actuator/health to the backend on one origin with HttpOnly session cookies + CSRF',
-        },
-        {
-          layer: 'Core API',
-          title: 'Java 21 + Spring Boot Modular Monolith',
-          detail: 'Constructor-injected feature packages (controller → service → repository), DTO boundaries, server-side validation, UTC timestamps',
-        },
-        {
-          layer: 'Data & Isolation',
-          title: 'PostgreSQL + Flyway · StoragePort · JudgePort',
-          detail: 'Versioned Flyway migrations (validate mode), private local CV storage adapter, and an isolated Judge0 boundary (disabled by default unless verified safe)',
-        },
-      ],
+      heading: '1. System Architecture & Tech Stack',
+      lead: 'The React app sends requests through Nginx. A single Spring Boot backend handles learning, assessments, and recruitment.',
+      diagramTitle: 'How requests move through CampusBridge',
+      diagramDescription: 'The browser sends React app requests through Nginx to Spring Boot. Spring Boot reads and writes PostgreSQL data and private CV files. A dashed arrow leads to the optional isolated Judge0 host for Python practice, which is disabled by default.',
+      diagramExample: 'When you save your profile, React sends it through Nginx. Spring Boot checks the details and saves them in PostgreSQL.',
+      diagramNodes: {
+        browser: { title: 'Your browser', detail: 'React app' },
+        gateway: { title: 'Nginx gateway', detail: 'Serves the app and routes requests' },
+        api: { title: 'Spring Boot API', detail: 'Learning, tests, jobs, and matching' },
+        database: { title: 'PostgreSQL', detail: 'Profiles, progress, and jobs' },
+        cv: { title: 'Private CV storage', detail: 'PDFs shared through the API' },
+        judge: { title: 'Isolated Judge0', detail: 'Optional Python runner · off by default' },
+      },
       stack: [
         { name: 'Frontend', value: 'React 19 · TypeScript · Vite · Tailwind CSS v4', note: 'Strict TS, typed API client, Vitest + Playwright' },
         { name: 'Backend', value: 'Java 21 · Spring Boot · Spring Security · JPA', note: 'BCrypt, HTTP session cookies, CSRF protection, rate limiter' },
@@ -221,14 +211,14 @@ export const docsContent: Record<Language, DocsSectionContent> = {
     subtitle:
       'সম্পূর্ণ সিস্টেম পরিচিতি, মডুলার মনোলিথ আর্কিটেকচার, ডোমেইন নীতিমালা, ব্যাখ্যাযোগ্য দক্ষতা ম্যাচিং এবং ভবিষ্যৎ P1 পরিকল্পনা—বাংলাদেশের সিএসই শিক্ষা ও ন্যায্য প্রযুক্তি নিয়োগের জন্য নির্মিত।',
     toc: [
-      { id: 'overview', label: 'ভিশন ও কার্যপ্রবাহ' },
       { id: 'architecture', label: 'আর্কিটেকচার ও স্ট্যাক' },
+      { id: 'overview', label: 'ভিশন ও কার্যপ্রবাহ' },
       { id: 'modules', label: 'ব্যাকএন্ড মডিউল' },
       { id: 'features', label: 'মূল ফিচার ও নিয়মাবলি' },
       { id: 'future', label: 'ভবিষ্যৎ পরিকল্পনা (P1)' },
     ],
     overview: {
-      heading: '১. প্রজেক্টের লক্ষ্য ও দ্বিমুখী যাত্রা',
+      heading: '২. প্রজেক্টের লক্ষ্য ও দ্বিমুখী যাত্রা',
       lead: 'CampusBridge বাংলাদেশের সিএসই শিক্ষার্থীদের বিশ্ববিদ্যালয়ের পড়াশোনা ও বাস্তব সফটওয়্যার ইন্ডাস্ট্রির মধ্যকার দক্ষতার ব্যবধান দূর করে। আলাদা কোর্স বা সাধারণ জব বোর্ডের বদলে এটি শেখা, অনুশীলন, যাচাইকৃত অ্যাসেসমেন্ট, ব্যাখ্যাযোগ্য জব ম্যাচিং এবং কোম্পানির নিয়োগ পরীক্ষাকে এক প্ল্যাটফর্মে যুক্ত করে।',
       studentJourneyTitle: 'শিক্ষার্থীর যাত্রা',
       studentJourney: [
@@ -244,35 +234,23 @@ export const docsContent: Record<Language, DocsSectionContent> = {
         'অ্যাডমিনের যাচাই ও অনুমোদনের পর অডিট লগসহ প্রতিষ্ঠান সক্রিয় হওয়া',
         'আবশ্যক ও অগ্রাধিকার দক্ষতার স্তর এবং UTC সময়সীমা নির্ধারণ করে চাকরি প্রকাশ',
         'আবেদনকারীর যাচাইকৃত ম্যাচ বিশ্লেষণ ও আবেদনে সংযুক্ত সিভি পর্যালোচনা',
-        'সময়নির্ভর কোম্পানি থিওরি/কোডিং পরীক্ষা তৈরি, প্রার্থী আমন্ত্রণ এবং আবেদন স্ট্যাটাস আপডেট',
+        'সময়নির্ভর কোম্পানির তত্ত্বীয় পরীক্ষা তৈরি, প্রার্থী আমন্ত্রণ এবং আবেদনের অবস্থা হালনাগাদ',
       ],
     },
     architecture: {
-      heading: '২. সিস্টেম আর্কিটেকচার ও প্রযুক্তি স্ট্যাক',
-      lead: 'অপ্রয়োজনীয় মাইক্রোসার্ভিস বা পেইড ক্লাউড নির্ভরতা এড়িয়ে একটি সুসংগঠিত মডুলার মনোলিথ, একক PostgreSQL ডেটাবেস এবং সেম-অরিজিন Nginx রিভার্স-প্রক্সি গেটওয়ে দিয়ে নির্মিত।',
-      diagramTitle: 'রিকোয়েস্ট প্রবাহ ও নিরাপত্তা সীমানা',
-      diagramNodes: [
-        {
-          layer: 'ক্লায়েন্ট স্তর',
-          title: 'React 19 + TypeScript + Vite',
-          detail: 'Tailwind CSS v4, React Router, TanStack Query, লেজি-লোডেড Markdown/Monaco, বাংলা ও ইংরেজি ভাষা, লাইট ও ডার্ক মোড',
-        },
-        {
-          layer: 'গেটওয়ে',
-          title: 'সেম-অরিজিন Nginx প্রক্সি',
-          detail: 'SPA অ্যাসেট পরিবেশন এবং একই অরিজিনে /api/v1 ও /actuator/health প্রক্সি; HttpOnly সেশন কুকি + CSRF সুরক্ষা',
-        },
-        {
-          layer: 'মূল এপিআই',
-          title: 'Java 21 + Spring Boot মডুলার মনোলিথ',
-          detail: 'কনস্ট্রাক্টর-ইনজেক্টেড ফিচার প্যাকেজ (controller → service → repository), DTO সীমানা, সার্ভার-সাইড ভ্যালিডেশন ও UTC সময়',
-        },
-        {
-          layer: 'ডেটা ও আইসোলেশন',
-          title: 'PostgreSQL + Flyway · StoragePort · JudgePort',
-          detail: 'Flyway মাইগ্রেশন (validate মোড), ব্যক্তিগত লোকাল সিভি স্টোরেজ অ্যাডাপ্টার এবং পৃথক নিরাপদ Judge0 সীমানা',
-        },
-      ],
+      heading: '১. সিস্টেম আর্কিটেকচার ও প্রযুক্তি স্ট্যাক',
+      lead: 'React অ্যাপ Nginx-এর মাধ্যমে অনুরোধ পাঠায়। শেখা, পরীক্ষা ও নিয়োগ একটি Spring Boot ব্যাকএন্ড পরিচালনা করে।',
+      diagramTitle: 'CampusBridge-এ অনুরোধ যেভাবে যায়',
+      diagramDescription: 'ব্রাউজারের React অ্যাপ Nginx দিয়ে Spring Boot-এ অনুরোধ পাঠায়। Spring Boot PostgreSQL ডেটা ও ব্যক্তিগত সিভি ফাইল পড়ে ও সংরক্ষণ করে। আলাদা Judge0 সার্ভারটি Python অনুশীলনের জন্য ঐচ্ছিক এবং ডিফল্টভাবে বন্ধ।',
+      diagramExample: 'প্রোফাইল সংরক্ষণ করলে React সেটি Nginx-এর মাধ্যমে পাঠায়। Spring Boot তথ্য যাচাই করে PostgreSQL-এ সংরক্ষণ করে।',
+      diagramNodes: {
+        browser: { title: 'আপনার ব্রাউজার', detail: 'React অ্যাপ' },
+        gateway: { title: 'Nginx গেটওয়ে', detail: 'অ্যাপ দেখায় ও অনুরোধ পাঠায়' },
+        api: { title: 'Spring Boot API', detail: 'পাঠ, পরীক্ষা, চাকরি ও ম্যাচিং' },
+        database: { title: 'PostgreSQL', detail: 'প্রোফাইল, অগ্রগতি ও চাকরি' },
+        cv: { title: 'ব্যক্তিগত সিভি স্টোরেজ', detail: 'API দিয়ে PDF দেওয়া হয়' },
+        judge: { title: 'আলাদা Judge0 সার্ভার', detail: 'ঐচ্ছিক Python রানার · ডিফল্টে বন্ধ' },
+      },
       stack: [
         { name: 'ফ্রন্টএন্ড', value: 'React 19 · TypeScript · Vite · Tailwind CSS v4', note: 'Strict TS, টাইপড এপিআই ক্লায়েন্ট, Vitest ও Playwright' },
         { name: 'ব্যাকএন্ড', value: 'Java 21 · Spring Boot · Spring Security · JPA', note: 'BCrypt, HTTP সেশন কুকি, CSRF সুরক্ষা, লগইন রেট-লিমিটার' },
