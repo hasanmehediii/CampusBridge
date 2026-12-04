@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { ButtonLink } from '../../../components/ButtonLink';
 import { ErrorState } from '../../../components/feedback';
 import { Badge, Button, FormAlert, formError } from '../../../components/form';
 import { formatDateTime } from '../../../lib/format';
@@ -9,10 +10,6 @@ import { formatPercent, invitationAction, minutesOf } from '../logic';
 import { useAssessmentText } from '../text';
 import type { StudentInvitation } from '../types';
 
-const linkButton =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
-const primaryLink = `${linkButton} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
-const secondaryLink = `${linkButton} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
 /**
  * Company tests the student was invited to, on `/skills#invitations`. Shown only when there is at least one, so
@@ -136,14 +133,14 @@ function InvitationCard({ invitation }: { invitation: StudentInvitation }) {
           <div className="flex flex-wrap items-center gap-2">
             {action.kind === 'start' && <Button onClick={() => setConfirming(true)}>{text.invites.start}</Button>}
             {action.kind === 'resume' && (
-              <Link to={`/tests/attempts/${action.attemptId}`} className={primaryLink}>
+              <ButtonLink to={`/tests/attempts/${action.attemptId}`} variant="primary">
                 {text.skills.resume}
-              </Link>
+              </ButtonLink>
             )}
             {action.kind === 'result' && (
-              <Link to={`/tests/attempts/${action.attemptId}/result`} className={secondaryLink}>
+              <ButtonLink to={`/tests/attempts/${action.attemptId}/result`} variant="secondary">
                 {text.skills.viewResult}
-              </Link>
+              </ButtonLink>
             )}
           </div>
         )}

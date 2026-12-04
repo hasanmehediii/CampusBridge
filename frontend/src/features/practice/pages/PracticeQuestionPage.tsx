@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { describeError } from '../../../api/errors';
 import { ErrorState, LoadingState } from '../../../components/feedback';
+import { OptionList } from '../../../components/OptionList';
 import { Badge, Button } from '../../../components/form';
+import { useAnswerKeys } from '../../../hooks/useAnswerKeys';
 import { formatTemplate, useLanguage } from '../../../lib/i18n';
 import { useTheme } from '../../../lib/theme';
 import { ArrowIcon } from '../../learning/components/icons';
 import { MarkdownContent } from '../../learning/components/MarkdownContent';
 import { useLearnText } from '../../learning/text';
 import { PRACTICE_PAGE_SIZE, usePracticeAnswer, usePracticeQuestion, usePracticeQuestions } from '../api';
-import { difficultyLabel, difficultyTone, kindLabel, listContext, optionForKey, positionInPage } from '../labels';
+import { difficultyLabel, difficultyTone, kindLabel, listContext, positionInPage } from '../labels';
 import type { PracticeQuestionDetail } from '../types';
 import { browserStorage, editorLanguage, loadDraft, saveDraft, starterCode } from '../editor/code';
 
@@ -150,33 +152,19 @@ function McqAnswer({ question }: { question: PracticeQuestionDetail }) {
   const answer = usePracticeAnswer(question.id);
   const result = answer.data;
   const formRef = useRef<HTMLFormElement>(null);
-  const options = question.options;
+  const optionKeys = useMemo(() => question.options.map((o) => o.key), [question.options]);
 
   // Number keys choose an option and Enter checks it, unless the user is typing or on another control.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || result || answer.isPending) return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const typing = tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (target as HTMLInputElement).type !== 'radio');
-      if (typing || target?.isContentEditable) return;
-      const option = optionForKey(
-        event.key,
-        options.map((o) => o.key),
-      );
-      if (option) {
-        event.preventDefault();
-        setSelected(option);
-        return;
-      }
-      if (event.key === 'Enter' && selected && tag !== 'BUTTON' && tag !== 'A') {
-        event.preventDefault();
-        formRef.current?.requestSubmit();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [options, result, answer.isPending, selected]);
+  useAnswerKeys({
+    enabled: !result && !answer.isPending,
+    optionKeys,
+    onChoose: setSelected,
+    onEnter: () => {
+      if (!selected) return false;
+      formRef.current?.requestSubmit();
+      return true;
+    },
+  });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -193,54 +181,23 @@ function McqAnswer({ question }: { question: PracticeQuestionDetail }) {
     <form ref={formRef} onSubmit={submit} className="mt-8">
       <fieldset disabled={Boolean(result) || answer.isPending}>
         <legend className="font-semibold text-slate-950 dark:text-white">{text.practice.chooseOne}</legend>
-        <div className="mt-3 space-y-2">
-          {question.options.map((option, index) => {
-            const isCorrect = result?.correctOptionKey === option.key;
-            const isWrongPick = result && !result.correct && selected === option.key;
-            return (
-              <label
-                key={option.key}
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-emerald-700 ${
-                  isCorrect
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
-                    : isWrongPick
-                      ? 'border-red-500 bg-red-50 dark:bg-red-950/40'
-                      : selected === option.key
-                        ? 'border-emerald-600 bg-white ring-1 ring-emerald-600 dark:bg-slate-900'
-                        : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="option"
-                  value={option.key}
-                  checked={selected === option.key}
-                  onChange={() => setSelected(option.key)}
-                  className="mt-1.5 accent-emerald-700"
-                />
-                <kbd
-                  aria-hidden="true"
-                  className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold ${
-                    selected === option.key || isCorrect
-                      ? 'border-emerald-600 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
-                      : 'border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {index + 1}
-                </kbd>
-                <span className="pt-0.5">
-                  <span className="sr-only">{formatTemplate(text.practice.option, { key: option.key })}: </span>
-                  {option.label}
-                  {isCorrect && (
-                    <span className="ml-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                      {text.practice.correctAnswer}
-                    </span>
-                  )}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        <OptionList
+          name="option"
+          options={question.options}
+          selected={selected}
+          onChoose={setSelected}
+          srPrefix={(key) => formatTemplate(text.practice.option, { key })}
+          stateOf={(key) =>
+            result?.correctOptionKey === key
+              ? 'correct'
+              : result && !result.correct && selected === key
+                ? 'wrong'
+                : selected === key
+                  ? 'selected'
+                  : 'idle'
+          }
+          note={(key) => (result?.correctOptionKey === key ? text.practice.correctAnswer : null)}
+        />
       </fieldset>
 
       {!result && (

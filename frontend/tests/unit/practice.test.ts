@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PRACTICE_PAGE_SIZE, practiceKeys, practiceListPath } from '../../src/features/practice/api';
 import { learnText } from '../../src/features/learning/text';
-import { difficultyLabel, kindLabel, listContext, optionForKey, positionInPage } from '../../src/features/practice/labels';
+import { optionForKey } from '../../src/hooks/useAnswerKeys';
+import { difficultyLabel, kindLabel, listContext, positionInPage } from '../../src/features/practice/labels';
 
 describe('practice API paths', () => {
   it('adds the skill filter only when one is selected', () => {

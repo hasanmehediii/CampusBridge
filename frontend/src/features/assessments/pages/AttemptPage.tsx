@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../api/errors';
 import { ErrorState, LoadingState } from '../../../components/feedback';
 import { Badge, Button, FormAlert, formError } from '../../../components/form';
+import { OptionList } from '../../../components/OptionList';
+import { useAnswerKeys } from '../../../hooks/useAnswerKeys';
 import { formatTemplate, useLanguage } from '../../../lib/i18n';
-import { optionForKey } from '../../practice/labels';
 import { MarkdownContent } from '../../learning/components/MarkdownContent';
 import { useAttempt, useSaveAnswer, useSubmitAttempt } from '../api';
 import {
@@ -126,31 +127,14 @@ function Workspace({ attempt, receivedAt }: { attempt: AttemptView; receivedAt: 
   };
 
   // Number keys choose an option of the open question, unless the student is typing or on another control.
-  const chooseRef = useRef(choose);
-  useEffect(() => {
-    chooseRef.current = choose;
+  const optionKeys = useMemo(() => question?.options.map((o) => o.key) ?? [], [question]);
+  useAnswerKeys({
+    enabled: Boolean(question) && !confirming,
+    optionKeys,
+    onChoose: (key) => {
+      if (question) choose(question.id, key);
+    },
   });
-  useEffect(() => {
-    if (!question || confirming) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const typing =
-        tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && (target as HTMLInputElement).type !== 'radio');
-      if (typing || target?.isContentEditable) return;
-      const option = optionForKey(
-        event.key,
-        question.options.map((o) => o.key),
-      );
-      if (option) {
-        event.preventDefault();
-        chooseRef.current(question.id, option);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [question, confirming]);
 
   const tone = timerTone(remaining);
   const timerClass =
@@ -352,44 +336,14 @@ function QuestionPanel({
 
       <fieldset className="mt-5" disabled={disabled}>
         <legend className="font-semibold text-slate-950 dark:text-white">{text.attempt.chooseOne}</legend>
-        <div className="mt-3 space-y-2">
-          {question.options.map((option, index) => {
-            const isSelected = selected === option.key;
-            return (
-              <label
-                key={option.key}
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-emerald-700 ${
-                  isSelected
-                    ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600 dark:bg-emerald-950/30'
-                    : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`answer-${question.id}`}
-                  value={option.key}
-                  checked={isSelected}
-                  onChange={() => onChoose(option.key)}
-                  className="mt-1.5 accent-emerald-700"
-                />
-                <kbd
-                  aria-hidden="true"
-                  className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-bold ${
-                    isSelected
-                      ? 'border-emerald-600 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
-                      : 'border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {index + 1}
-                </kbd>
-                <span className="pt-0.5">
-                  <span className="sr-only">{formatTemplate(text.attempt.option, { key: option.key })}: </span>
-                  {option.label}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        <OptionList
+          name={`answer-${question.id}`}
+          options={question.options}
+          selected={selected}
+          onChoose={onChoose}
+          srPrefix={(key) => formatTemplate(text.attempt.option, { key })}
+          softSelection
+        />
       </fieldset>
     </article>
   );

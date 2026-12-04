@@ -25,12 +25,6 @@ export function positionInPage(items: readonly Pick<PracticeQuestionSummary, 'id
   };
 }
 
-/** Maps a number key ("1".."9") to an option key, or null. */
-export function optionForKey(key: string, optionKeys: readonly string[]): string | null {
-  if (!/^[1-9]$/.test(key)) return null;
-  return optionKeys[Number(key) - 1] ?? null;
-}
-
 /** Query string that keeps the question page aware of the list it came from, for next/previous. */
 export function listContext(skill: string | null, page: number): string {
   const params = new URLSearchParams();

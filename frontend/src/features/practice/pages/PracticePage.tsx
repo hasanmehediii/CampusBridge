@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { PageHero } from '../../../components/PageHero';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback';
 import { Badge } from '../../../components/form';
 import { formatTemplate } from '../../../lib/i18n';
@@ -38,42 +39,31 @@ export function PracticePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-emerald-950/10 bg-gradient-to-br from-[#ebf7f3] via-[#f6fbf9] to-[#e4f3ee] dark:border-emerald-500/15 dark:from-[#061316] dark:via-[#07191a] dark:to-[#0a211e]">
-        <div
-          aria-hidden="true"
-          className="bg-cb-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_60%_30%,black_30%,transparent_85%)]"
-        />
-        <div className="relative mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-14">
-          <header className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-              {text.practice.eyebrow}
-            </p>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
-              {text.practice.title}
-            </h1>
-            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">{text.practice.subtitle}</p>
-          </header>
-
-          {tracks.data && tracks.data.items.length > 0 && (
-            <nav aria-label={text.practice.filterLabel} className="mt-8 flex flex-wrap gap-2">
-              <button type="button" aria-pressed={!skill} className={chipClass(!skill)} onClick={() => select(null)}>
-                {text.practice.allSkills}
+      <PageHero
+        eyebrow={text.practice.eyebrow}
+        title={text.practice.title}
+        subtitle={text.practice.subtitle}
+        width="5xl"
+      >
+        {tracks.data && tracks.data.items.length > 0 && (
+          <nav aria-label={text.practice.filterLabel} className="mt-8 flex flex-wrap gap-2">
+            <button type="button" aria-pressed={!skill} className={chipClass(!skill)} onClick={() => select(null)}>
+              {text.practice.allSkills}
+            </button>
+            {tracks.data.items.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                aria-pressed={skill === track.skill.slug}
+                className={chipClass(skill === track.skill.slug)}
+                onClick={() => select(track.skill.slug)}
+              >
+                {track.skill.name}
               </button>
-              {tracks.data.items.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  aria-pressed={skill === track.skill.slug}
-                  className={chipClass(skill === track.skill.slug)}
-                  onClick={() => select(track.skill.slug)}
-                >
-                  {track.skill.name}
-                </button>
-              ))}
-            </nav>
-          )}
-        </div>
-      </section>
+            ))}
+          </nav>
+        )}
+      </PageHero>
 
       <section aria-label={text.practice.questionsLabel} className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         {questions.isPending ? (

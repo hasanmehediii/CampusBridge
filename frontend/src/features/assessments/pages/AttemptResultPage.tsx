@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { ButtonLink } from '../../../components/ButtonLink';
 import { ApiError } from '../../../api/errors';
 import { ErrorState, LoadingState } from '../../../components/feedback';
 import { formatDateTime } from '../../../lib/format';
@@ -9,10 +10,6 @@ import { formatPercent } from '../logic';
 import { useAssessmentText } from '../text';
 import type { AttemptResult } from '../types';
 
-const linkClass =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
-const primaryLink = `${linkClass} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
-const secondaryLink = `${linkClass} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
 /** `/tests/attempts/:attemptId/result`: score, pass or fail, and the evidence a pass created. */
 export function AttemptResultPage() {
@@ -28,9 +25,9 @@ export function AttemptResultPage() {
         result.error instanceof ApiError && result.error.code === 'ATTEMPT_IN_PROGRESS' ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-slate-700 dark:text-slate-300">{text.result.inProgress}</p>
-            <Link to={`/tests/attempts/${attemptId}`} className={`${primaryLink} mt-4`}>
+            <ButtonLink to={`/tests/attempts/${attemptId}`} variant="primary" className="mt-4">
               {text.result.resume}
-            </Link>
+            </ButtonLink>
           </div>
         ) : (
           <ErrorState error={result.error} onRetry={() => void result.refetch()} />
@@ -115,12 +112,12 @@ function ResultView({ result }: { result: AttemptResult }) {
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-slate-700 dark:text-slate-300">{text.result.companyBody}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link to="/skills#invitations" className={primaryLink}>
+            <ButtonLink to="/skills#invitations" variant="primary">
               {text.result.backToInvitations}
-            </Link>
-            <Link to="/applications" className={secondaryLink}>
+            </ButtonLink>
+            <ButtonLink to="/applications" variant="secondary">
               {text.result.myApplications}
-            </Link>
+            </ButtonLink>
           </div>
         </section>
       ) : result.evidence ? (
@@ -141,12 +138,12 @@ function ResultView({ result }: { result: AttemptResult }) {
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{text.result.evidenceBody}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link to="/jobs" className={primaryLink}>
+                <ButtonLink to="/jobs" variant="primary">
                   {text.result.seeJobs}
-                </Link>
-                <Link to="/skills" className={secondaryLink}>
+                </ButtonLink>
+                <ButtonLink to="/skills" variant="secondary">
                   {text.result.seeSkills}
-                </Link>
+                </ButtonLink>
               </div>
             </div>
           </div>
@@ -165,13 +162,13 @@ function ResultView({ result }: { result: AttemptResult }) {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {track && (
-                <Link to={`/learn/tracks/${track.id}`} className={primaryLink}>
+                <ButtonLink to={`/learn/tracks/${track.id}`} variant="primary">
                   {text.result.reviewTrack}
-                </Link>
+                </ButtonLink>
               )}
-              <Link to="/skills" className={secondaryLink}>
+              <ButtonLink to="/skills" variant="secondary">
                 {text.result.backToSkills}
-              </Link>
+              </ButtonLink>
             </div>
           </section>
         )
