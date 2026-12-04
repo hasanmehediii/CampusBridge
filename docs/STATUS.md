@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `0f97ae4` (PR #29, company test screens). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `70f1bd5` (PR #30, coding workspace). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -38,11 +38,16 @@ Updated 2026-12-04. `dev` is at `0f97ae4` (PR #29, company test screens). Agents
 
 ## Next
 
-The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the cleanup PR (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
+The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the proposal on loading content without the demo seed (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `chore/cleanup-shared-ui` (Sojib).** No behaviour change.
+  - Shared `PageHero` (practice and skills pages), `ButtonLink` (link-styled actions on the skills, invitation and result views), `OptionList` (numbered options in practice and the test workspace) and the `useAnswerKeys` hook for the 1–9 keys, which also holds `optionForKey`.
+  - Removed 16 stale `.gitkeep` files and the empty `common` and `config` backend test folders.
+  - Verified: frontend lint, 86 Vitest tests and the build passed; `sh ./mvnw clean verify` 98 tests, 0 failures, 0 skipped; Compose (isolated project) and Playwright 11/11 passed, including the keyboard shortcuts in practice and the test workspace.
 
 - **2026-12-04 · `feature/coding-workspace` (Sojib).**
   - Coding practice questions open a Monaco editor (Python highlighting), with run and submit disabled and the reason shown. Drafts are kept per question in the browser's local storage; code is never sent to the server. A plain textarea stands in if the editor chunk fails to load.

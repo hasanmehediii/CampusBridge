@@ -70,10 +70,10 @@ Who owns what, how the team works, what is left and which proposals are still op
    - ~~`JudgePort` with a disabled adapter, replacing the `JUDGE_AVAILABLE` constant.~~ Done.
    - ~~Screens: the recruiter test builder, the company results page and the student's invited tests.~~ Done on `feature/company-tests-ui`.
 4. ~~The coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.~~ Done on `feature/coding-workspace`.
-5. **Next:** a cleanup PR. It changes no behaviour.
+5. ~~A cleanup PR. It changes no behaviour.~~ Done on `chore/cleanup-shared-ui`.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.
-6. Propose whether learning content and platform tests load without the demo seed (see Open proposals), for the team to decide.
+6. **Next:** propose whether learning content and platform tests load without the demo seed (see Open proposals), for the team to decide.
 
 **Mim**
 - The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. The invitation API is ready: `GET /organizations/{orgId}/assessments` for the published tests, `POST …/assessments/{testId}/invitations` to invite, and `GET /organizations/{orgId}/applications/{applicationId}/invitations` for the applicant page (see API.md, Company tests).

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageHero } from '../../../components/PageHero';
+import { ButtonLink } from '../../../components/ButtonLink';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback';
 import { Badge, Button, FormAlert, formError } from '../../../components/form';
 import { formatDate, formatDateTime } from '../../../lib/format';
@@ -13,10 +15,6 @@ import { useAssessmentText } from '../text';
 import { InvitationsSection } from './InvitationsSection';
 import type { AssessmentSummary, EvidenceItem } from '../types';
 
-const linkButton =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
-const primaryLink = `${linkButton} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
-const secondaryLink = `${linkButton} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
 /**
  * `/skills`: company test invitations, verified and declared levels, the platform tests that verify them, and the
@@ -36,28 +34,17 @@ export function SkillsPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-emerald-950/10 bg-gradient-to-br from-[#ebf7f3] via-[#f6fbf9] to-[#e4f3ee] dark:border-emerald-500/15 dark:from-[#061316] dark:via-[#07191a] dark:to-[#0a211e]">
-        <div
-          aria-hidden="true"
-          className="bg-cb-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_60%_30%,black_30%,transparent_85%)]"
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
-          <header className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-              {text.skills.eyebrow}
-            </p>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
-              {text.skills.title}
-            </h1>
-            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">{text.skills.subtitle}</p>
-          </header>
-          <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
-            <HeroStat label={text.skills.statVerified} value={verifiedCount} />
-            <HeroStat label={text.skills.statPassed} value={passedCount} />
-            <HeroStat label={text.skills.statAvailable} value={tests.data?.length ?? 0} />
-          </dl>
-        </div>
-      </section>
+      <PageHero
+        eyebrow={text.skills.eyebrow}
+        title={text.skills.title}
+        subtitle={text.skills.subtitle}
+      >
+        <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
+          <HeroStat label={text.skills.statVerified} value={verifiedCount} />
+          <HeroStat label={text.skills.statPassed} value={passedCount} />
+          <HeroStat label={text.skills.statAvailable} value={tests.data?.length ?? 0} />
+        </dl>
+      </PageHero>
 
       <InvitationsSection />
 
@@ -249,9 +236,9 @@ function TestCard({
             {action.kind === 'start' && <Button onClick={() => setConfirming(true)}>{text.skills.start}</Button>}
             {action.kind === 'retake' && <Button onClick={() => setConfirming(true)}>{text.skills.retake}</Button>}
             {action.kind === 'resume' && (
-              <Link to={`/tests/attempts/${action.attemptId}`} className={primaryLink}>
+              <ButtonLink to={`/tests/attempts/${action.attemptId}`} variant="primary">
                 {text.skills.resume}
-              </Link>
+              </ButtonLink>
             )}
             {action.kind === 'cooldown' && (
               <span className="text-sm font-medium text-amber-800 dark:text-amber-300">
@@ -262,9 +249,9 @@ function TestCard({
             )}
             {(action.kind === 'passed' || action.kind === 'cooldown' || action.kind === 'retake') &&
               action.attemptId && (
-                <Link to={`/tests/attempts/${action.attemptId}/result`} className={secondaryLink}>
+                <ButtonLink to={`/tests/attempts/${action.attemptId}/result`} variant="secondary">
                   {text.skills.viewResult}
-                </Link>
+                </ButtonLink>
               )}
             {action.kind !== 'passed' && trackId && (
               <Link
