@@ -79,103 +79,99 @@ The diagram source is [architecture.mmd](docs/images/architecture.mmd). [ARCHITE
 | Ops | Docker Compose, Nginx, GitHub Actions |
 | Tests | JUnit 5, MockMvc, Testcontainers, Vitest, Playwright |
 
-## How to run
+## Quick start
 
-You need **Docker** with Compose and **Python 3.8+**. From the repository root, on Windows, macOS or Linux:
+Install Docker with Compose and Python 3.8 or newer. From the repository root, start CampusBridge on Windows, macOS, or Linux.
 
 ```bash
-python run.py          # database, API, frontend and gateway
-python run.py --demo   # also load the synthetic demo accounts, content and jobs
-python run.py --logs   # follow the logs after starting
-python run.py --stop   # stop; the database and CV volumes are kept
+python run.py
 ```
 
-Then open the printed URL, by default <http://127.0.0.1:8080>.
+The first run creates a local `.env` with generated credentials and builds the container images. Open the address printed at startup, which defaults to <http://127.0.0.1:8080>. Sign in as the administrator using `CAMPUSBRIDGE_ADMIN_EMAIL` and `CAMPUSBRIDGE_ADMIN_PASSWORD` from `.env`.
 
-- The first run creates a gitignored `.env` with generated passwords and builds the images. This takes a few minutes.
-- The admin email is printed at startup. The admin and demo passwords are in `.env`.
-- Without `run.py`: copy `.env.example` to `.env`, fill in the secrets and run `docker compose up --build --wait`. On Windows, `scripts/run.ps1` does the same as `run.py`.
+| Command | Purpose |
+| --- | --- |
+| `python run.py --demo` | Start with synthetic accounts, learning content, and jobs |
+| `python run.py --logs` | Start the stack and follow its logs |
+| `python run.py --stop` | Stop the stack and retain the database and CV volumes |
 
-## Demo accounts
+To run Compose directly, copy [`.env.example`](.env.example) to `.env`, set the local credentials, and run `docker compose up --build --wait`. Windows users can also use [`scripts/run.ps1`](scripts/run.ps1).
 
-These accounts exist only after `python run.py --demo` (`DEMO_SEED_ENABLED=true`). They all use `DEMO_PASSWORD` from `.env`. Every name is fictional and marked "(Demo)". Use them locally only.
+## Demo sign-in
 
-| Email (`@demo.campusbridge.local`) | Role | Notes |
+Run `python run.py --demo` to enable the demo seed. All demo accounts are fictional, use `DEMO_PASSWORD` from `.env`, and are intended for local use.
+
+| Email | Role | Demo data |
 | --- | --- | --- |
-| `nadia`, `tanvir`, `farhana` | Student | Profile filled in, with a synthetic PDF CV |
-| `hr.lumen`, `hr.padma`, `hr.meghna` | Recruiter | Approved organization with published demo jobs |
-| `hr.pending` | Recruiter | Pending organization, for showing admin approval |
+| `nadia@demo.campusbridge.local`<br>`tanvir@demo.campusbridge.local`<br>`farhana@demo.campusbridge.local` | Student | Completed profiles with synthetic PDF CVs |
+| `hr.lumen@demo.campusbridge.local`<br>`hr.padma@demo.campusbridge.local`<br>`hr.meghna@demo.campusbridge.local` | Recruiter | Approved organizations with published jobs |
+| `hr.pending@demo.campusbridge.local` | Recruiter | Organization awaiting admin approval |
 
-The admin is `CAMPUSBRIDGE_ADMIN_EMAIL` from `.env`. Walkthroughs are in the [demo guide](docs/DEMO.md).
+Follow the student and recruiter walkthroughs in the [demo guide](docs/DEMO.md).
 
 ## Development checks
 
-Use Java 21 and Node 22.13+ or 24. On Windows, use `mvnw.cmd` and `npm.cmd`.
+Use Java 21, Node.js 22.13 or newer within the 22.x series (or Node.js 24), and Docker for the PostgreSQL integration tests. Run the checks from the repository root in Bash. On Windows, you can use Git Bash or run the equivalent commands with `mvnw.cmd` and `npm.cmd`.
 
 ```bash
-(cd backend && sh ./mvnw clean verify)        # unit + PostgreSQL integration tests (needs Docker)
+(cd backend && sh ./mvnw clean verify)
 (cd frontend && npm ci && npm run lint && npm run test && npm run build)
 ```
 
-With the stack running, run the end-to-end checks:
+Start the stack in demo mode before running the smoke and Playwright checks.
 
 ```bash
 bash scripts/smoke-test.sh
 (cd frontend && npx playwright install chromium && npm run test:e2e)
 ```
 
-- Set `CAMPUSBRIDGE_BASE_URL` for a gateway other than the default.
+- Set `CAMPUSBRIDGE_BASE_URL` to point Playwright at a different gateway.
 - Set `CAMPUSBRIDGE_E2E_ADMIN_EMAIL` and `CAMPUSBRIDGE_E2E_ADMIN_PASSWORD` to include the admin test.
-- For frontend development, run `npm run dev` in `frontend/`. Set `CAMPUSBRIDGE_API_URL` if the API is not on `http://localhost:8080`.
+- For a frontend-only development server, run `npm run dev` from `frontend/`. It proxies API requests to `http://localhost:8080` by default. Set `CAMPUSBRIDGE_API_URL` to use a different address.
 
-**Backup and restore.** These files contain private student data, so keep them private. The restore replaces the current data.
+## Backup and restore
+
+With the Compose stack running, back up both PostgreSQL and the CV volume. Store the files together in a private location because they can contain student data.
 
 ```bash
 bash scripts/backup.sh > campusbridge.dump
 bash scripts/backup-cvs.sh > campusbridge-cvs.tar
+```
+
+Pause application traffic before restoring. The database restore replaces existing data, and the CV restore overwrites files with matching paths.
+
+```bash
 bash scripts/restore.sh < campusbridge.dump
 bash scripts/restore-cvs.sh < campusbridge-cvs.tar
 docker compose restart api
 ```
 
-## Future scope
+## Releases and container images
 
-| Stage | Plan |
-| --- | --- |
-| **Next** | Company tests: recruiters build timed tests, invite applicants and review the grades |
-| **Launch** | A pilot with CSE departments and partner companies in Bangladesh |
-| **Business** | Free for students, with paid hiring and test tools for companies |
-| **Grow** | More tracks and departments, a safe isolated code judge, and a mobile app |
-| **Later** | Peer mentoring, CV parsing, email notifications and interviews |
+Work on a feature branch and open a pull request into `dev`. To release, fast-forward `main` to the tested `dev` commit so both branches point to the same SHA. The release workflow publishes numbered tags such as `CampusBridge-1.0` and `CampusBridge-2.0`, along with release notes. [Release workflow](.github/workflows/release.yml)
 
-## Team
+The Docker workflow builds both images from the release tag and publishes them to GitHub Container Registry. Use an authorized account to pull private images. To retry publication, run the workflow with the existing release tag. [Docker image workflow](.github/workflows/docker-release.yml)
 
-**Team Setu**
-
-| Member | Role | Owns |
-| --- | --- | --- |
-| **Jubayer Ahmed Sojib** | Team leader | Learning, practice, assessments and the judge. Programming, DSA and SQL content |
-| **Mehedi Hasan** | Member | UI design: landing page, navigation, sign-in pages, Bangla/English and light/dark mode |
-| **Md. Akram Khan** | Member | Identity, profiles, organizations, admin, private CVs, Compose, CI, demo data, backup and restore. Networking and OS content |
-| **Suraya Jannat Mim** | Member | Jobs, matching, applications and recruiter screens. AI/ML and backend design content. Leads the demo |
-
-## Documentation
-
-| Document | Read it for |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Rules every contributor and coding agent follows |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Product scope, architecture, data model, domain rules, security and UI conventions |
-| [docs/API.md](docs/API.md) | REST conventions and every endpoint ([OpenAPI](docs/openapi.yaml) has the schemas) |
-| [docs/PLAN.md](docs/PLAN.md) | Team ownership, phases, remaining work and open proposals |
-| [docs/STATUS.md](docs/STATUS.md) | What is built, how it was verified, and what is next |
-| [docs/DEMO.md](docs/DEMO.md) | Demo walkthroughs and the five-minute pitch |
-| [Demo content format](backend/src/main/resources/demo/README.md) | Writing lessons, questions and tests |
-
-Work on a feature branch and open a pull request into `dev`. For a release, fast-forward `main` to the tested `dev` commit so both branches point to the same SHA. The [release workflow](.github/workflows/release.yml) publishes CampusBridge 1.0, 2.0, and so on using Git tags `CampusBridge-1.0`, `CampusBridge-2.0`, and the corresponding release notes.
-
-The [Docker image workflow](.github/workflows/docker-release.yml) builds and publishes both images from the same release tag to GitHub Container Registry. Registry access is required to pull private images. Use the release tag as the workflow input if you need to retry an image build.
-
-| Image | Example |
+| CampusBridge 1.0 | Container image |
 | --- | --- |
 | Frontend | `ghcr.io/hasanmehediii/campusbridge-frontend:1.0` |
 | Backend | `ghcr.io/hasanmehediii/campusbridge-backend:1.0` |
+
+## Documentation
+
+| Reference | Contents |
+| --- | --- |
+| [Architecture](docs/ARCHITECTURE.md) | System design, data model, and access controls |
+| [API reference](docs/API.md) and [OpenAPI specification](docs/openapi.yaml) | REST endpoints, authentication, and request and response schemas |
+| [Demo guide](docs/DEMO.md) | Student, recruiter, and administrator walkthroughs |
+| [Demo content format](backend/src/main/resources/demo/README.md) | Authoring lessons, questions, and tests |
+| [Contributor guidelines](AGENTS.md) | Repository conventions and verification requirements |
+
+## Team Setu
+
+| Member | Role | Contributions |
+| --- | --- | --- |
+| **Jubayer Ahmed Sojib** | Team lead | Learning, practice, assessments, code judge integration, and programming, DSA, and SQL content |
+| **Mehedi Hasan** | Member | UI design, landing page, navigation, sign-in, English and Bangla localization, and light and dark themes |
+| **Md. Akram Khan** | Member | Identity, profiles, organizations, admin, private CVs, infrastructure, demo data, and networking and operating systems content |
+| **Suraya Jannat Mim** | Member | Jobs, matching, applications, recruiter screens, AI/ML and backend design content, and demo presentation |

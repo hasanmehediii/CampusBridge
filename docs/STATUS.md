@@ -47,6 +47,9 @@ For coding practice, verify the private judge host, then run sample, custom and 
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
 
+- **2026-12-05 · README refresh.** Kept the existing introduction, architecture, features, and tech stack. Reworked the setup, demo sign-in, verification, backup, release, and team sections, and removed the roadmap from the README.
+  - Verified the original opening against Git, checked all local Markdown links and the logo path, and ran `git diff --check`. Documentation only.
+
 - **2026-12-05 · CampusBridge 1.0 release preparation.** Dev-to-main promotions publish numbered GitHub releases with notes, starting at `CampusBridge-1.0`. A separate workflow builds and publishes frontend and backend images from each release tag to GitHub Container Registry.
   - `bash -n` and workflow YAML validation passed. Temporary Git repositories verified the first and second release tags, notes, repeat runs, and skipping a `main` push unrelated to `dev`. GitHub Actions runs CI and publishes the release and images on promotion.
 
