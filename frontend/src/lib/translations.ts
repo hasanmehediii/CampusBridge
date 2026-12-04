@@ -50,6 +50,7 @@ export interface TranslationTree {
     skills: string;
     jobs: string;
     applications: string;
+    tests: string;
     profile: string;
     organization: string;
     organizations: string;
@@ -368,6 +369,7 @@ export const translations: Record<Language, TranslationTree> = {
       skills: 'Skills',
       jobs: 'Jobs',
       applications: 'Applications',
+      tests: 'Tests',
       profile: 'Profile',
       organization: 'Organization',
       organizations: 'Organizations',
@@ -766,6 +768,7 @@ export const translations: Record<Language, TranslationTree> = {
       skills: 'দক্ষতা',
       jobs: 'চাকরি',
       applications: 'আবেদনসমূহ',
+      tests: 'টেস্ট',
       profile: 'প্রোফাইল',
       organization: 'প্রতিষ্ঠান',
       organizations: 'প্রতিষ্ঠানসমূহ',

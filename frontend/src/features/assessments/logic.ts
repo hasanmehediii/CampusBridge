@@ -2,7 +2,7 @@
  * Pure helpers for the test workspace and the skills page. The server owns the deadline; the client only counts
  * down to it, corrected by the offset between the server's clock and this device's.
  */
-import type { AttemptQuestion, StudentStanding } from './types';
+import type { AttemptQuestion, StudentInvitation, StudentStanding } from './types';
 
 /** Server time minus device time, measured when the attempt arrived. */
 export function clockOffsetMs(serverNowIso: string, receivedAtMs: number): number {
@@ -80,6 +80,25 @@ export function testAction(standing: StudentStanding, nowMs: number = Date.now()
     default:
       return { kind: 'start' };
   }
+}
+
+export type InvitationAction =
+  | { kind: 'start' }
+  | { kind: 'resume'; attemptId: string }
+  | { kind: 'result'; attemptId: string }
+  | { kind: 'expired' };
+
+/** What the skills page offers for one company test invitation. One attempt only, so never a retake. */
+export function invitationAction(invitation: StudentInvitation, nowMs: number = Date.now()): InvitationAction {
+  if (invitation.attemptId) {
+    return invitation.attemptStatus === 'IN_PROGRESS'
+      ? { kind: 'resume', attemptId: invitation.attemptId }
+      : { kind: 'result', attemptId: invitation.attemptId };
+  }
+  if (invitation.status === 'EXPIRED' || (invitation.expiresAt !== null && Date.parse(invitation.expiresAt) <= nowMs)) {
+    return { kind: 'expired' };
+  }
+  return { kind: 'start' };
 }
 
 /** Whole minutes for a duration in seconds, at least 1. */

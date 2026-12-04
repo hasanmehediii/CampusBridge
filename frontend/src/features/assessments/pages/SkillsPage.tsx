@@ -10,6 +10,7 @@ import { useSkills, type StudentSkill } from '../../profile/api';
 import { useAssessments, useEvidence, useStartAttempt } from '../api';
 import { formatPercent, minutesOf, testAction } from '../logic';
 import { useAssessmentText } from '../text';
+import { InvitationsSection } from './InvitationsSection';
 import type { AssessmentSummary, EvidenceItem } from '../types';
 
 const linkButton =
@@ -17,7 +18,10 @@ const linkButton =
 const primaryLink = `${linkButton} bg-emerald-800 text-white shadow-xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400`;
 const secondaryLink = `${linkButton} border border-slate-300 bg-white text-slate-800 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
 
-/** `/skills`: verified and declared levels, the platform tests that verify them, and the evidence history. */
+/**
+ * `/skills`: company test invitations, verified and declared levels, the platform tests that verify them, and the
+ * evidence history.
+ */
 export function SkillsPage() {
   const text = useAssessmentText();
   const tests = useAssessments();
@@ -54,6 +58,8 @@ export function SkillsPage() {
           </dl>
         </div>
       </section>
+
+      <InvitationsSection />
 
       <section aria-labelledby="tests-heading" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <h2 id="tests-heading" className="text-xl font-bold text-slate-950 dark:text-white">

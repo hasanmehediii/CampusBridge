@@ -39,6 +39,7 @@ export function Navbar() {
     ],
     RECRUITER: [
       { to: '/recruiter/jobs', label: t.nav.jobs },
+      { to: '/recruiter/tests', label: t.nav.tests },
       { to: '/recruiter', label: t.nav.organization, end: true },
       { to: '/learn', label: t.nav.learn },
     ],

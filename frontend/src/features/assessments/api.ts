@@ -1,9 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPut } from '../../api/client';
 import { shouldRetry } from '../../api/errors';
+import { applicationKeys } from '../applications/api';
 import { jobKeys } from '../jobs/api';
 import { profileKeys } from '../profile/api';
-import type { AssessmentSummary, AttemptResult, AttemptView, EvidenceItem, SavedAnswer } from './types';
+import type {
+  AssessmentSummary,
+  AttemptResult,
+  AttemptView,
+  EvidenceItem,
+  SavedAnswer,
+  StudentInvitation,
+} from './types';
 
 export const assessmentKeys = {
   all: ['assessments'] as const,
@@ -11,6 +19,7 @@ export const assessmentKeys = {
   attempt: (attemptId: string) => [...assessmentKeys.all, 'attempt', attemptId] as const,
   result: (attemptId: string) => [...assessmentKeys.all, 'result', attemptId] as const,
   evidence: () => [...assessmentKeys.all, 'evidence'] as const,
+  invitations: () => [...assessmentKeys.all, 'invitations'] as const,
 };
 
 export function useAssessments() {
@@ -29,6 +38,15 @@ export function useEvidence() {
   });
 }
 
+/** Company tests the student was invited to. */
+export function useInvitations() {
+  return useQuery({
+    queryKey: assessmentKeys.invitations(),
+    queryFn: ({ signal }) => apiGet<StudentInvitation[]>('/students/me/invitations', signal),
+    retry: shouldRetry,
+  });
+}
+
 /** Starts a timed attempt, or returns the open one. The server sets the deadline. */
 export function useStartAttempt() {
   const queryClient = useQueryClient();
@@ -38,6 +56,7 @@ export function useStartAttempt() {
     onSuccess: (attempt) => {
       queryClient.setQueryData(assessmentKeys.attempt(attempt.id), attempt);
       void queryClient.invalidateQueries({ queryKey: assessmentKeys.list() });
+      void queryClient.invalidateQueries({ queryKey: assessmentKeys.invitations() });
     },
   });
 }
@@ -82,13 +101,15 @@ export function useAttemptResult(attemptId: string) {
   });
 }
 
-/** Grading can change the verified level, so every view built on it is refreshed. */
+/** Grading can change the verified level or an application's status, so every view built on them is refreshed. */
 export function invalidateAfterGrading(queryClient: ReturnType<typeof useQueryClient>, attemptId: string) {
   void queryClient.invalidateQueries({ queryKey: assessmentKeys.list() });
   void queryClient.invalidateQueries({ queryKey: assessmentKeys.evidence() });
+  void queryClient.invalidateQueries({ queryKey: assessmentKeys.invitations() });
   void queryClient.invalidateQueries({
     queryKey: assessmentKeys.attempt(attemptId),
   });
   void queryClient.invalidateQueries({ queryKey: profileKeys.skills });
   void queryClient.invalidateQueries({ queryKey: jobKeys.all });
+  void queryClient.invalidateQueries({ queryKey: applicationKeys.mine });
 }
