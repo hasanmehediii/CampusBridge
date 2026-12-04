@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `0f97ae4` (PR #29, company test screens). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -10,13 +10,13 @@ Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contribut
 | Sign-in, sessions, CSRF, roles, admin bootstrap and approval, audit | Done | Akram |
 | Student profile, private PDF CVs, declared skills, demo accounts and CVs, backup and restore | Done | Akram |
 | Skill catalog, learning API, content import, lesson progress | Done | Sojib |
-| Practice API and pages (MCQ feedback; coding samples with judge off) | Done | Sojib |
+| Practice API and pages (MCQ feedback; coding questions in a Monaco editor with run and submit off) | Done | Sojib |
 | Learning UI redesign, six interactive labs, in-lesson quick check | Done | Sojib |
 | Jobs, search, explained match, applications, recruiter review, demo jobs | Done | Mim |
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
-| Company tests, invitations, results | Backend (PR #28) and screens (`feature/company-tests-ui`) done; invite button on the applicant page **next** | Sojib, Mim |
+| Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
 | Code judge | Disabled by decision; `JudgePort` with a disabled adapter | Sojib, Akram |
 
 **Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a published level-1 platform test (5 or 6 MCQs, 15 minutes, pass mark 70%).
@@ -32,17 +32,22 @@ Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contribut
 - Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
 - Results show the score only, by design. Retakes keep the same question order.
 - Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
-- Coding questions cannot run (judge disabled) and SQL is theory-only. Both are labelled in the UI.
+- Coding questions cannot run (judge disabled): the editor works, run and submit are off with the reason shown, and drafts stay in the browser. SQL is theory-only. Both are labelled in the UI.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
 
 ## Next
 
-The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the coding workspace with Monaco (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
+The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the cleanup PR (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `feature/coding-workspace` (Sojib).**
+  - Coding practice questions open a Monaco editor (Python highlighting), with run and submit disabled and the reason shown. Drafts are kept per question in the browser's local storage; code is never sent to the server. A plain textarea stands in if the editor chunk fails to load.
+  - Monaco 0.53.0 is bundled (no CDN) and lazy-loaded: its chunk (~650 kB gzip) and worker load only on a coding question; the main bundle is unchanged. 0.53.0 was chosen because 0.54+ pulls a `dompurify` with open advisories; `npm audit` reports 0 vulnerabilities.
+  - Verified: frontend lint, 86 Vitest tests (5 new) and the build passed. Compose (isolated project with the demo seed and an admin) and Playwright 11/11 passed, including a new practice spec: the editor loads, run and submit are disabled, a draft survives a reload and is cleared, and no request leaves the app's origin.
 
 - **2026-12-04 · `feature/company-tests-ui` (Sojib).**
   - Recruiter: `/recruiter/tests` list, a test builder (settings, multiple-choice questions with the correct option, reorder, publish and freeze), a read-only published view with the key, and `/recruiter/tests/:testId/results`. A "Tests" link in the recruiter navbar.
