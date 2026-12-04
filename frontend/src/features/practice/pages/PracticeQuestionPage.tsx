@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { describeError } from '../../../api/errors';
 import { ErrorState, LoadingState } from '../../../components/feedback';
@@ -6,19 +6,13 @@ import { OptionList } from '../../../components/OptionList';
 import { Badge, Button } from '../../../components/form';
 import { useAnswerKeys } from '../../../hooks/useAnswerKeys';
 import { formatTemplate, useLanguage } from '../../../lib/i18n';
-import { useTheme } from '../../../lib/theme';
 import { ArrowIcon } from '../../learning/components/icons';
 import { MarkdownContent } from '../../learning/components/MarkdownContent';
 import { useLearnText } from '../../learning/text';
 import { PRACTICE_PAGE_SIZE, usePracticeAnswer, usePracticeQuestion, usePracticeQuestions } from '../api';
 import { difficultyLabel, difficultyTone, kindLabel, listContext, positionInPage } from '../labels';
 import type { PracticeQuestionDetail } from '../types';
-import { browserStorage, editorLanguage, loadDraft, saveDraft, starterCode } from '../editor/code';
-
-// Monaco is large, so it loads only when a coding question opens. If its chunk fails, a plain textarea stands in.
-const CodeEditor = lazy(() =>
-  import('../editor/CodeEditor').catch(() => import('../editor/PlainCodeEditor')),
-);
+import { CodingWorkspace } from '../editor/CodingWorkspace';
 
 export function PracticeQuestionPage() {
   const { questionId = '' } = useParams();
@@ -82,7 +76,7 @@ function QuestionContent({
         <MarkdownContent markdown={question.promptMarkdown} />
       </div>
 
-      {question.kind === 'MCQ' ? <McqAnswer question={question} /> : <CodingSamples question={question} />}
+      {question.kind === 'MCQ' ? <McqAnswer question={question} /> : <CodingWorkspace question={question} />}
 
       <QuestionNavigation questionId={question.id} skill={skill} page={page} />
     </article>
@@ -237,103 +231,5 @@ function McqAnswer({ question }: { question: PracticeQuestionDetail }) {
         </section>
       )}
     </form>
-  );
-}
-
-function CodingSamples({ question }: { question: PracticeQuestionDetail }) {
-  const text = useLearnText();
-  return (
-    <section className="mt-8 space-y-6">
-      {!question.judgeAvailable && (
-        <div
-          role="note"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
-        >
-          <p className="font-semibold">{text.practice.judgeTitle}</p>
-          <p className="mt-1">{text.practice.judgeBody}</p>
-        </div>
-      )}
-      <CodingWorkspace question={question} />
-      <div>
-        <h2 className="font-semibold">
-          {text.practice.examples}
-          {question.language ? ` (${question.language})` : ''}
-        </h2>
-        <ol className="mt-3 space-y-4">
-          {question.sampleCases.map((sample, index) => (
-            <li key={index} className="grid gap-3 sm:grid-cols-2">
-              <SampleBlock title={formatTemplate(text.practice.input, { n: index + 1 })} text={sample.input} />
-              <SampleBlock title={formatTemplate(text.practice.expected, { n: index + 1 })} text={sample.expected} />
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-function CodingWorkspace({ question }: { question: PracticeQuestionDetail }) {
-  const text = useLearnText();
-  const { theme } = useTheme();
-  const language = editorLanguage(question.language);
-  const starter = starterCode(question.language, text.practice.starterHeader);
-  const [code, setCode] = useState(() => loadDraft(browserStorage(), question.id) ?? starter);
-  const reasonId = `judge-reason-${question.id}`;
-  const dirty = code !== starter && code.trim() !== '';
-
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => saveDraft(browserStorage(), question.id, code === starter ? '' : code),
-      400,
-    );
-    return () => window.clearTimeout(timer);
-  }, [code, question.id, starter]);
-
-  return (
-    <section aria-labelledby={`workspace-${question.id}`}>
-      <h2 id={`workspace-${question.id}`} className="font-semibold">
-        {text.practice.workspaceTitle}
-        {question.language ? ` (${question.language})` : ''}
-      </h2>
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{text.practice.tabHint}</p>
-      <div className="mt-3 overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700">
-        <Suspense fallback={<LoadingState label={text.practice.loadingEditor} />}>
-          <CodeEditor
-            value={code}
-            onChange={setCode}
-            language={language}
-            dark={theme === 'dark'}
-            ariaLabel={formatTemplate(text.practice.editorLabel, { language: question.language ?? 'text' })}
-          />
-        </Suspense>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button disabled aria-describedby={reasonId}>
-          {text.practice.run}
-        </Button>
-        <Button variant="secondary" disabled aria-describedby={reasonId}>
-          {text.practice.submitCode}
-        </Button>
-        <Button variant="secondary" disabled={!dirty} onClick={() => setCode(starter)}>
-          {text.practice.clearDraft}
-        </Button>
-        {dirty && <span className="text-xs text-slate-500 dark:text-slate-400">{text.practice.draftSaved}</span>}
-      </div>
-      <p id={reasonId} className="mt-2 text-sm text-amber-900 dark:text-amber-200">
-        {text.practice.disabledReason}
-      </p>
-    </section>
-  );
-}
-
-function SampleBlock({ title, text }: { title: string; text: string }) {
-  const labels = useLearnText();
-  return (
-    <div>
-      <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</p>
-      <pre className="mt-1 overflow-x-auto rounded-xl bg-slate-950 p-3 text-sm text-emerald-100">
-        {text === '' ? labels.practice.empty : text}
-      </pre>
-    </div>
   );
 }

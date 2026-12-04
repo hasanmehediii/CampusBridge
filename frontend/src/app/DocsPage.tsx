@@ -3,6 +3,7 @@ import { useMe } from '../features/auth/api';
 import { homeFor } from '../features/auth/types';
 import { docsContent } from '../lib/docsContent';
 import { useLanguage } from '../lib/i18n';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
 
 export function DocsPage() {
   const { lang, t } = useLanguage();
@@ -46,7 +47,35 @@ export function DocsPage() {
       </section>
 
       <div className="mx-auto max-w-[1380px] space-y-16 px-4 py-12 sm:px-8 lg:px-12 lg:py-16">
-        {/* 1. Overview & Journeys */}
+        {/* System Architecture & Tech Stack */}
+        <section id="architecture" className="scroll-mt-24">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+            {doc.architecture.heading}
+          </h2>
+          <p className="mt-3 max-w-4xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            {doc.architecture.lead}
+          </p>
+
+          <ArchitectureDiagram architecture={doc.architecture} />
+
+          {/* Stack Cards */}
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {doc.architecture.stack.map((item) => (
+              <div
+                key={item.name}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+              >
+                <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
+                  {item.name}
+                </p>
+                <p className="mt-1.5 text-sm font-bold text-slate-950 dark:text-white">{item.value}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{item.note}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Overview & Journeys */}
         <section id="overview" className="scroll-mt-24">
           <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
             {doc.overview.heading}
@@ -87,58 +116,6 @@ export function DocsPage() {
                 ))}
               </ol>
             </div>
-          </div>
-        </section>
-
-        {/* 2. System Architecture & Tech Stack */}
-        <section id="architecture" className="scroll-mt-24">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-            {doc.architecture.heading}
-          </h2>
-          <p className="mt-3 max-w-4xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-            {doc.architecture.lead}
-          </p>
-
-          {/* Visual 4-Layer Architecture Diagram */}
-          <div className="mt-8 rounded-3xl border border-emerald-950/10 bg-white p-6 shadow-sm sm:p-8 dark:border-emerald-500/15 dark:bg-slate-900">
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-              {doc.architecture.diagramTitle}
-            </p>
-            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {doc.architecture.diagramNodes.map((node, idx) => (
-                <div
-                  key={node.layer}
-                  className="relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-950/70"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                        {node.layer}
-                      </span>
-                      <span className="font-mono text-xs text-slate-400">0{idx + 1}</span>
-                    </div>
-                    <h3 className="mt-3 text-base font-bold text-slate-950 dark:text-white">{node.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{node.detail}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Stack Cards */}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {doc.architecture.stack.map((item) => (
-              <div
-                key={item.name}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-              >
-                <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-                  {item.name}
-                </p>
-                <p className="mt-1.5 text-sm font-bold text-slate-950 dark:text-white">{item.value}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{item.note}</p>
-              </div>
-            ))}
           </div>
         </section>
 

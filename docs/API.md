@@ -63,13 +63,16 @@ Content comes from `backend/src/main/resources/demo/learning/*.yml` and loads wi
 
 ## Practice
 
-Platform practice questions only. Assessment and company questions return 404. Practice is stateless: nothing is stored and no verified evidence is created.
+Platform practice questions only. Assessment and company questions return 404. CampusBridge does not store practice attempts or create verified evidence from them.
 
 | Method | Path | Rule |
 | --- | --- | --- |
 | GET | `/api/v1/practice/questions?skill=&page=&size=` | Student only. No answer keys, explanations or hidden cases. Paginated |
-| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options, or coding sample cases with `judgeAvailable: false` |
+| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options or public coding samples. `judgeAvailable` indicates whether the Python 3 question can run |
 | POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
+| POST | `/api/v1/practice/questions/{questionId}/code-runs` | Student only, CSRF required. Runs Python 3 in `SAMPLES`, `CUSTOM` or `GRADE` mode. Returns visible case results and, for `GRADE`, an overall pass/fail. `429 JUDGE_BUSY`, `503 JUDGE_DISABLED` or `503 JUDGE_UNAVAILABLE` |
+
+Send `source` and `mode`. In `CUSTOM` mode, send one to ten `cases` with `input` and optional `expected`. Omit `expected` or send `null` to view output without comparison. Send `""` to require empty output. In `GRADE` mode, CampusBridge uses the question's official cases and returns details for public samples only. Output comparison normalizes line endings, trailing whitespace on each line and trailing blank lines.
 
 ## Assessments
 

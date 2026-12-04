@@ -40,7 +40,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 | 1 Access | 2–8 | Sign-in, roles, admin approval, cross-org denial, private CVs | Done |
 | 2 Learning and jobs | 8–16 | Lesson progress persists; an approved organization's job appears in search | Done |
 | 3 Tests → evidence → match → apply | 16–24 | A real test pass changes the verified level and the match; apply once | Done (platform tests in V3) |
-| 4 Company tests and judge decision | 24–32 | Recruiter invites, student completes a timed test, recruiter sees the grade; judge decided | **Pending**. Judge decided: disabled |
+| 4 Company tests and judge decision | 24–32 | Recruiter invites, student completes a timed test, recruiter sees the grade; judge decided | **Pending**. Python 3 practice can use a verified private judge. Timed coding tests are disabled |
 | 5 Hardening | 32–40 | Negative tests, responsive and empty states, restart persistence | Ongoing per feature |
 | 6 Demo packaging | 40–46 | Clean-clone run, demo seed, rehearsed script, fallback recording | Seed and backup done |
 | 7 Freeze | 46–48 | Final build, smoke run, known limitations written down | — |
@@ -54,7 +54,8 @@ Who owns what, how the team works, what is left and which proposals are still op
 - [x] Job publish, search and filters, explained match with track links
 - [x] Unique application, recruiter applicant view, status visible to the student
 - [ ] Company test builder, invitation, grading and authorized results
-- [x] Coding shown with samples and a clear "execution unavailable" label (judge disabled)
+- [x] Coding workspace has sample and custom cases and explains when execution is unavailable
+- [ ] Verify execution and grading against a separately hosted Judge0 CE instance
 - [x] SQL taught as labelled theory
 - [x] Cross-org, ownership, CV, deadline, duplicate and score tests for the built features
 - [x] Clean startup, persistence after restart, resettable demo seed, backup and restore

@@ -2,7 +2,6 @@ package com.campusbridge.practice;
 
 import com.campusbridge.learning.dto.LearningDtos.SkillRef;
 import com.campusbridge.practice.dto.PracticeDtos.OptionResponse;
-import com.campusbridge.practice.dto.PracticeDtos.SampleCase;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -24,6 +23,9 @@ public class PracticeRepository {
 
     /** The private part of an MCQ, read only to grade an answer. */
     public record AnswerRow(String kind, String correctOptionKey, String explanation) {
+    }
+
+    record CodingCase(String input, String expected, boolean hidden) {
     }
 
     private static final String VISIBLE = "q.purpose = 'PRACTICE' AND q.owner_org_id IS NULL";
@@ -78,11 +80,13 @@ public class PracticeRepository {
                 (rs, i) -> new OptionResponse(rs.getString("option_key"), rs.getString("label")), questionId);
     }
 
-    /** Sample cases only; hidden cases are filtered in SQL and never leave the database here. */
-    public List<SampleCase> findSampleCases(UUID questionId) {
+    /** The grade operation is the only caller allowed to include hidden cases. */
+    List<CodingCase> findCodingCases(UUID questionId, boolean includeHidden) {
         return jdbc.query("""
-                SELECT input, expected FROM coding_cases WHERE question_id = ? AND NOT hidden ORDER BY position
-                """, (rs, i) -> new SampleCase(rs.getString("input"), rs.getString("expected")), questionId);
+                SELECT input, expected, hidden FROM coding_cases
+                WHERE question_id = ? AND (? OR NOT hidden) ORDER BY position
+                """, (rs, i) -> new CodingCase(rs.getString("input"), rs.getString("expected"), rs.getBoolean("hidden")),
+                questionId, includeHidden);
     }
 
     public Optional<AnswerRow> findAnswer(UUID questionId) {

@@ -197,9 +197,10 @@ export interface TranslationTree {
   };
   profile: {
     title: string;
-    subtitle: string;
     loadingProfile: string;
     academicHeading: string;
+    educationHeading: string;
+    linksHeading: string;
     fullName: string;
     university: string;
     degree: string;
@@ -214,6 +215,7 @@ export interface TranslationTree {
     saveProfile: string;
     cvsHeading: string;
     cvsHint: string;
+    cvPrivacy: string;
     uploadCv: string;
     uploadingCv: string;
     loadingCvs: string;
@@ -222,11 +224,11 @@ export interface TranslationTree {
     uploadedPrefix: string;
     confirmDeleteCv: string;
     skillsHeading: string;
+    skillLevelsLink: string;
     skillsSubtitle: string;
     loadingSkills: string;
     noSkillsTitle: string;
     noSkillsBody: string;
-    colSkill: string;
     colVerified: string;
     colDeclared: string;
     editDeclaredBtn: string;
@@ -595,9 +597,10 @@ export const translations: Record<Language, TranslationTree> = {
     },
     profile: {
       title: 'Your profile',
-      subtitle: 'Academic details and CVs are private. Recruiters see a CV only when you apply to their job.',
       loadingProfile: 'Loading your profile…',
-      academicHeading: 'Academic profile',
+      academicHeading: 'Profile details',
+      educationHeading: 'Education',
+      linksHeading: 'Online links',
       fullName: 'Full name',
       university: 'University',
       degree: 'Degree',
@@ -611,7 +614,8 @@ export const translations: Record<Language, TranslationTree> = {
       bio: 'About you',
       saveProfile: 'Save profile',
       cvsHeading: 'CVs',
-      cvsHint: 'PDF only, up to 5 MB, up to 5 files.',
+      cvsHint: 'Up to 5 PDFs, 5 MB each.',
+      cvPrivacy: 'A recruiter can only see the CV you attach to an application for their job.',
       uploadCv: 'Upload CV',
       uploadingCv: 'Uploading…',
       loadingCvs: 'Loading CVs…',
@@ -620,12 +624,11 @@ export const translations: Record<Language, TranslationTree> = {
       uploadedPrefix: 'uploaded',
       confirmDeleteCv: 'Delete',
       skillsHeading: 'Skills',
-      skillsSubtitle:
-        'Verified levels come only from passed platform assessments. Self-declared levels are shown separately and are not used in job matching.',
+      skillLevelsLink: 'Skill levels',
+      skillsSubtitle: 'Verified skills come from passed platform assessments. Job matching uses these verified levels.',
       loadingSkills: 'Loading skills…',
       noSkillsTitle: 'No skills yet',
       noSkillsBody: 'Pass a platform assessment to earn a verified skill level.',
-      colSkill: 'Skill',
       colVerified: 'Verified',
       colDeclared: 'Self-declared',
       editDeclaredBtn: 'Edit self-declared skills',
@@ -994,9 +997,10 @@ export const translations: Record<Language, TranslationTree> = {
     },
     profile: {
       title: 'আপনার প্রোফাইল',
-      subtitle: 'একাডেমিক তথ্য ও সিভি সম্পূর্ণ ব্যক্তিগত। আপনি কোনো চাকরিতে আবেদন করলেই কেবল রিক্রুটার আপনার সিভি দেখতে পাবেন।',
       loadingProfile: 'আপনার প্রোফাইল লোড হচ্ছে…',
-      academicHeading: 'একাডেমিক প্রোফাইল',
+      academicHeading: 'প্রোফাইলের তথ্য',
+      educationHeading: 'শিক্ষাগত তথ্য',
+      linksHeading: 'অনলাইন লিংক',
       fullName: 'পূর্ণ নাম',
       university: 'বিশ্ববিদ্যালয়',
       degree: 'ডিগ্রি',
@@ -1010,7 +1014,8 @@ export const translations: Record<Language, TranslationTree> = {
       bio: 'আপনার সম্পর্কে',
       saveProfile: 'প্রোফাইল সংরক্ষণ করুন',
       cvsHeading: 'সিভি (CV)',
-      cvsHint: 'শুধুমাত্র PDF, সর্বোচ্চ ৫ মেগাবাইট, সর্বোচ্চ ৫টি ফাইল।',
+      cvsHint: 'সর্বোচ্চ ৫টি PDF, প্রতিটি সর্বোচ্চ ৫ মেগাবাইট।',
+      cvPrivacy: 'কোনো চাকরির আবেদনে যে সিভি যুক্ত করবেন, শুধু সেই সিভি সংশ্লিষ্ট রিক্রুটার দেখতে পারবেন।',
       uploadCv: 'সিভি আপলোড করুন',
       uploadingCv: 'আপলোড হচ্ছে…',
       loadingCvs: 'সিভি লোড হচ্ছে…',
@@ -1019,12 +1024,11 @@ export const translations: Record<Language, TranslationTree> = {
       uploadedPrefix: 'আপলোড হয়েছে',
       confirmDeleteCv: 'মুছে ফেলবেন',
       skillsHeading: 'দক্ষতা',
-      skillsSubtitle:
-        'যাচাইকৃত স্তর কেবল প্ল্যাটফর্ম অ্যাসেসমেন্টে উত্তীর্ণ হলেই অর্জিত হয়। স্ব-ঘোষিত দক্ষতা আলাদাভাবে দেখানো হয় এবং জব ম্যাচিংয়ে ব্যবহৃত হয় না।',
+      skillLevelsLink: 'দক্ষতার স্তর',
+      skillsSubtitle: 'প্ল্যাটফর্ম অ্যাসেসমেন্টে উত্তীর্ণ হলে যাচাইকৃত দক্ষতা অর্জিত হয়। জব ম্যাচিংয়ে এই যাচাইকৃত স্তর ব্যবহার করা হয়।',
       loadingSkills: 'দক্ষতা লোড হচ্ছে…',
       noSkillsTitle: 'এখনো কোনো দক্ষতা যুক্ত হয়নি',
       noSkillsBody: 'যাচাইকৃত দক্ষতার স্তর অর্জন করতে একটি প্ল্যাটফর্ম অ্যাসেসমেন্টে উত্তীর্ণ হন।',
-      colSkill: 'দক্ষতা',
       colVerified: 'যাচাইকৃত',
       colDeclared: 'স্ব-ঘোষিত',
       editDeclaredBtn: 'স্ব-ঘোষিত দক্ষতা সম্পাদনা করুন',

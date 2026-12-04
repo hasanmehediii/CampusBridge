@@ -1,15 +1,16 @@
 package com.campusbridge.judge;
 
+import com.campusbridge.common.ApiException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/**
- * The judge adapter in every build today. No isolated judge has been verified safe, so code never runs: coding
- * questions keep a non-executing editor, and tests with coding questions cannot be started.
- */
-@Component
-public class DisabledJudge implements JudgePort {
+import java.util.List;
 
-    static final String REASON = "The code judge is turned off in this build, so code cannot be run or graded";
+/** Default adapter for installations without a verified isolated judge. */
+@Component
+@ConditionalOnProperty(name = "campusbridge.judge.enabled", havingValue = "false", matchIfMissing = true)
+public class DisabledJudge implements JudgePort {
 
     @Override
     public boolean available() {
@@ -17,7 +18,7 @@ public class DisabledJudge implements JudgePort {
     }
 
     @Override
-    public String unavailableReason() {
-        return REASON;
+    public List<Result> runPython(String source, List<String> inputs) {
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_DISABLED", "Code execution is turned off");
     }
 }

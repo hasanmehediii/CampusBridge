@@ -138,6 +138,33 @@ class PracticeIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void codingRunsRequireAStudentWithCsrfAndReturnUnavailableWhenDisabled() throws Exception {
+        String codingPath = QUESTIONS + "/" + questionId("prog-c-even-sum") + "/code-runs";
+        String assessmentPath = QUESTIONS + "/" + questionId("sql-a-index") + "/code-runs";
+        String mcqPath = QUESTIONS + "/" + questionId("sql-p-having") + "/code-runs";
+        String valid = """
+                {"source":"print(input())","mode":"CUSTOM","cases":[{"input":"test"}]}
+                """;
+        ApiClient student = student("code-run@example.com");
+        student.post(codingPath, valid).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("JUDGE_DISABLED"));
+        student.post(codingPath, valid.replace("{\"input\":\"test\"}", "null")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        student.post(codingPath, valid.replace("{\"input\":\"test\"}", "{}")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("cases[0].input"));
+        student.postWithoutCsrf(codingPath, valid).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        student.post(assessmentPath, valid).andExpect(status().isNotFound());
+        student.post(mcqPath, valid).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_QUESTION_KIND"));
+
+        ApiClient recruiter = client();
+        recruiter.registerRecruiter("hr-coding@example.com", "Coding Org").andExpect(status().isCreated());
+        recruiter.post(codingPath, valid).andExpect(status().isForbidden());
+        client().post(codingPath, valid).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void previewDropsMarkdownAndCodeLines() {
         assertThat(PracticeService.preview("```sql\nSELECT 1;\n```\nWhich **clause** filters `groups`?"))
                 .isEqualTo("Which clause filters groups?");

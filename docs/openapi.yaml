@@ -164,7 +164,7 @@ paths:
       summary: Get a practice question without its answer
       description: >-
         Student only. MCQ questions include options; coding questions include sample cases only. `judgeAvailable`
-        is false while code execution is disabled. Assessment questions return 404.
+        indicates whether execution is available for the coding question. Assessment questions return 404.
       tags: [practice]
       parameters:
         - $ref: '#/components/parameters/QuestionId'
@@ -212,6 +212,44 @@ paths:
         '403':
           $ref: '#/components/responses/Error'
         '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/practice/questions/{questionId}/code-runs:
+    post:
+      operationId: runPracticeCode
+      summary: Run or grade Python 3 practice code
+      description: >-
+        Student only. CSRF required. The run waits for the isolated judge and creates no skill evidence.
+        GRADE uses official cases and returns public samples plus the overall pass result.
+        An unavailable judge returns 503 without a verdict.
+      tags: [practice]
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PracticeCodeRunRequest'
+      responses:
+        '200':
+          description: A completed run with details for visible cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeCodeRunResult'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '503':
           $ref: '#/components/responses/Error'
   /api/v1/assessments:
     get:
@@ -1596,6 +1634,44 @@ components:
         correct: {type: boolean}
         correctOptionKey: {type: string}
         explanationMarkdown: {type: string}
+    PracticeCodeRunMode:
+      type: string
+      enum: [SAMPLES, CUSTOM, GRADE]
+    PracticeCodeRunRequest:
+      type: object
+      required: [source, mode]
+      properties:
+        source: {type: string, minLength: 1, maxLength: 32768, description: Nonblank Python 3 source limited to 32768 UTF-8 bytes.}
+        mode: {$ref: '#/components/schemas/PracticeCodeRunMode'}
+        cases:
+          type: [array, 'null']
+          maxItems: 10
+          description: CUSTOM requires at least one case. Other modes accept an omitted or empty list.
+          items:
+            type: object
+            required: [input]
+            properties:
+              input: {type: string, maxLength: 4096, description: Standard input limited to 4096 UTF-8 bytes.}
+              expected: {type: [string, 'null'], maxLength: 4096, description: Omit or send null to skip comparison. Limit of 4096 UTF-8 bytes.}
+    PracticeCodeRunResult:
+      type: object
+      required: [mode, passed, cases]
+      properties:
+        mode: {$ref: '#/components/schemas/PracticeCodeRunMode'}
+        passed: {type: [boolean, 'null'], description: Whether every official case passed for GRADE. Null in other modes.}
+        cases:
+          type: array
+          description: Public samples or custom cases in input order.
+          items:
+            type: object
+            required: [input, expected, status, stdout, stderr, compileOutput]
+            properties:
+              input: {type: string}
+              expected: {type: [string, 'null']}
+              status: {type: string, enum: [ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, COMPILE_ERROR, RUNTIME_ERROR]}
+              stdout: {type: string}
+              stderr: {type: string}
+              compileOutput: {type: string}
     LessonProgress:
       type: object
       required: [lessonId, completed, completedAt]

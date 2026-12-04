@@ -5,24 +5,37 @@ import com.campusbridge.common.PageResponse;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
 import com.campusbridge.judge.JudgePort;
+import com.campusbridge.judge.OutputNormalizer;
+import com.campusbridge.judge.SubmissionState;
 import com.campusbridge.practice.PracticeRepository.AnswerRow;
+import com.campusbridge.practice.PracticeRepository.CodingCase;
 import com.campusbridge.practice.PracticeRepository.QuestionRow;
+import com.campusbridge.practice.dto.PracticeDtos.CodeCaseResult;
+import com.campusbridge.practice.dto.PracticeDtos.CodeRunMode;
+import com.campusbridge.practice.dto.PracticeDtos.CodeRunRequest;
+import com.campusbridge.practice.dto.PracticeDtos.CodeRunResult;
 import com.campusbridge.practice.dto.PracticeDtos.OptionResponse;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeAnswerResult;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeQuestionDetail;
 import com.campusbridge.practice.dto.PracticeDtos.PracticeQuestionSummary;
 import com.campusbridge.practice.dto.PracticeDtos.SampleCase;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import static com.campusbridge.practice.dto.PracticeDtos.MAX_CASES;
+import static com.campusbridge.practice.dto.PracticeDtos.MAX_CASE_TEXT_BYTES;
+import static com.campusbridge.practice.dto.PracticeDtos.MAX_SOURCE_BYTES;
+
 /**
  * Platform practice for students. Answers are checked immediately and returned with the explanation. Practice is
- * stateless: nothing is stored and it never creates verified skill evidence. Coding questions show the prompt and
- * sample cases; running code needs the {@link JudgePort}, which is disabled in this build.
+ * stateless in CampusBridge and never creates verified skill evidence.
  */
 @Service
 public class PracticeService {
@@ -52,15 +65,15 @@ public class PracticeService {
         return new PageResponse<>(items, pageNumber, pageSize, repository.count(skillSlug));
     }
 
-    @Transactional(readOnly = true)
     public PracticeQuestionDetail get(CurrentUser user, UUID questionId) {
         requireStudent(user);
         QuestionRow q = repository.findById(questionId).orElseThrow(() -> ApiException.notFound("Question"));
         boolean mcq = "MCQ".equals(q.kind());
         List<OptionResponse> options = mcq ? repository.findOptions(q.id()) : List.of();
-        List<SampleCase> samples = mcq ? List.of() : repository.findSampleCases(q.id());
+        List<SampleCase> samples = mcq ? List.of() : repository.findCodingCases(q.id(), false).stream()
+                .map(test -> new SampleCase(test.input(), test.expected())).toList();
         return new PracticeQuestionDetail(q.id(), q.kind(), q.label(), q.difficulty(), q.points(), q.skill(),
-                q.prompt(), options, q.language(), samples, judge.available());
+                q.prompt(), options, q.language(), samples, supportsPython(q) && judge.available());
     }
 
     @Transactional(readOnly = true)
@@ -69,13 +82,76 @@ public class PracticeService {
         AnswerRow answer = repository.findAnswer(questionId).orElseThrow(() -> ApiException.notFound("Question"));
         if (!"MCQ".equals(answer.kind())) {
             throw ApiException.badRequest("UNSUPPORTED_QUESTION_KIND",
-                    "Coding questions are checked by the code judge, which is not available in this build");
+                    "Use the coding workspace to check a coding question");
         }
         if (!repository.optionExists(questionId, optionKey)) {
             throw ApiException.badRequest("UNKNOWN_OPTION", "Choose one of the listed options");
         }
         boolean correct = optionKey.equals(answer.correctOptionKey());
         return new PracticeAnswerResult(questionId, correct, answer.correctOptionKey(), answer.explanation());
+    }
+
+    public CodeRunResult runCode(CurrentUser user, UUID questionId, CodeRunRequest request) {
+        requireStudent(user);
+        QuestionRow question = repository.findById(questionId).orElseThrow(() -> ApiException.notFound("Question"));
+        if (!supportsPython(question)) {
+            throw ApiException.badRequest("UNSUPPORTED_QUESTION_KIND", "Code execution is available for Python 3 practice");
+        }
+        if (exceedsBytes(request.source(), MAX_SOURCE_BYTES)) {
+            throw ApiException.badRequest("SOURCE_TOO_LARGE", "Use at most 32 KiB of Python source");
+        }
+        boolean grade = request.mode() == CodeRunMode.GRADE;
+        List<CodingCase> cases = casesFor(questionId, request, grade);
+        List<JudgePort.Result> executions = judge.runPython(request.source(), cases.stream().map(CodingCase::input).toList());
+        if (cases.size() != executions.size() || executions.stream().anyMatch(result -> !result.state().isVerdict())) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_UNAVAILABLE", "The code judge did not finish the run");
+        }
+        boolean passed = true;
+        List<CodeCaseResult> visible = new ArrayList<>();
+        for (int i = 0; i < cases.size(); i++) {
+            CodingCase test = cases.get(i);
+            JudgePort.Result execution = executions.get(i);
+            SubmissionState status = execution.state();
+            if (status == SubmissionState.ACCEPTED && test.expected() != null
+                    && !OutputNormalizer.matches(test.expected(), execution.stdout())) {
+                status = SubmissionState.WRONG_ANSWER;
+            }
+            passed &= status == SubmissionState.ACCEPTED;
+            if (!test.hidden()) {
+                visible.add(new CodeCaseResult(test.input(), test.expected(), status, execution.stdout(),
+                        execution.stderr(), execution.compileOutput()));
+            }
+        }
+        return new CodeRunResult(request.mode(), grade ? passed : null, visible);
+    }
+
+    private List<CodingCase> casesFor(UUID questionId, CodeRunRequest request, boolean includeHidden) {
+        if (request.mode() == CodeRunMode.CUSTOM) {
+            if (request.cases() == null || request.cases().isEmpty()) {
+                throw ApiException.badRequest("CUSTOM_CASES_REQUIRED", "Add at least one custom test case");
+            }
+            if (request.cases().stream().anyMatch(test -> exceedsBytes(test.input(), MAX_CASE_TEXT_BYTES)
+                    || exceedsBytes(test.expected(), MAX_CASE_TEXT_BYTES))) {
+                throw ApiException.badRequest("CASE_TEXT_TOO_LARGE", "Use at most 4 KiB for each input or expected output");
+            }
+            return request.cases().stream().map(test -> new CodingCase(test.input(), test.expected(), false)).toList();
+        }
+        if (request.cases() != null && !request.cases().isEmpty()) {
+            throw ApiException.badRequest("UNEXPECTED_CUSTOM_CASES", "Custom test cases require custom run mode");
+        }
+        List<CodingCase> stored = repository.findCodingCases(questionId, includeHidden);
+        if (stored.isEmpty() || stored.size() > MAX_CASES) {
+            throw ApiException.conflict("INVALID_OFFICIAL_CASES", "This question needs between 1 and 10 official test cases");
+        }
+        return stored;
+    }
+
+    private static boolean supportsPython(QuestionRow question) {
+        return "CODING".equals(question.kind()) && "python3".equalsIgnoreCase(question.language());
+    }
+
+    private static boolean exceedsBytes(String text, int limit) {
+        return text != null && text.getBytes(StandardCharsets.UTF_8).length > limit;
     }
 
     /** First line of prose from the prompt, without Markdown marks, for the question list. */

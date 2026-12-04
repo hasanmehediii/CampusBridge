@@ -19,6 +19,7 @@ test('a student registers, edits the profile, uploads a CV and signs back in', a
   await page.getByLabel('Semester').fill('6');
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await expect(page.getByText('Demo University of Technology', { exact: true })).toBeVisible();
 
   await page.locator('#cv-upload').setInputFiles({ name: 'e2e-cv.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(page.getByRole('link', { name: 'e2e-cv.pdf' })).toBeVisible();
@@ -35,6 +36,13 @@ test('a student registers, edits the profile, uploads a CV and signs back in', a
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByLabel('University')).toHaveValue('Demo University of Technology');
   await expect(page.getByRole('link', { name: 'e2e-cv.pdf' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const profileNav = page.getByRole('navigation', { name: 'Your profile' });
+  await profileNav.getByRole('link', { name: 'CVs', exact: true }).click();
+  await expect(page).toHaveURL(/\/profile#profile-cvs$/);
+  await expect(page.getByRole('heading', { name: 'CVs', exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth)).toBe(true);
 });
 
 test('a wrong password shows a generic error', async ({ page }) => {

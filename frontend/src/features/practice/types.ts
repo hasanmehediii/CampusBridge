@@ -44,3 +44,30 @@ export interface PracticeAnswerResult {
   correctOptionKey: string;
   explanationMarkdown: string;
 }
+
+export type CodeRunMode = 'SAMPLES' | 'CUSTOM' | 'GRADE';
+export type CodeCaseStatus = 'ACCEPTED' | 'WRONG_ANSWER' | 'TIME_LIMIT' | 'MEMORY_LIMIT' | 'COMPILE_ERROR' | 'RUNTIME_ERROR';
+
+export interface CustomCodeCase {
+  input: string;
+  expected: string | null;
+}
+
+export interface CodeRunRequest {
+  source: string;
+  mode: CodeRunMode;
+  cases?: CustomCodeCase[];
+}
+
+export interface CodeCaseResult extends CustomCodeCase {
+  status: CodeCaseStatus;
+  stdout: string;
+  stderr: string;
+  compileOutput: string;
+}
+
+export interface CodeRunResult {
+  mode: CodeRunMode;
+  passed: boolean | null;
+  cases: CodeCaseResult[];
+}

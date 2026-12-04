@@ -1,7 +1,4 @@
-/**
- * Pure helpers for the non-executing coding workspace. Code never leaves the browser: the judge is disabled, so
- * nothing is sent to the server, and drafts are kept in this browser's local storage only.
- */
+import type { CustomCodeCase } from '../types';
 
 /** Monaco language id for a question's language. Only Python is bundled; others get plain text. */
 export function editorLanguage(language: string | null): 'python' | 'plaintext' {
@@ -14,6 +11,42 @@ export function starterCode(language: string | null, header: string): string {
 }
 
 export const MAX_DRAFT_LENGTH = 65536;
+export const MAX_SOURCE_BYTES = 32 * 1024;
+export const MAX_CASE_BYTES = 4 * 1024;
+export const MAX_CUSTOM_CASES = 10;
+
+const encoder = new TextEncoder();
+
+export function exceedsBytes(text: string, maxBytes: number): boolean {
+  return encoder.encode(text).length > maxBytes;
+}
+
+export function loadCustomCases(questionId: string): CustomCodeCase[] {
+  try {
+    const cases: unknown = JSON.parse(browserStorage()?.getItem(`cb.practice.cases.${questionId}`) ?? '[]');
+    if (!Array.isArray(cases)) return [];
+    return cases.slice(0, MAX_CUSTOM_CASES).filter((test): test is CustomCodeCase =>
+      typeof test === 'object' && test !== null && typeof test.input === 'string'
+      && (test.expected === null || typeof test.expected === 'string'),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomCases(questionId: string, cases: CustomCodeCase[]): void {
+  try {
+    const storage = browserStorage();
+    const key = `cb.practice.cases.${questionId}`;
+    if (cases.length === 0) {
+      storage?.removeItem(key);
+    } else {
+      storage?.setItem(key, JSON.stringify(cases));
+    }
+  } catch {
+    // The cases are still available in the workspace if browser storage is unavailable.
+  }
+}
 
 export function draftKey(questionId: string): string {
   return `cb.practice.draft.${questionId}`;

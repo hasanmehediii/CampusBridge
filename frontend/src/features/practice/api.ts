@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiGet, apiPost, type Page } from '../../api/client';
 import { shouldRetry } from '../../api/errors';
-import type { PracticeAnswerResult, PracticeQuestionDetail, PracticeQuestionSummary } from './types';
+import type { CodeRunRequest, CodeRunResult, PracticeAnswerResult, PracticeQuestionDetail, PracticeQuestionSummary } from './types';
 
 export const PRACTICE_PAGE_SIZE = 20;
 
@@ -42,5 +42,12 @@ export function usePracticeAnswer(questionId: string) {
   return useMutation({
     mutationFn: (optionKey: string) =>
       apiPost<PracticeAnswerResult>(`/practice/questions/${encodeURIComponent(questionId)}/answer`, { optionKey }),
+  });
+}
+
+export function usePracticeCodeRun(questionId: string) {
+  return useMutation({
+    mutationFn: (request: CodeRunRequest) =>
+      apiPost<CodeRunResult>(`/practice/questions/${encodeURIComponent(questionId)}/code-runs`, request),
   });
 }
