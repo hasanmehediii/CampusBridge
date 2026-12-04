@@ -5,8 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 
 concurrency:
   group: campusbridge-release
@@ -16,12 +15,28 @@ jobs:
   release:
     if: ${{ !github.event.deleted && !github.event.forced }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Publish the dev promotion
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_MAIN: ${{ github.event.before }}
         run: bash scripts/publish-release.sh
+
+  images:
+    needs: release
+    if: ${{ needs.release.outputs.tag != '' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-release.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

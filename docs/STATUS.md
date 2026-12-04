@@ -47,6 +47,9 @@ For coding practice, verify the private judge host, then run sample, custom and 
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
 
+- **2026-12-05 · CampusBridge 1.0 release preparation.** Dev-to-main promotions publish numbered GitHub releases with notes, starting at `CampusBridge-1.0`. A separate workflow builds and publishes frontend and backend images from each release tag to GitHub Container Registry.
+  - `bash -n` and workflow YAML validation passed. Temporary Git repositories verified the first and second release tags, notes, repeat runs, and skipping a `main` push unrelated to `dev`. GitHub Actions runs CI and publishes the release and images on promotion.
+
 - **2026-12-05 · Coding practice demo seed.** Restored the regular Java and Python editor labels. V6 stores 20 private Python references and 99 fixture outputs. Existing questions and cases keep their IDs. The practice page labels the 40 public outputs as seeded examples.
   - Ran each authored reference offline against every case with zero output mismatches. Maven passed 116 tests, Vitest passed 89, and Playwright passed 12. Lint, Compose builds and OpenAPI parsing passed.
   - Applied V6 to the existing local PostgreSQL database. The importer reported zero failed files and zero new questions. The database retained nine users and one attempt. Chrome verified the labeled Digit sum chain output and checked all 20 coding question payloads for the 40 public results.
