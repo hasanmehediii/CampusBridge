@@ -4,10 +4,13 @@ import com.campusbridge.integration.ApiClient;
 import com.campusbridge.integration.IntegrationTest;
 import com.campusbridge.learning.LearningContentImporter;
 import com.campusbridge.learning.SkillCatalog;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,11 +44,16 @@ class PracticeIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items[0].skill.slug").value("programming-fundamentals"))
                 .andExpect(jsonPath("$.items[0].difficulty").value("EASY"))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(all).doesNotContain("answer").doesNotContain("explanation").doesNotContain("hidden")
-                .doesNotContain("sql-a-");
+        // Prompts may use words like "answer", so the check is on field names: a summary carries no key or case.
+        List<Map<String, Object>> items = JsonPath.read(all, "$.items");
+        assertThat(items).allSatisfy(item -> assertThat(item.keySet())
+                .containsExactlyInAnyOrder("id", "kind", "label", "difficulty", "points", "skill", "preview"));
 
         student.get(QUESTIONS + "?skill=sql&page=0&size=4").andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(6))
+                .andExpect(jsonPath("$.total").value(jdbc.queryForObject("""
+                        SELECT count(*) FROM questions q JOIN skills s ON s.id = q.skill_id
+                        WHERE q.purpose = 'PRACTICE' AND s.slug = 'sql'
+                        """, Integer.class)))
                 .andExpect(jsonPath("$.items.length()").value(4))
                 .andExpect(jsonPath("$.items[0].skill.slug").value("sql"))
                 .andExpect(jsonPath("$.items[0].preview").isNotEmpty());

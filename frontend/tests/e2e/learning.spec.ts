@@ -16,7 +16,7 @@ test('a student opens a track, completes a lesson and the progress survives a re
   await expect(sqlTrack.or(empty)).toBeVisible();
   test.skip(await empty.isVisible(), 'Demo learning content is not loaded (DEMO_SEED_ENABLED=false)');
 
-  await expect(sqlTrack).toContainText('0 of 2 lessons');
+  await expect(sqlTrack).toContainText('0 of 20 lessons');
   await sqlTrack.click();
   await page.getByRole('link', { name: /SELECT, WHERE and ORDER BY/ }).first().click();
 
@@ -43,5 +43,5 @@ test('a student opens a track, completes a lesson and the progress survives a re
   await expect(page.getByRole('heading', { level: 1, name: 'JOIN and GROUP BY' })).toBeVisible();
 
   await page.goto('/learn');
-  await expect(page.getByRole('link', { name: /SQL and Databases/ }).first()).toContainText('1 of 2 lessons');
+  await expect(page.getByRole('link', { name: /SQL and Databases/ }).first()).toContainText('1 of 20 lessons');
 });

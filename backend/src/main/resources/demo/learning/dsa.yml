@@ -3,8 +3,9 @@ track:
   skill: dsa
   title: Data Structures and Algorithms
   summary: >-
-    Measure how code grows with input size, search faster with binary search, and use
-    stacks, queues and breadth-first search for problems that interviews ask again and again.
+    A zero-to-job-ready path for students who know basic Python: measure how code grows, then learn
+    hashing, two pointers, recursion, sorting, linked structures, trees, heaps, graphs, dynamic
+    programming and greedy algorithms, and finish with a repeatable method for coding interviews.
   modules:
     - title: Complexity and searching
       lessons:
@@ -76,7 +77,731 @@ track:
             - Running binary search on unsorted data gives wrong answers without any error.
 
             **Try it:** the practice problem *First occurrence* uses exactly this function.
-    - title: Stacks, queues and graph search
+        - slug: dsa-big-o-in-practice
+          title: Big-O in practice
+          minutes: 15
+          body: |
+            # Big-O in practice
+
+            The first lesson showed what O(n), O(log n) and O(n²) mean. This lesson shows how to
+            find the complexity of real code quickly, including the hidden costs inside Python.
+
+            ## Four rules that cover most code
+
+            | Rule | Example | Result |
+            | --- | --- | --- |
+            | Drop constants | `3n + 10` steps | O(n) |
+            | Keep the biggest term | `n² + 50n` steps | O(n²) |
+            | Steps one after another add | a loop over `n`, then a loop over `m` | O(n + m) |
+            | Nested steps multiply | a loop over `n` inside a loop over `m` | O(n · m) |
+
+            Do not call everything `n`. If a function takes a list of `n` students and a list of
+            `m` courses, say O(n + m) or O(n · m). Interviewers notice this.
+
+            ```python
+            def count_pairs(a):
+                count = 0
+                for i in range(len(a)):
+                    for j in range(i + 1, len(a)):   # n-1, n-2, ..., 1, 0 steps
+                        if a[i] == a[j]:
+                            count += 1
+                return count
+            ```
+
+            The inner loop runs (n-1) + (n-2) + ... + 1 = n(n-1)/2 times. That is still O(n²):
+            halving the work is a constant factor.
+
+            ## Hidden costs in Python
+
+            One line of Python is not always one step.
+
+            | Operation | Cost |
+            | --- | --- |
+            | `a[i]`, `a.append(x)`, `a.pop()` | O(1) (append is O(1) on average) |
+            | `x in a` for a list | O(n): it scans the list |
+            | `x in s` for a set or dict | O(1) on average |
+            | `a.insert(0, x)`, `a.pop(0)` | O(n): every item shifts |
+            | `a[i:j]` slice, `a.copy()` | O(j - i), O(n): it copies |
+            | `sorted(a)`, `a.sort()` | O(n log n) |
+            | `s + t` for strings | O(len(s) + len(t)): strings are immutable |
+
+            ```python
+            seen = []
+            for x in data:              # n times
+                if x not in seen:       # O(n) scan each time: O(n²) in total
+                    seen.append(x)
+            ```
+
+            Changing `seen` to a set makes the same loop O(n). This one swap fixes a large share of
+            slow interview solutions.
+
+            Building a long string with `s += piece` inside a loop can also become O(n²). Collect the
+            pieces in a list and call `"".join(pieces)` once.
+
+            ## Space complexity
+
+            Space complexity counts the **extra** memory an algorithm uses. A loop with a few
+            variables uses O(1) space. Building a set of all items uses O(n). A recursive function
+            that goes `n` calls deep uses O(n) stack space even if it creates no lists.
+
+            ## Read the constraints first
+
+            A typical judge runs roughly 10⁷ to 10⁸ simple operations per second in C++ and about
+            10 times fewer in Python. The input limits tell you which complexity is expected.
+
+            | Largest n | Usually acceptable |
+            | --- | --- |
+            | n ≤ 20 | O(2ⁿ): try every subset |
+            | n ≤ 500 | O(n³) |
+            | n ≤ 5,000 | O(n²) |
+            | n ≤ 200,000 | O(n log n) |
+            | n ≤ 10,000,000 | O(n) |
+
+            ## Best, average and worst case
+
+            Linear search finds the target in 1 step at best and `n` steps at worst. Unless asked
+            otherwise, interviewers mean the **worst case**. For hash tables people quote the
+            **average** case (O(1)), because the worst case (O(n)) is rare with a good hash function.
+
+            ### Common mistakes
+
+            - Calling a loop O(1) because it looks short, while it calls `x in list` inside.
+            - Forgetting the O(n log n) cost of a sort at the start of a solution.
+            - Saying "O(2n)" instead of O(n). It is not wrong, but it shows the rules are not clear.
+        - slug: dsa-binary-search-variants
+          title: Binary search variants and searching on the answer
+          minutes: 17
+          body: |
+            # Binary search variants and searching on the answer
+
+            Plain binary search finds one value. Interviews more often ask for a **boundary**: the
+            first or last position, or the smallest value that still works.
+
+            ## Python's bisect module
+
+            ```python
+            from bisect import bisect_left, bisect_right
+
+            a = [10, 20, 20, 20, 35]
+            bisect_left(a, 20)    # 1: first index with a[i] >= 20
+            bisect_right(a, 20)   # 4: first index with a[i] > 20
+            bisect_right(a, 20) - bisect_left(a, 20)   # 3 copies of 20
+            ```
+
+            `bisect_left` is the `first_index` loop from the first lesson. Both run in O(log n).
+            In an interview, write the loop yourself once, then say you would use `bisect` in real code.
+
+            ## Last occurrence
+
+            The last occurrence of `x` is one position before the first value **greater** than `x`.
+
+            ```python
+            def last_index(a, x):
+                lo, hi = 0, len(a)
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    if a[mid] <= x:
+                        lo = mid + 1
+                    else:
+                        hi = mid
+                return lo - 1 if lo > 0 and a[lo - 1] == x else -1
+            ```
+
+            ## The general idea: a yes/no question that flips once
+
+            Binary search works whenever a question has answers like
+            `no, no, no, yes, yes, yes` in order. Find the first `yes`.
+
+            ```python
+            def first_yes(lo, hi, ok):
+                # assumes ok(hi) is True and ok is monotonic
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    if ok(mid):
+                        hi = mid
+                    else:
+                        lo = mid + 1
+                return lo
+            ```
+
+            ## Searching on the answer
+
+            Nadia must read `n` chapters in order within `d` days. Chapter `i` has `pages[i]` pages,
+            and a chapter cannot be split. What is the smallest daily page limit that works?
+
+            The answer lies between `max(pages)` (the largest chapter must fit in one day) and
+            `sum(pages)` (everything in one day). For a candidate limit, a greedy pass counts the days:
+
+            ```python
+            def days_needed(pages, limit):
+                days, today = 1, 0
+                for p in pages:
+                    if today + p > limit:
+                        days += 1
+                        today = 0
+                    today += p
+                return days
+
+            def smallest_limit(pages, d):
+                return first_yes(max(pages), sum(pages),
+                                 lambda limit: days_needed(pages, limit) <= d)
+            ```
+
+            A larger limit never needs more days, so the answers flip from "no" to "yes" exactly once.
+            Cost: O(n · log(sum)) instead of trying every limit.
+
+            Trace with `pages = [30, 10, 40, 20]` and `d = 2`. The range starts as 40 to 100.
+
+            | lo, hi | mid | Days with limit mid | Works? | New range |
+            | --- | --- | --- | --- | --- |
+            | 40, 100 | 70 | [30, 10] [40, 20]: 2 | yes | 40, 70 |
+            | 40, 70 | 55 | [30, 10] [40] [20]: 3 | no | 56, 70 |
+            | 56, 70 | 63 | 2 | yes | 56, 63 |
+            | 56, 63 | 59 | 3 | no | 60, 63 |
+            | 60, 63 | 61 | 2 | yes | 60, 61 |
+            | 60, 61 | 60 | [30, 10] [40, 20]: 2 | yes | 60, 60 |
+
+            The answer is **60**. Any limit below 60 cannot hold 40 + 20 on one day, and 30 + 10 + 40
+            is too much, so three days would be needed.
+
+            ## Signals for this pattern
+
+            - "Find the minimum X such that ..." or "the maximum X such that ...".
+            - Checking one candidate is easy, but there are too many candidates to try all.
+            - The check is monotonic: if X works, every larger X also works.
+
+            ### Common mistakes
+
+            - Choosing bounds that do not contain the answer (here, a lower bound of 0 instead of `max(pages)`).
+            - Writing `lo = mid` with `mid = (lo + hi) // 2`: when `hi = lo + 1` the loop never ends.
+            - Using binary search when the check is not monotonic.
+    - title: Arrays, strings and hashing
+      lessons:
+        - slug: dsa-hash-maps-and-sets
+          title: Hash maps and sets
+          minutes: 15
+          body: |
+            # Hash maps and sets
+
+            A **hash table** stores keys so that adding, finding and removing a key take O(1) time
+            on average. Python's `dict` (key to value) and `set` (keys only) are hash tables.
+
+            ## Why it is fast
+
+            A hash function turns the key into a number, and that number picks a slot. Looking up
+            a key goes straight to its slot instead of scanning everything. Two keys can land in the
+            same slot (a **collision**); Python handles this, but many collisions make the worst case O(n).
+
+            Keys must be **immutable**: strings, numbers and tuples work; lists and dicts do not.
+
+            ```python
+            seen = set()
+            seen.add((2, 3))        # tuple: fine
+            seen.add([2, 3])        # TypeError: unhashable type: 'list'
+            ```
+
+            ## Pattern 1: counting
+
+            ```python
+            from collections import Counter
+
+            votes = ["Rafi", "Tania", "Rafi", "Sumon", "Rafi", "Tania"]
+            count = Counter(votes)
+            count["Rafi"]            # 3
+            count.most_common(1)     # [('Rafi', 3)]
+            ```
+
+            Without `Counter`, use `count[x] = count.get(x, 0) + 1`.
+
+            ## Pattern 2: "have I seen the partner?"
+
+            Find two prices that add up to a budget of `k` taka. The brute force checks every pair:
+            O(n²). With a dictionary from value to index, each item asks whether its partner
+            `k - x` appeared earlier.
+
+            ```python
+            def pair_with_sum(prices, k):
+                index_of = {}
+                for i, x in enumerate(prices):
+                    if k - x in index_of:
+                        return index_of[k - x], i
+                    index_of[x] = i
+                return None
+
+            pair_with_sum([300, 150, 450, 200], 500)   # (0, 3): 300 + 200
+            ```
+
+            Checking **before** storing `x` stops an item from pairing with itself.
+            Time O(n), extra space O(n): we trade memory for speed.
+
+            ## Pattern 3: grouping by a key
+
+            Group words that use the same letters. Two words are anagrams exactly when their sorted
+            letters are equal, so the sorted string is a good key.
+
+            ```python
+            from collections import defaultdict
+
+            groups = defaultdict(list)
+            for w in ["listen", "silent", "enlist", "google", "gogole"]:
+                groups["".join(sorted(w))].append(w)
+            # {'eilnst': ['listen', 'silent', 'enlist'], 'eggloo': ['google', 'gogole']}
+            ```
+
+            ## Pattern 4: remove duplicates, keep order
+
+            ```python
+            def unique_in_order(items):
+                seen, out = set(), []
+                for x in items:
+                    if x not in seen:
+                        seen.add(x)
+                        out.append(x)
+                return out
+            ```
+
+            ## Choosing the structure
+
+            | Need | Use |
+            | --- | --- |
+            | Is X present? | `set` |
+            | How many of X? | `Counter` or `dict` |
+            | Information about X (index, name) | `dict` |
+            | Items in sorted order | a sorted list or a heap, not a hash table |
+
+            ### Common mistakes
+
+            - Using a list for membership tests inside a loop: O(n²) instead of O(n).
+            - Modifying a dict while iterating over it: iterate over `list(d)` instead.
+            - Assuming a set keeps sorted order. It does not; sort when you need order.
+        - slug: dsa-two-pointers-sliding-window
+          title: Two pointers and sliding window
+          minutes: 18
+          body: |
+            # Two pointers and sliding window
+
+            Both patterns replace a pair of nested loops with pointers that only move forward.
+            Each pointer moves at most `n` times, so the total work is O(n).
+
+            ## Two pointers from both ends
+
+            On a **sorted** list, find two values with sum `k`.
+
+            ```python
+            def pair_sorted(a, k):
+                i, j = 0, len(a) - 1
+                while i < j:
+                    s = a[i] + a[j]
+                    if s == k:
+                        return a[i], a[j]
+                    if s < k:
+                        i += 1          # need a bigger sum
+                    else:
+                        j -= 1          # need a smaller sum
+                return None
+            ```
+
+            Why is it safe to move `i` when the sum is too small? `a[i] + a[j]` is already the
+            largest sum `a[i]` can make with any remaining partner, so `a[i]` can never be used.
+
+            | a = [1, 3, 4, 6, 9], k = 10 | i, j | sum | move |
+            | --- | --- | --- | --- |
+            | step 1 | 1, 9 | 10 | found |
+
+            Try k = 7: (1, 9) = 10 too big, (1, 6) = 7 found.
+
+            ## Two pointers in the same direction
+
+            Remove duplicates from a sorted list **in place**: `write` marks where the next unique
+            value goes, and `read` scans.
+
+            ```python
+            def dedupe_sorted(a):
+                if not a:
+                    return 0
+                write = 1
+                for read in range(1, len(a)):
+                    if a[read] != a[write - 1]:
+                        a[write] = a[read]
+                        write += 1
+                return write            # a[:write] holds the unique values
+            ```
+
+            ## Fixed-size sliding window
+
+            A tea stall records sales for each day. What is the best total over any 3 consecutive days?
+            Recomputing each window costs O(n · k). Sliding the window adds the new day and removes
+            the old one: O(n).
+
+            ```python
+            def best_window(sales, k):
+                total = sum(sales[:k])
+                best = total
+                for i in range(k, len(sales)):
+                    total += sales[i] - sales[i - k]
+                    best = max(best, total)
+                return best
+
+            best_window([5, 2, 8, 1, 7, 6], 3)   # 16, from [8, 1, 7]
+            ```
+
+            The window totals are 15, 11, 16 and 14. Each step costs O(1) instead of O(k).
+
+            ## Variable-size sliding window
+
+            Find the length of the shortest run of days whose sales total at least `s`
+            (all values positive).
+
+            ```python
+            def shortest_at_least(a, s):
+                best = float("inf")
+                total = left = 0
+                for right, x in enumerate(a):
+                    total += x                      # grow on the right
+                    while total >= s:               # shrink from the left while still valid
+                        best = min(best, right - left + 1)
+                        total -= a[left]
+                        left += 1
+                return 0 if best == float("inf") else best
+            ```
+
+            Shrinking works because all values are **positive**: removing an item always lowers the
+            total. With negative numbers this logic breaks; use prefix sums instead.
+
+            Another classic variable window: the longest stretch of a string with no repeated
+            character. Grow on the right, and while the new character is already in the window,
+            remove characters from the left.
+
+            ## Signals
+
+            | Signal in the problem | Pattern |
+            | --- | --- |
+            | Sorted array, pair or triple with a target | Two pointers from both ends |
+            | In-place edit of an array | Read and write pointers |
+            | "Consecutive", "subarray", "substring" with a size `k` | Fixed window |
+            | Longest or shortest subarray meeting a condition | Variable window |
+
+            ### Common mistakes
+
+            - Using both-ends pointers on unsorted data.
+            - Forgetting to update the answer inside the shrink loop rather than after it.
+            - Applying the shrinking window when values can be negative.
+        - slug: dsa-prefix-sums
+          title: Prefix sums and difference arrays
+          minutes: 14
+          body: |
+            # Prefix sums and difference arrays
+
+            ## The idea
+
+            Store running totals once, then answer any range sum with one subtraction.
+
+            ```python
+            sales = [120, 80, 150, 60, 90]
+            pre = [0]
+            for x in sales:
+                pre.append(pre[-1] + x)
+            # pre = [0, 120, 200, 350, 410, 500]
+
+            def range_sum(l, r):        # sum of sales[l..r], inclusive, 0-based
+                return pre[r + 1] - pre[l]
+
+            range_sum(1, 3)             # 80 + 150 + 60 = 290 = 410 - 120
+            ```
+
+            The extra `0` at the front means a range starting at index 0 needs no special case.
+
+            | Approach | Build | Each query | q queries |
+            | --- | --- | --- | --- |
+            | Sum the slice each time | none | O(n) | O(n · q) |
+            | Prefix sums | O(n) | O(1) | O(n + q) |
+
+            Prefix sums fit **static** data. If values change between queries, a plain prefix array
+            must be rebuilt; advanced structures (Fenwick or segment trees) handle updates in O(log n).
+
+            ## Counting subarrays with sum k
+
+            How many contiguous runs of days have a total of exactly `k`? Values may be negative
+            (refunds), so a sliding window does not work.
+
+            A run from `i` to `j` has sum `pre[j + 1] - pre[i]`. For each running total `t`, we need
+            the number of earlier prefix totals equal to `t - k`. A dictionary counts them.
+
+            ```python
+            def count_subarrays(a, k):
+                count = 0
+                total = 0
+                seen = {0: 1}            # the empty prefix
+                for x in a:
+                    total += x
+                    count += seen.get(total - k, 0)
+                    seen[total] = seen.get(total, 0) + 1
+                return count
+
+            count_subarrays([3, 4, -7, 7, 2], 7)   # 3
+            ```
+
+            | x | total | total - k | seen before this step | count |
+            | --- | --- | --- | --- | --- |
+            | 3 | 3 | -4 | {0: 1} | 0 |
+            | 4 | 7 | 0 | {0: 1, 3: 1} | 1 (`[3, 4]`) |
+            | -7 | 0 | -7 | {0: 1, 3: 1, 7: 1} | 1 |
+            | 7 | 7 | 0 | {0: 2, 3: 1, 7: 1} | 3 (`[3, 4, -7, 7]` and `[7]`) |
+            | 2 | 9 | 2 | {0: 2, 3: 1, 7: 2} | 3 |
+
+            Time O(n), extra space O(n). The brute force over all pairs `(i, j)` is O(n²).
+
+            ## Two dimensions
+
+            For a grid, `P[r][c]` holds the sum of the rectangle from `(0, 0)` to `(r - 1, c - 1)`.
+            A rectangle sum then needs four lookups: `P[r2][c2] - P[r1][c2] - P[r2][c1] + P[r1][c1]`.
+
+            ## Difference arrays: many range updates
+
+            A ride-sharing app adds 50 taka of bonus to drivers `l` to `r`, thousands of times. Instead
+            of updating every driver each time, mark only the edges, then take one prefix sum at the end.
+
+            ```python
+            def apply_bonuses(n, updates):
+                diff = [0] * (n + 1)
+                for l, r, amount in updates:
+                    diff[l] += amount
+                    diff[r + 1] -= amount
+                bonus, running = [], 0
+                for i in range(n):
+                    running += diff[i]
+                    bonus.append(running)
+                return bonus
+
+            apply_bonuses(5, [(0, 2, 50), (1, 4, 20)])   # [50, 70, 70, 20, 20]
+            ```
+
+            ### Common mistakes
+
+            - Off-by-one errors: decide once whether ranges are inclusive and 0- or 1-based.
+            - Forgetting `seen = {0: 1}`, which misses runs that start at index 0.
+            - Using prefix sums when the data changes after every query.
+    - title: Recursion and sorting
+      lessons:
+        - slug: dsa-recursion-and-backtracking
+          title: Recursion and backtracking
+          minutes: 18
+          body: |
+            # Recursion and backtracking
+
+            ## Recursion
+
+            A recursive function solves a problem by calling itself on a **smaller** version of it.
+            It needs two parts:
+
+            1. A **base case** that answers directly and stops the recursion.
+            2. A **recursive case** that moves closer to the base case.
+
+            ```python
+            def total(a, i=0):
+                if i == len(a):          # base case: nothing left
+                    return 0
+                return a[i] + total(a, i + 1)
+            ```
+
+            ## The call stack
+
+            Each call waits for the call it made. Python keeps the waiting calls on the **call stack**.
+
+            ```text
+            total([4, 1, 6], 0)
+              -> 4 + total(.., 1)
+                    -> 1 + total(.., 2)
+                          -> 6 + total(.., 3)
+                                -> 0          (base case)
+                          returns 6
+                    returns 7
+              returns 11
+            ```
+
+            The stack is `n` calls deep, so this uses O(n) space. Python stops at about 1,000 nested
+            calls with `RecursionError`. For very deep inputs, use a loop or an explicit stack.
+
+            ## Recursion trees and repeated work
+
+            ```python
+            def fib(n):
+                if n <= 1:
+                    return n
+                return fib(n - 1) + fib(n - 2)
+            ```
+
+            Each call makes two more calls, so the number of calls grows roughly like 2ⁿ. `fib(5)`
+            computes `fib(3)` twice and `fib(2)` three times. Dynamic programming, later in this
+            track, removes this repeated work.
+
+            ## Backtracking
+
+            Backtracking builds a solution one choice at a time, and **undoes** the choice before
+            trying the next one. It explores a tree of decisions.
+
+            ```python
+            def subsets(items):
+                result, chosen = [], []
+
+                def go(i):
+                    if i == len(items):
+                        result.append(chosen[:])   # copy: chosen keeps changing
+                        return
+                    go(i + 1)                      # choice 1: skip items[i]
+                    chosen.append(items[i])        # choice 2: take items[i]
+                    go(i + 1)
+                    chosen.pop()                   # undo
+
+                go(0)
+                return result
+
+            subsets(["tea", "singara"])
+            # [[], ['singara'], ['tea'], ['tea', 'singara']]
+            ```
+
+            Each item is taken or skipped, so there are 2ⁿ subsets: O(2ⁿ · n) work including copies.
+            Permutations of `n` items give n! results.
+
+            ## Pruning
+
+            Stop exploring a branch as soon as it cannot lead to a valid answer. Example: choose items
+            whose prices add up to exactly 100 taka. With positive prices, once the running total
+            passes 100, return at once.
+
+            ```python
+            def ways_to_pay(prices, target):
+                count = 0
+
+                def go(i, total):
+                    nonlocal count
+                    if total == target:
+                        count += 1
+                        return
+                    if total > target or i == len(prices):
+                        return                     # prune
+                    go(i + 1, total + prices[i])   # take
+                    go(i + 1, total)               # skip
+
+                go(0, 0)
+                return count
+            ```
+
+            | Problem type | Complexity |
+            | --- | --- |
+            | All subsets | O(2ⁿ) |
+            | All orderings | O(n!) |
+            | n-length strings over k letters | O(kⁿ) |
+
+            These are only fine for small inputs (often n ≤ 20). Larger limits signal another method.
+
+            ### Common mistakes
+
+            - Missing or unreachable base case: infinite recursion and `RecursionError`.
+            - Appending `chosen` instead of `chosen[:]`: every stored answer ends up the same list.
+            - Forgetting to undo a choice (`pop`) after exploring it.
+        - slug: dsa-sorting-algorithms
+          title: "Sorting: merge, quick, counting and stability"
+          minutes: 18
+          body: |
+            # Sorting: merge, quick, counting and stability
+
+            You will rarely write a sort at work, but interviews test the ideas, and many solutions
+            start with "sort first".
+
+            ## Merge sort: divide and conquer
+
+            Split the list in half, sort each half recursively, then merge two sorted lists.
+
+            ```python
+            def merge_sort(a):
+                if len(a) <= 1:
+                    return a
+                mid = len(a) // 2
+                left, right = merge_sort(a[:mid]), merge_sort(a[mid:])
+                out, i, j = [], 0, 0
+                while i < len(left) and j < len(right):
+                    if left[i] <= right[j]:        # <= keeps equal items in order: stable
+                        out.append(left[i]); i += 1
+                    else:
+                        out.append(right[j]); j += 1
+                return out + left[i:] + right[j:]
+            ```
+
+            There are about log n levels of splitting, and each level merges `n` items: O(n log n)
+            in every case. It needs O(n) extra memory for merging.
+
+            ## Quick sort: partition around a pivot
+
+            Pick a pivot, put smaller items on its left and larger on its right, then sort both sides.
+
+            ```python
+            def quick_sort(a):
+                if len(a) <= 1:
+                    return a
+                pivot = a[len(a) // 2]
+                smaller = [x for x in a if x < pivot]
+                equal = [x for x in a if x == pivot]
+                larger = [x for x in a if x > pivot]
+                return quick_sort(smaller) + equal + quick_sort(larger)
+            ```
+
+            With good pivots each split is about half: O(n log n) on average. With a bad pivot, such
+            as always the first item of already-sorted data, one side is empty every time and the cost
+            becomes O(n²). Random pivots make this very unlikely. Real implementations partition in
+            place to save memory.
+
+            ## Counting sort: when values are small integers
+
+            Exam marks from 0 to 100 for 50,000 students: count each mark, then write them out.
+
+            ```python
+            def counting_sort(marks, max_mark=100):
+                count = [0] * (max_mark + 1)
+                for m in marks:
+                    count[m] += 1
+                out = []
+                for mark, c in enumerate(count):
+                    out.extend([mark] * c)
+                return out
+            ```
+
+            Cost O(n + k), where `k` is the range of values. It beats O(n log n) when `k` is small,
+            and it does not compare items at all.
+
+            ## Stability
+
+            A sort is **stable** if items with equal keys keep their original order.
+
+            ```python
+            students = [("Arif", 80), ("Bithi", 92), ("Chandan", 80)]
+            sorted(students, key=lambda s: s[1])
+            # [('Arif', 80), ('Chandan', 80), ('Bithi', 92)]  Arif stays before Chandan
+            ```
+
+            Stability lets you sort by several keys in steps: sort by name, then by marks, and
+            students with equal marks stay in name order.
+
+            | Algorithm | Average | Worst | Extra space | Stable |
+            | --- | --- | --- | --- | --- |
+            | Merge sort | O(n log n) | O(n log n) | O(n) | yes |
+            | Quick sort | O(n log n) | O(n²) | O(log n) stack | usually no |
+            | Heap sort | O(n log n) | O(n log n) | O(1) | no |
+            | Counting sort | O(n + k) | O(n + k) | O(n + k) | yes (when written stably) |
+            | Insertion sort | O(n²) | O(n²) | O(1) | yes, fast on nearly sorted data |
+
+            ## Python's sort
+
+            `sorted()` and `list.sort()` use **Timsort**: O(n log n) worst case, stable, and very fast
+            on partly sorted data. Use `key=` to sort by a field and `reverse=True` for descending.
+            To sort by marks descending, then name ascending: `key=lambda s: (-s[1], s[0])`.
+
+            ### Common mistakes
+
+            - Saying quick sort is always O(n log n): its worst case is O(n²).
+            - Forgetting that `a.sort()` returns `None`; it sorts in place.
+            - Sorting inside a loop when sorting once before the loop is enough.
+    - title: Stacks, queues and linked lists
       lessons:
         - slug: stacks-queues-bfs
           title: Stacks, queues and breadth-first search
@@ -163,6 +888,1278 @@ track:
             | Oldest first (BFS, task scheduling) | Queue |
 
             **Try it:** *Balanced brackets* and *Shortest path in a grid* in practice.
+        - slug: dsa-linked-lists
+          title: Linked lists
+          minutes: 16
+          body: |
+            # Linked lists
+
+            A **linked list** stores items in nodes. Each node holds a value and a reference to the
+            next node. The list itself only remembers the first node, the **head**.
+
+            ```python
+            class Node:
+                def __init__(self, val, next=None):
+                    self.val = val
+                    self.next = next
+
+            # Mirpur -> Farmgate -> Motijheel
+            head = Node("Mirpur", Node("Farmgate", Node("Motijheel")))
+
+            node = head
+            while node:                 # walk until the end (None)
+                print(node.val)
+                node = node.next
+            ```
+
+            ## Arrays versus linked lists
+
+            | Operation | Python list (array) | Singly linked list |
+            | --- | --- | --- |
+            | Read the i-th item | O(1) | O(n): walk from the head |
+            | Insert or delete at the front | O(n): items shift | O(1) |
+            | Insert after a node you already hold | O(n) | O(1) |
+            | Memory | compact | an extra reference per node |
+
+            In Python you will mostly use lists and `deque`. Linked lists matter because interviews
+            use them to test careful pointer handling, and because many structures (hash table
+            buckets, LRU caches) are built from them.
+
+            ## Reverse a list
+
+            Walk once and turn each `next` arrow around. Keep three references.
+
+            ```python
+            def reverse(head):
+                prev = None
+                cur = head
+                while cur:
+                    nxt = cur.next      # remember the rest
+                    cur.next = prev     # turn the arrow around
+                    prev = cur          # move both forward
+                    cur = nxt
+                return prev             # the old tail is the new head
+            ```
+
+            | Step | prev | cur | list so far |
+            | --- | --- | --- | --- |
+            | start | None | 1 | 1 -> 2 -> 3 |
+            | 1 | 1 | 2 | 1 -> None |
+            | 2 | 2 | 3 | 2 -> 1 -> None |
+            | 3 | 3 | None | 3 -> 2 -> 1 -> None |
+
+            Time O(n), extra space O(1).
+
+            ## Fast and slow pointers
+
+            Move `slow` one step and `fast` two steps at a time.
+
+            ```python
+            def middle(head):
+                slow = fast = head
+                while fast and fast.next:
+                    slow = slow.next
+                    fast = fast.next.next
+                return slow             # for 1..5 this is 3; for 1..4 it is 3 (second middle)
+
+            def has_cycle(head):
+                slow = fast = head
+                while fast and fast.next:
+                    slow = slow.next
+                    fast = fast.next.next
+                    if slow is fast:
+                        return True     # fast lapped slow inside a loop
+                return False
+            ```
+
+            If there is a cycle, `fast` gains one node per step on `slow` and must meet it. If there
+            is none, `fast` reaches the end. Both use O(1) extra space; a set of visited nodes would
+            also work but costs O(n) memory.
+
+            ## The dummy head trick
+
+            Deleting or inserting at the head is a special case. A **dummy** node before the head
+            removes it.
+
+            ```python
+            def remove_value(head, x):
+                dummy = Node(None, head)
+                cur = dummy
+                while cur.next:
+                    if cur.next.val == x:
+                        cur.next = cur.next.next    # skip the node
+                    else:
+                        cur = cur.next
+                return dummy.next
+            ```
+
+            ### Common mistakes
+
+            - Losing the rest of the list by overwriting `cur.next` before saving it.
+            - Reading `fast.next.next` without checking `fast.next` first.
+            - Returning `head` after reversing; the new head is `prev`.
+        - slug: dsa-monotonic-stack-and-deque
+          title: Monotonic stack and deque
+          minutes: 16
+          body: |
+            # Monotonic stack and deque
+
+            ## Next greater element
+
+            For each day's rice price, how many days until a strictly higher price? The brute force
+            looks ahead from every day: O(n²).
+
+            A **monotonic stack** keeps the indices of days still waiting for a higher price. Their
+            prices are in decreasing order from bottom to top. When a new price arrives, it answers
+            every waiting day with a lower price.
+
+            ```python
+            def days_until_higher(prices):
+                answer = [0] * len(prices)
+                waiting = []                          # indices, prices decreasing
+                for i, p in enumerate(prices):
+                    while waiting and prices[waiting[-1]] < p:
+                        j = waiting.pop()
+                        answer[j] = i - j
+                    waiting.append(i)
+                return answer
+
+            days_until_higher([60, 58, 62, 61, 65, 64])   # [2, 1, 2, 1, 0, 0]
+            ```
+
+            | i | price | pops (answered) | stack after (prices) |
+            | --- | --- | --- | --- |
+            | 0 | 60 | none | [60] |
+            | 1 | 58 | none | [60, 58] |
+            | 2 | 62 | 58 (1 day), 60 (2 days) | [62] |
+            | 3 | 61 | none | [62, 61] |
+            | 4 | 65 | 61 (1), 62 (2) | [65] |
+            | 5 | 64 | none | [65, 64] |
+
+            Each index is pushed once and popped at most once, so the total work is O(n) even though
+            there is a loop inside a loop. This argument is called **amortized analysis**.
+
+            Variants: next smaller element (flip the comparison), previous greater element (scan from
+            the right), and the largest rectangle in a histogram.
+
+            ## Deque: both ends in O(1)
+
+            `collections.deque` supports `append`, `appendleft`, `pop` and `popleft` in O(1).
+
+            | Need | Use |
+            | --- | --- |
+            | Add and remove at the end | list or deque |
+            | Remove from the front (queue) | deque |
+            | Add or remove at both ends | deque |
+            | Random access `a[i]` in the middle | list (deque is O(n) there) |
+
+            ## Sliding window maximum
+
+            For each window of `k` consecutive readings, report the maximum. Keep a deque of indices
+            whose values are **decreasing**. The front is always the maximum of the current window.
+
+            ```python
+            from collections import deque
+
+            def window_max(a, k):
+                dq, out = deque(), []
+                for i, x in enumerate(a):
+                    while dq and a[dq[-1]] <= x:
+                        dq.pop()                  # smaller values can never be a maximum again
+                    dq.append(i)
+                    if dq[0] <= i - k:
+                        dq.popleft()              # front index left the window
+                    if i >= k - 1:
+                        out.append(a[dq[0]])
+                return out
+
+            window_max([4, 2, 12, 3, 8, 1], 3)    # [12, 12, 12, 8]
+            ```
+
+            Again each index enters and leaves the deque once: O(n), compared with O(n · k) for
+            taking `max` of every window.
+
+            ## Signals
+
+            - "Next greater", "previous smaller", "how many days until": monotonic stack.
+            - "Maximum or minimum of every window": monotonic deque.
+            - A brute force that looks back or ahead over many items for each item.
+
+            ### Common mistakes
+
+            - Storing values instead of indices, then being unable to compute distances.
+            - Using `<=` versus `<` carelessly: decide whether equal values should be popped.
+            - Using `list.pop(0)` as a queue: each call is O(n).
+    - title: Trees and heaps
+      lessons:
+        - slug: dsa-binary-trees-and-traversals
+          title: Binary trees and traversals
+          minutes: 17
+          body: |
+            # Binary trees and traversals
+
+            A **binary tree** is made of nodes; each node has a value and up to two children, `left`
+            and `right`. The top node is the **root**; nodes without children are **leaves**.
+
+            ```python
+            class TreeNode:
+                def __init__(self, val, left=None, right=None):
+                    self.val = val
+                    self.left = left
+                    self.right = right
+
+            #        8
+            #       / \
+            #      3   10
+            #     / \    \
+            #    1   6    14
+            root = TreeNode(8,
+                            TreeNode(3, TreeNode(1), TreeNode(6)),
+                            TreeNode(10, None, TreeNode(14)))
+            ```
+
+            ## Depth-first traversals
+
+            The three orders differ only in **when** the node itself is visited.
+
+            ```python
+            def preorder(node, out):     # node, left, right
+                if node:
+                    out.append(node.val)
+                    preorder(node.left, out)
+                    preorder(node.right, out)
+
+            def inorder(node, out):      # left, node, right
+                if node:
+                    inorder(node.left, out)
+                    out.append(node.val)
+                    inorder(node.right, out)
+
+            def postorder(node, out):    # left, right, node
+                if node:
+                    postorder(node.left, out)
+                    postorder(node.right, out)
+                    out.append(node.val)
+            ```
+
+            | Order | Result for the tree above | Typical use |
+            | --- | --- | --- |
+            | Preorder | 8, 3, 1, 6, 10, 14 | copy or print a tree top-down |
+            | Inorder | 1, 3, 6, 8, 10, 14 | sorted order in a binary search tree |
+            | Postorder | 1, 6, 3, 14, 10, 8 | delete a tree, compute sizes bottom-up |
+
+            ## Level order (breadth-first)
+
+            A queue visits the tree one level at a time, exactly like BFS on a grid.
+
+            ```python
+            from collections import deque
+
+            def levels(root):
+                if not root:
+                    return []
+                result, q = [], deque([root])
+                while q:
+                    level = []
+                    for _ in range(len(q)):          # exactly the nodes of this level
+                        node = q.popleft()
+                        level.append(node.val)
+                        if node.left:
+                            q.append(node.left)
+                        if node.right:
+                            q.append(node.right)
+                    result.append(level)
+                return result
+
+            levels(root)   # [[8], [3, 10], [1, 6, 14]]
+            ```
+
+            ## Thinking recursively about trees
+
+            Most tree problems follow one template: **ask both children for their answer, then
+            combine**. The base case is the empty tree.
+
+            ```python
+            def height(node):
+                if not node:
+                    return 0
+                return 1 + max(height(node.left), height(node.right))
+
+            def count_leaves(node):
+                if not node:
+                    return 0
+                if not node.left and not node.right:
+                    return 1
+                return count_leaves(node.left) + count_leaves(node.right)
+            ```
+
+            `height(root)` is 3 and `count_leaves(root)` is 3 (1, 6 and 14). Each visits every node
+            once: O(n) time and O(h) stack space, where `h` is the height.
+
+            ## Height matters
+
+            A **balanced** tree with `n` nodes has height about log₂ n. A tree where every node has only
+            a right child is really a linked list with height `n`. Recursion on such a tree can hit
+            Python's recursion limit; an explicit stack avoids that.
+
+            ### Common mistakes
+
+            - Forgetting the `if not node` base case and reading `.left` of `None`.
+            - Mixing up the three orders: remember where "node" sits in the name.
+            - Counting height in edges in one place and in nodes in another; state which you use.
+        - slug: dsa-binary-search-trees
+          title: Binary search trees
+          minutes: 15
+          body: |
+            # Binary search trees
+
+            A **binary search tree (BST)** is a binary tree with an ordering rule: for every node,
+            all values in its **left subtree** are smaller and all values in its **right subtree** are
+            larger. This makes search work like binary search.
+
+            ## Search and insert
+
+            ```python
+            def search(node, x):
+                while node:
+                    if x == node.val:
+                        return True
+                    node = node.left if x < node.val else node.right
+                return False
+
+            def insert(node, x):
+                if not node:
+                    return TreeNode(x)
+                if x < node.val:
+                    node.left = insert(node.left, x)
+                elif x > node.val:
+                    node.right = insert(node.right, x)
+                return node             # duplicates are ignored here
+            ```
+
+            Each step goes down one level, so both cost O(h), where `h` is the height.
+
+            | Tree shape | Height | Search cost |
+            | --- | --- | --- |
+            | Balanced | about log₂ n | O(log n) |
+            | Built from sorted input 1, 2, 3, ..., n | n | O(n) |
+
+            Inserting already-sorted keys into a plain BST makes every node a right child: a linked
+            list. **Self-balancing** trees (AVL, red-black) rotate nodes to keep the height O(log n);
+            Java's `TreeMap` is one. You do not need to code rotations in junior interviews, but you
+            should know why they exist.
+
+            ## Inorder traversal gives sorted order
+
+            Visiting left subtree, node, right subtree in a BST yields the values in increasing order.
+            This gives quick answers to "k-th smallest value" (stop after `k` visits) and "is this a
+            valid BST?" (the inorder sequence must be strictly increasing).
+
+            ## Validating a BST
+
+            A tempting check compares each node only with its children:
+
+            ```python
+            def looks_valid(node):           # WRONG
+                if not node:
+                    return True
+                if node.left and node.left.val >= node.val:
+                    return False
+                if node.right and node.right.val <= node.val:
+                    return False
+                return looks_valid(node.left) and looks_valid(node.right)
+            ```
+
+            This accepts the tree below, where 12 sits in the left subtree of 10:
+
+            ```text
+                    10
+                   /
+                  5
+                   \
+                    12
+            ```
+
+            Every parent-child pair is fine, but 12 is greater than 10. The fix passes down the
+            allowed range:
+
+            ```python
+            def is_bst(node, low=float("-inf"), high=float("inf")):
+                if not node:
+                    return True
+                if not (low < node.val < high):
+                    return False
+                return (is_bst(node.left, low, node.val)
+                        and is_bst(node.right, node.val, high))
+            ```
+
+            ## Deleting a node, in words
+
+            - A leaf: remove it.
+            - One child: replace the node with that child.
+            - Two children: copy the smallest value of the right subtree (the **successor**) into the
+              node, then delete that successor from the right subtree.
+
+            ## When to use what
+
+            | Need | Structure |
+            | --- | --- |
+            | Exact lookups only | hash map: O(1) average |
+            | Sorted order, range queries, nearest value | balanced BST: O(log n) |
+            | Static data, many lookups | sorted list with binary search |
+
+            In Python there is no built-in balanced BST. In interviews, a sorted list with `bisect`
+            usually fills the role for read-heavy data.
+
+            ### Common mistakes
+
+            - Validating only parent-child pairs.
+            - Claiming BST search is always O(log n): that needs a balanced tree.
+            - Forgetting to return the node from a recursive `insert`, which loses the new child.
+        - slug: dsa-heaps-and-priority-queues
+          title: Heaps and priority queues
+          minutes: 16
+          body: |
+            # Heaps and priority queues
+
+            A **priority queue** always gives you the item with the highest priority next, not the
+            oldest. A hospital emergency desk works this way: the most urgent patient goes first.
+
+            A **binary heap** implements it. In a **min-heap**, every parent is smaller than or equal to
+            its children, so the smallest item is always at the root. It is stored in a plain list.
+
+            | Operation | Cost |
+            | --- | --- |
+            | Look at the smallest item | O(1) |
+            | Push an item | O(log n) |
+            | Pop the smallest item | O(log n) |
+            | Build a heap from n items (`heapify`) | O(n) |
+            | Search for an arbitrary item | O(n) |
+
+            ## Python's heapq
+
+            ```python
+            import heapq
+
+            h = []
+            heapq.heappush(h, 7)
+            heapq.heappush(h, 2)
+            heapq.heappush(h, 9)
+            heapq.heappop(h)          # 2
+            h[0]                      # 7: peek at the smallest without removing it
+
+            a = [5, 1, 8, 3]
+            heapq.heapify(a)          # in place, O(n)
+            ```
+
+            `heapq` is a **min-heap** only. For a max-heap, push negated values: `heappush(h, -x)` and
+            `-heappop(h)`.
+
+            Tuples compare item by item, so `(priority, name)` pairs work well:
+
+            ```python
+            tasks = []
+            heapq.heappush(tasks, (2, "reply to recruiter"))
+            heapq.heappush(tasks, (1, "submit assignment"))
+            heapq.heappop(tasks)      # (1, 'submit assignment')
+            ```
+
+            If two priorities tie and the second fields cannot be compared, add a counter as a
+            tie-breaker: `(priority, counter, item)`.
+
+            ## Top k largest values
+
+            Keep a **min-heap of size k**. Its root is the smallest of the current top k, so a new
+            value only enters if it beats the root.
+
+            ```python
+            def top_k(values, k):
+                h = []
+                for x in values:
+                    if len(h) < k:
+                        heapq.heappush(h, x)
+                    elif x > h[0]:
+                        heapq.heapreplace(h, x)   # pop the root and push x
+                return sorted(h, reverse=True)
+
+            top_k([40, 85, 62, 91, 70, 55], 3)    # [91, 85, 70]
+            ```
+
+            | Approach | Time | Extra space |
+            | --- | --- | --- |
+            | Sort everything | O(n log n) | O(n) |
+            | Min-heap of size k | O(n log k) | O(k) |
+            | `heapq.nlargest(k, values)` | O(n log k) | O(k) |
+
+            The heap wins when `k` is much smaller than `n`, and it works on a **stream** where the data
+            never fits in memory at once.
+
+            ## Merge sorted lists
+
+            Three branches each send a sorted list of transaction times. Put the first item of each list
+            in a heap, pop the smallest, then push the next item from the same list.
+            Cost: O(N log k) for N items in total across k lists.
+
+            ```python
+            def merge_sorted(lists):
+                h = [(lst[0], i, 0) for i, lst in enumerate(lists) if lst]
+                heapq.heapify(h)
+                out = []
+                while h:
+                    val, i, j = heapq.heappop(h)
+                    out.append(val)
+                    if j + 1 < len(lists[i]):
+                        heapq.heappush(h, (lists[i][j + 1], i, j + 1))
+                return out
+            ```
+
+            ## Signals
+
+            - "k largest", "k smallest", "k closest", "k most frequent".
+            - Repeatedly take the smallest or largest while items keep arriving.
+            - Scheduling by priority or by earliest time; Dijkstra's algorithm in the next module.
+
+            ### Common mistakes
+
+            - Expecting `heapq` to be a max-heap.
+            - Thinking the heap list is sorted. Only `h[0]` is guaranteed to be the minimum.
+            - Using a max-heap of all n items for top k, which costs O(n log n) instead of O(n log k).
+    - title: Graphs
+      lessons:
+        - slug: dsa-graphs-dfs-and-topological-sort
+          title: Graphs, depth-first search and topological sort
+          minutes: 19
+          body: |
+            # Graphs, depth-first search and topological sort
+
+            A **graph** has vertices (nodes) and edges between them. Roads between Dhaka bus stops,
+            friendships between students and course prerequisites are all graphs. Edges can be
+            **directed** (one-way) or **undirected**, and **weighted** (minutes, taka) or not.
+
+            ## Representing a graph
+
+            ```python
+            from collections import defaultdict
+
+            edges = [("Mirpur", "Farmgate"), ("Farmgate", "Shahbag"), ("Mirpur", "Uttara")]
+            adj = defaultdict(list)
+            for u, v in edges:
+                adj[u].append(v)
+                adj[v].append(u)        # leave this out for a directed graph
+            ```
+
+            | Representation | Memory | Is there an edge u-v? | List neighbours of u |
+            | --- | --- | --- | --- |
+            | Adjacency list | O(V + E) | O(degree of u) | O(degree of u) |
+            | Adjacency matrix | O(V²) | O(1) | O(V) |
+
+            Most real graphs are **sparse** (few edges per node), so the adjacency list is the default.
+            A grid is also a graph: each cell is a node and its neighbours are the cells around it.
+
+            ## Depth-first search (DFS)
+
+            DFS follows one path as deep as it can, then backtracks. Recursion (or an explicit stack)
+            does the remembering.
+
+            ```python
+            def dfs(u, adj, visited):
+                visited.add(u)
+                for v in adj[u]:
+                    if v not in visited:
+                        dfs(v, adj, visited)
+
+            def count_groups(nodes, adj):
+                visited, groups = set(), 0
+                for u in nodes:
+                    if u not in visited:
+                        groups += 1             # a new connected component
+                        dfs(u, adj, visited)
+                return groups
+            ```
+
+            BFS and DFS both visit every node and edge once: O(V + E). Choose BFS for shortest paths in
+            unweighted graphs; choose DFS for reachability, components, cycles and ordering problems.
+
+            ## Cycles in a directed graph
+
+            In a directed graph, a cycle exists when DFS meets a node that is **still on the current
+            path**. Three colours track this: white (not seen), grey (on the current path), black (done).
+
+            ```python
+            def has_cycle(nodes, adj):
+                WHITE, GREY, BLACK = 0, 1, 2
+                color = {u: WHITE for u in nodes}
+
+                def visit(u):
+                    color[u] = GREY
+                    for v in adj[u]:
+                        if color[v] == GREY:
+                            return True           # back edge: a cycle
+                        if color[v] == WHITE and visit(v):
+                            return True
+                    color[u] = BLACK
+                    return False
+
+                return any(color[u] == WHITE and visit(u) for u in nodes)
+            ```
+
+            A plain `visited` set is not enough: reaching a black node again through another path
+            (a diamond shape) is not a cycle.
+
+            ## Topological sort
+
+            Courses have prerequisites: Programming before DSA, DSA before Algorithms. A **topological
+            order** lists every node so that each edge `u -> v` has `u` before `v`. It exists only in a
+            directed graph with **no cycle** (a DAG), and there can be several valid orders.
+
+            **Kahn's algorithm** repeatedly takes a node with no remaining prerequisites.
+
+            ```python
+            from collections import deque
+
+            def topo_order(n, prereqs):          # nodes 0..n-1, pairs (before, after)
+                adj = [[] for _ in range(n)]
+                indegree = [0] * n
+                for a, b in prereqs:
+                    adj[a].append(b)
+                    indegree[b] += 1
+                q = deque(u for u in range(n) if indegree[u] == 0)
+                order = []
+                while q:
+                    u = q.popleft()
+                    order.append(u)
+                    for v in adj[u]:
+                        indegree[v] -= 1
+                        if indegree[v] == 0:
+                            q.append(v)
+                return order if len(order) == n else None   # None: a cycle blocks some nodes
+            ```
+
+            If some nodes never reach indegree 0, they wait on each other in a cycle, so no order
+            exists. Replacing the queue with a min-heap gives the smallest order in dictionary order.
+
+            ### Common mistakes
+
+            - Adding edges in both directions for a directed graph.
+            - Using one visited set for directed cycle detection.
+            - Recursion depth: DFS on 100,000 nodes in a chain exceeds Python's limit; use a stack.
+        - slug: dsa-dijkstra-shortest-paths
+          title: Weighted shortest paths with Dijkstra
+          minutes: 16
+          body: |
+            # Weighted shortest paths with Dijkstra
+
+            BFS finds the fewest **edges**. When edges have different costs, such as travel minutes
+            between bus stops, the path with fewest stops may not be the fastest.
+
+            ```text
+            Gabtoli --10--> Farmgate --15--> Motijheel      total 25 minutes, 2 edges
+            Gabtoli --5---> Shyamoli --30--> Motijheel      total 35 minutes, 2 edges
+            ```
+
+            ## The idea
+
+            **Dijkstra's algorithm** grows a set of nodes whose shortest distance is final. It always
+            finalizes the unfinished node with the **smallest known distance**, using a min-heap.
+            Because all edge weights are non-negative, no later path can make that node cheaper.
+
+            ```python
+            import heapq
+
+            def dijkstra(adj, source):
+                # adj[u] = list of (v, weight)
+                dist = {source: 0}
+                heap = [(0, source)]
+                while heap:
+                    d, u = heapq.heappop(heap)
+                    if d > dist.get(u, float("inf")):
+                        continue                    # an old, longer entry: skip it
+                    for v, w in adj[u]:
+                        nd = d + w
+                        if nd < dist.get(v, float("inf")):
+                            dist[v] = nd            # relax the edge
+                            heapq.heappush(heap, (nd, v))
+                return dist
+            ```
+
+            ## Trace
+
+            Edges (undirected): A-B 4, A-C 1, C-B 2, B-D 5, C-D 8. Source A.
+
+            | Pop | Finalized | Updates | Heap after |
+            | --- | --- | --- | --- |
+            | (0, A) | A = 0 | B = 4, C = 1 | (1, C), (4, B) |
+            | (1, C) | C = 1 | B = 3, D = 9 | (3, B), (4, B), (9, D) |
+            | (3, B) | B = 3 | D = 8 | (4, B), (8, D), (9, D) |
+            | (4, B) | stale, skipped | none | (8, D), (9, D) |
+            | (8, D) | D = 8 | none | (9, D) |
+            | (9, D) | stale, skipped | none | empty |
+
+            Shortest distances: A 0, C 1, B 3, D 8.
+
+            ## Cost
+
+            With a binary heap, each edge can push once: O((V + E) log V). This is fast enough for
+            hundreds of thousands of edges.
+
+            ## Negative weights break it
+
+            With one-way edges A to B (2), A to C (3) and C to B (-2), Dijkstra pops B first with
+            distance 2 and treats it as final, but the path A, C, B costs 1. Anything already computed
+            from B used the wrong value. Finalizing early is only safe when weights are never negative.
+            The **Bellman-Ford** algorithm handles negative weights in O(V · E).
+
+            ## Choosing a shortest-path method
+
+            | Graph | Method | Cost |
+            | --- | --- | --- |
+            | Unweighted, or every edge costs the same | BFS | O(V + E) |
+            | Edge weights only 0 or 1 | 0-1 BFS with a deque | O(V + E) |
+            | Non-negative weights | Dijkstra | O((V + E) log V) |
+            | Negative weights possible | Bellman-Ford | O(V · E) |
+            | All pairs, small V (a few hundred) | Floyd-Warshall | O(V³) |
+
+            To recover the path itself, store `parent[v] = u` whenever you relax an edge, then walk
+            back from the target.
+
+            ### Common mistakes
+
+            - Using BFS when weights differ.
+            - Forgetting the stale-entry check, which makes the code slower (and wrong in some variants).
+            - Marking a node done when it is pushed instead of when it is popped.
+        - slug: dsa-union-find
+          title: Union-find for connectivity
+          minutes: 14
+          body: |
+            # Union-find for connectivity
+
+            Students form study groups. Each message says "Rina and Tuhin are now in the same group".
+            Between messages we must answer "are Rina and Joy in the same group?" quickly.
+
+            Running BFS for every question is slow. **Union-find** (also called a disjoint set union)
+            keeps groups as trees: each item points to a parent, and the root names the group.
+
+            ```python
+            class DSU:
+                def __init__(self, n):
+                    self.parent = list(range(n))
+                    self.size = [1] * n
+                    self.groups = n
+
+                def find(self, x):
+                    while self.parent[x] != x:
+                        self.parent[x] = self.parent[self.parent[x]]   # path halving
+                        x = self.parent[x]
+                    return x
+
+                def union(self, a, b):
+                    ra, rb = self.find(a), self.find(b)
+                    if ra == rb:
+                        return False                  # already together
+                    if self.size[ra] < self.size[rb]:
+                        ra, rb = rb, ra
+                    self.parent[rb] = ra              # attach the smaller tree under the larger
+                    self.size[ra] += self.size[rb]
+                    self.groups -= 1
+                    return True
+            ```
+
+            ## Trace
+
+            Five students, numbered 0 to 4.
+
+            | Operation | Groups after |
+            | --- | --- |
+            | start | {0} {1} {2} {3} {4} |
+            | union(0, 1) | {0, 1} {2} {3} {4} |
+            | union(3, 4) | {0, 1} {2} {3, 4} |
+            | union(1, 4) | {0, 1, 3, 4} {2} |
+            | union(0, 3) | no change: returns False |
+
+            `find(4) == find(0)` is now true; `find(2)` is alone. `groups` is 2.
+
+            ## Why it is fast
+
+            Two tricks keep the trees flat:
+
+            - **Union by size**: hang the smaller tree under the larger one.
+            - **Path compression** (or halving): while finding the root, point nodes closer to it.
+
+            Together they make each operation almost O(1); the exact bound is O(α(n)), where α grows so
+            slowly it is below 5 for any practical `n`.
+
+            ## Detecting a cycle in an undirected graph
+
+            Add edges one by one. If an edge joins two nodes that already share a root, it closes a
+            cycle. This is how **Kruskal's algorithm** builds a minimum spanning tree: sort edges by
+            cost, and add each edge unless it would make a cycle.
+
+            ```python
+            def cheapest_network(n, cables):     # cables: (cost, a, b)
+                dsu, total = DSU(n), 0
+                for cost, a, b in sorted(cables):
+                    if dsu.union(a, b):
+                        total += cost
+                return total if dsu.groups == 1 else -1
+            ```
+
+            ## Union-find versus BFS or DFS
+
+            | Situation | Better choice |
+            | --- | --- |
+            | Edges arrive over time, connectivity questions in between | Union-find |
+            | Fixed graph, count components once | BFS, DFS or union-find |
+            | Shortest path or the actual path | BFS or Dijkstra |
+            | Edges are removed over time | neither directly; union-find cannot split groups |
+
+            ### Common mistakes
+
+            - Comparing `parent[a] == parent[b]` instead of `find(a) == find(b)`.
+            - Forgetting union by size or path compression, which lets trees become long chains.
+            - Expecting union-find to undo a union.
+    - title: Dynamic programming and greedy
+      lessons:
+        - slug: dsa-dynamic-programming-foundations
+          title: "Dynamic programming: memoization and tabulation"
+          minutes: 18
+          body: |
+            # Dynamic programming: memoization and tabulation
+
+            **Dynamic programming (DP)** solves a problem by combining answers to smaller
+            **overlapping** subproblems, computing each subproblem only once.
+
+            ## From exponential to linear
+
+            The recursive `fib` from the recursion lesson recomputes the same values again and again.
+            Two fixes:
+
+            ```python
+            from functools import lru_cache
+
+            @lru_cache(maxsize=None)        # memoization: top-down, cache each answer
+            def fib_memo(n):
+                if n <= 1:
+                    return n
+                return fib_memo(n - 1) + fib_memo(n - 2)
+
+            def fib_table(n):               # tabulation: bottom-up, fill a table in order
+                if n <= 1:
+                    return n
+                dp = [0] * (n + 1)
+                dp[1] = 1
+                for i in range(2, n + 1):
+                    dp[i] = dp[i - 1] + dp[i - 2]
+                return dp[n]
+            ```
+
+            Both are O(n) instead of about O(2ⁿ). Since `dp[i]` only needs the previous two values,
+            two variables are enough: O(1) space.
+
+            | Style | Pros | Cons |
+            | --- | --- | --- |
+            | Memoization (top-down) | close to the recursive idea; computes only needed states | recursion depth limit, call overhead |
+            | Tabulation (bottom-up) | no recursion; easy to reduce memory | must choose a correct fill order |
+
+            ## A recipe for DP problems
+
+            1. **State**: what does `dp[i]` mean, in one sentence?
+            2. **Transition**: how is `dp[i]` built from smaller states?
+            3. **Base cases**: the smallest states, answered directly.
+            4. **Order**: fill states so every needed value is ready.
+            5. **Answer**: which state holds the final result?
+
+            ## Example: climbing stairs
+
+            A footbridge has `n` steps; you climb 1 or 2 steps at a time. How many different ways?
+
+            - State: `ways[i]` = number of ways to reach step `i`.
+            - Transition: the last move came from `i - 1` or `i - 2`, so `ways[i] = ways[i-1] + ways[i-2]`.
+            - Base: `ways[0] = 1` (stand still), `ways[1] = 1`.
+
+            For `n = 5`: 1, 1, 2, 3, 5, 8. The answer is 8.
+
+            ## Example: fewest coins for an amount
+
+            A shop has coins and notes of 1, 7 and 10 taka (fictional). Pay 14 taka with the fewest pieces.
+            Greedy takes 10 first, then four 1s: 5 pieces. The best answer is 7 + 7: 2 pieces.
+
+            - State: `best[x]` = fewest pieces that make exactly `x` taka.
+            - Transition: `best[x] = 1 + min(best[x - c])` over every coin `c` that fits.
+            - Base: `best[0] = 0`. Unreachable amounts stay infinite.
+
+            ```python
+            def fewest_coins(coins, amount):
+                INF = float("inf")
+                best = [0] + [INF] * amount
+                for x in range(1, amount + 1):
+                    for c in coins:
+                        if c <= x and best[x - c] + 1 < best[x]:
+                            best[x] = best[x - c] + 1
+                return best[amount] if best[amount] != INF else -1
+
+            fewest_coins([1, 7, 10], 14)   # 2
+            ```
+
+            Time O(amount · number of coins), space O(amount).
+
+            ## How to spot DP
+
+            - The problem asks for a **count**, a **minimum** or a **maximum**, or whether something is possible.
+            - Choices at each step, and a brute force that tries all choices recursively.
+            - The same smaller question appears again in that recursion.
+
+            ### Common mistakes
+
+            - Starting with code before writing the state in one sentence.
+            - Wrong base cases, such as `best[0] = 1` for fewest coins.
+            - Assuming greedy works for any coin system; it works for some (1, 2, 5, 10) but not all.
+        - slug: dsa-dynamic-programming-2d
+          title: "Two-dimensional DP: grids, LCS and knapsack"
+          minutes: 19
+          body: |
+            # Two-dimensional DP: grids, LCS and knapsack
+
+            When the state needs two numbers, the table has two dimensions.
+
+            ## Paths in a grid
+
+            A delivery rider moves only right or down through a grid of streets; `#` marks a blocked
+            block. Count the routes from the top-left to the bottom-right.
+
+            ```python
+            def count_routes(grid):
+                rows, cols = len(grid), len(grid[0])
+                dp = [[0] * cols for _ in range(rows)]
+                for r in range(rows):
+                    for c in range(cols):
+                        if grid[r][c] == "#":
+                            dp[r][c] = 0
+                        elif r == 0 and c == 0:
+                            dp[r][c] = 1
+                        else:
+                            from_top = dp[r - 1][c] if r > 0 else 0
+                            from_left = dp[r][c - 1] if c > 0 else 0
+                            dp[r][c] = from_top + from_left
+                return dp[-1][-1]
+
+            count_routes(["...", ".#.", "..."])   # 2
+            ```
+
+            ## Longest common subsequence (LCS)
+
+            A **subsequence** keeps order but may skip characters: `"DKA"` is a subsequence of
+            `"DHAKA"`. The LCS length measures how similar two strings are; tools that compare file
+            versions build on this idea.
+
+            - State: `dp[i][j]` = LCS length of the first `i` characters of `a` and the first `j` of `b`.
+            - Transition: if `a[i-1] == b[j-1]`, then `dp[i][j] = dp[i-1][j-1] + 1`;
+              otherwise `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`.
+            - Base: row 0 and column 0 are 0 (an empty string shares nothing).
+
+            ```python
+            def lcs(a, b):
+                dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+                for i in range(1, len(a) + 1):
+                    for j in range(1, len(b) + 1):
+                        if a[i - 1] == b[j - 1]:
+                            dp[i][j] = dp[i - 1][j - 1] + 1
+                        else:
+                            dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+                return dp[len(a)][len(b)]
+
+            lcs("BOGURA", "BARGUNA")   # 4, for example "BGUA"
+            ```
+
+            Time and space O(len(a) · len(b)).
+
+            ## 0/1 knapsack
+
+            Mitu has a budget of `W` taka for lab components. Each component has a cost and a
+            usefulness score; each can be bought at most once. Maximize total usefulness.
+
+            - State: `dp[i][w]` = best score using the first `i` items with budget `w`.
+            - Transition: skip item `i` (`dp[i-1][w]`), or take it if it fits
+              (`dp[i-1][w - cost] + value`); keep the larger.
+
+            The table only needs the previous row, so one list is enough, **if** the budget loop runs
+            **downwards**:
+
+            ```python
+            def knapsack(items, W):              # items: (cost, value)
+                dp = [0] * (W + 1)
+                for cost, value in items:
+                    for w in range(W, cost - 1, -1):     # downwards: each item used once
+                        dp[w] = max(dp[w], dp[w - cost] + value)
+                return dp[W]
+
+            knapsack([(300, 7), (200, 5), (400, 9), (100, 3)], 600)   # 15: costs 300 + 200 + 100
+            ```
+
+            Running the inner loop upwards would read values already updated with the same item,
+            which means buying it twice. That version solves the **unbounded** knapsack instead.
+
+            Cost: O(n · W). This is called **pseudo-polynomial**: it depends on the numeric value of
+            `W`, not just the input length. A budget of 10⁹ makes this table impossible.
+
+            ## Recognising 2D DP
+
+            | Problem shape | State |
+            | --- | --- |
+            | Two strings compared | `dp[i][j]` over prefixes of both |
+            | Grid movement | `dp[r][c]` per cell |
+            | Items with a capacity | `dp[i][w]` items and capacity left |
+            | Intervals of one array | `dp[l][r]` per subarray |
+
+            ### Common mistakes
+
+            - Off-by-one between string indices and table indices (`a[i - 1]` for row `i`).
+            - Upward capacity loop in 0/1 knapsack.
+            - Building a huge table when only the previous row is needed.
+        - slug: dsa-greedy-algorithms
+          title: Greedy algorithms and when they fail
+          minutes: 15
+          body: |
+            # Greedy algorithms and when they fail
+
+            A **greedy** algorithm makes the choice that looks best right now and never reconsiders it.
+            When it works, it is usually simple and fast. The hard part is knowing **whether** it works.
+
+            ## A greedy that works: most meetings in one room
+
+            A seminar room has requests with start and end times. Book as many non-overlapping
+            requests as possible.
+
+            **Rule: always pick the request that ends earliest among those that still fit.**
+
+            ```python
+            def max_bookings(requests):          # (start, end); end is exclusive
+                count, free_at = 0, float("-inf")
+                for start, end in sorted(requests, key=lambda r: r[1]):
+                    if start >= free_at:
+                        count += 1
+                        free_at = end
+                return count
+
+            max_bookings([(9, 11), (10, 12), (11, 13), (12, 14), (9, 14)])   # 2
+            ```
+
+            Cost: O(n log n) for the sort.
+
+            ## Why it is correct: the exchange argument
+
+            Take any optimal schedule. Its first booking ends no earlier than the request that ends
+            earliest overall. **Swap** that first booking for the earliest-ending one: nothing new
+            overlaps, and the count stays the same. Repeat the argument on the remaining time. So the
+            greedy schedule is as large as an optimal one.
+
+            In an interview, you do not need a formal proof, but you should say this idea in two
+            sentences: "an optimal answer can be changed to include my greedy choice without getting worse".
+
+            ## Greedy rules that look right but fail
+
+            | Rule | Counter-example | Greedy result | Best |
+            | --- | --- | --- | --- |
+            | Earliest **start** first | (1, 10), (2, 3), (4, 5) | 1 booking | 2 bookings |
+            | **Shortest** request first | (1, 5), (4, 7), (6, 10) | 1 booking: (4, 7) | 2 bookings |
+            | Largest coin first, coins 1, 7, 10, pay 14 | 10 + 1 + 1 + 1 + 1 | 5 coins | 2 coins (7 + 7) |
+            | Best value per taka, 0/1 knapsack | budget 10: (6, 7), (5, 5), (5, 5) | value 7 | value 10 |
+
+            One counter-example is enough to reject a greedy rule. Try small cases before coding.
+
+            ## Fractional versus 0/1 choices
+
+            If items can be **split** (buying rice by weight), taking the best value per kilogram first
+            is optimal. If each item is all or nothing, greedy fails, as the table shows, and you need DP.
+
+            ## More greedy patterns
+
+            - **Minimum platforms** at a bus terminal: sort arrivals and departures, sweep through time.
+            - **Jump reachability**: track the farthest index reachable so far.
+            - **Assigning tasks**: sort both lists and match them in order.
+
+            ## Greedy or DP?
+
+            | Signal | Likely approach |
+            | --- | --- |
+            | A sort plus one pass seems enough, and an exchange argument holds | Greedy |
+            | You can build a small counter-example | DP or search |
+            | The best choice now depends on choices made later | DP |
+
+            ### Common mistakes
+
+            - Trusting a greedy rule because it works on the sample input.
+            - Sorting by the wrong key (start time instead of end time).
+            - Treating a 0/1 problem as fractional.
+    - title: Interview readiness
+      lessons:
+        - slug: dsa-problem-solving-method
+          title: A method for solving coding interview problems
+          minutes: 16
+          body: |
+            # A method for solving coding interview problems
+
+            Interviewers judge **how** you reach a solution, not only whether the code runs. A steady
+            method keeps you from freezing and shows clear thinking.
+
+            ## The six steps
+
+            | Step | What you do | Rough time in a 45-minute round |
+            | --- | --- | --- |
+            | 1. Clarify | Restate the problem, ask about input size, edge cases, output format | 3 to 5 min |
+            | 2. Examples | Work one normal and one tricky example by hand | 3 min |
+            | 3. Brute force | Describe the simplest correct idea and its complexity | 2 to 3 min |
+            | 4. Optimize | Find the bottleneck and pick a pattern to remove it | 5 to 10 min |
+            | 5. Code | Write clean code, explaining as you go | 15 min |
+            | 6. Test | Trace your example, then edge cases; fix bugs calmly | 5 min |
+
+            ## Worked example
+
+            **Problem:** given the daily footfall of a library for `n` days, return the length of the
+            longest run of consecutive days in which every day was busier than the day before.
+
+            **1. Clarify.** "Can `n` be 0? Is 'busier' strictly greater? How large is `n`?" Suppose:
+            `n` up to 100,000, strictly greater, and an empty list returns 0.
+
+            **2. Examples.** `[30, 35, 40, 20, 25]`: the runs are `[30, 35, 40]` and `[20, 25]`, so 3.
+            Tricky: `[50, 50, 50]` gives 1 because equal days do not count.
+
+            **3. Brute force.** For every start day, extend while increasing: O(n²). With n = 100,000
+            that is up to 10¹⁰ steps, too slow.
+
+            **4. Optimize.** The run ending today depends only on yesterday: if today is busier, the
+            run grows by one; otherwise it restarts at 1. One pass: O(n) time, O(1) space.
+
+            **5. Code.**
+
+            ```python
+            def longest_rising_run(visits):
+                if not visits:
+                    return 0
+                best = current = 1
+                for i in range(1, len(visits)):
+                    if visits[i] > visits[i - 1]:
+                        current += 1
+                    else:
+                        current = 1
+                    best = max(best, current)
+                return best
+            ```
+
+            **6. Test.** Trace `[30, 35, 40, 20, 25]`: current goes 1, 2, 3, 1, 2; best is 3. Then edge
+            cases: empty list, one day, all equal, strictly decreasing, strictly increasing.
+
+            ## An edge-case checklist
+
+            - Empty input, a single item, two items.
+            - All items equal; already sorted; reverse sorted.
+            - Negative numbers, zero, very large values.
+            - Duplicates; the target missing; several valid answers.
+            - Maximum size: does your complexity fit the limit?
+
+            ## Talking while you work
+
+            - Say what you are trying before you type: "I will keep a dictionary from value to index".
+            - When stuck, say what you know: "the brute force is O(n²); sorted order might let me use
+              two pointers". Interviewers often give a hint when they can see your reasoning.
+            - Name complexity for time **and** space at the end, without being asked.
+
+            ## When the online judge says wrong answer
+
+            1. Re-read the output format: spaces, new lines, `-1` versus `0`.
+            2. Test the edge cases above by hand.
+            3. Look for overflow-style issues in other languages, and for off-by-one boundaries.
+            4. Write a brute force and compare outputs on small random inputs.
+
+            ### Common mistakes
+
+            - Coding immediately without clarifying, then solving the wrong problem.
+            - Staying silent for minutes.
+            - Declaring "done" without tracing a single example.
+        - slug: dsa-patterns-and-coding-rounds
+          title: Pattern recognition and coding rounds
+          minutes: 18
+          body: |
+            # Pattern recognition and coding rounds
+
+            Most junior interview problems are combinations of a small set of patterns. Recognising
+            the pattern from the problem's wording and constraints is a skill you can train.
+
+            ## Signal to pattern
+
+            | Signal in the problem | First pattern to try | Lesson |
+            | --- | --- | --- |
+            | "Have we seen this before?", counts, duplicates | Hash map or set | Hash maps and sets |
+            | Sorted array; pair or triple with a target | Two pointers | Two pointers and sliding window |
+            | Contiguous subarray or substring, longest or shortest | Sliding window | Two pointers and sliding window |
+            | Many range sum questions; subarray sum equals k | Prefix sums plus hash map | Prefix sums |
+            | Sorted data, or "minimum X such that it works" | Binary search | Binary search variants |
+            | All combinations, subsets, arrangements, n ≤ 20 | Backtracking | Recursion and backtracking |
+            | Next greater or smaller, matching brackets | Stack or monotonic stack | Monotonic stack and deque |
+            | Linked list middle, cycle, reverse | Fast and slow pointers | Linked lists |
+            | Tree height, paths, subtree sums | DFS recursion returning a value | Binary trees |
+            | Level by level, fewest moves, unweighted grid | BFS | Stacks, queues and BFS |
+            | k largest, k closest, merge sorted streams | Heap | Heaps and priority queues |
+            | Prerequisites, build order, dependencies | Topological sort | Graphs and DFS |
+            | Weighted shortest route | Dijkstra | Dijkstra |
+            | Groups merging over time, connected or not | Union-find | Union-find |
+            | Count ways, min or max cost, choices that repeat | Dynamic programming | DP lessons |
+            | Intervals, scheduling, "pick as many as possible" | Sort plus greedy | Greedy algorithms |
+
+            ## Constraint to complexity
+
+            | n up to | Aim for | Typical pattern |
+            | --- | --- | --- |
+            | 10 to 20 | O(2ⁿ) or O(n!) | backtracking |
+            | 100 to 500 | O(n³) | 2D or interval DP |
+            | 1,000 to 5,000 | O(n²) | nested loops, 2D DP |
+            | 100,000 to 1,000,000 | O(n log n) or O(n) | sorting, heaps, hashing, two pointers |
+
+            ## How coding rounds usually work
+
+            Hiring processes differ between companies, but software companies in Bangladesh and
+            international companies hiring remotely tend to use some mix of these stages:
+
+            1. **Online assessment.** Two to four problems on a judge platform, 60 to 120 minutes,
+               automatically scored on hidden test cases. Partial credit for passing some cases is common.
+            2. **Technical interview with live coding.** One or two problems in a shared editor or on a
+               whiteboard, 45 to 60 minutes, with the interviewer watching your reasoning.
+            3. **Fundamentals discussion.** Questions on OOP, databases, operating systems, networking
+               and your own projects. Other tracks in CampusBridge cover these.
+            4. **Take-home task** (some companies). A small project judged on structure, tests and clarity.
+            5. **Culture and HR conversation.** Teamwork, communication and expectations.
+
+            Junior roles mostly use easy and medium problems: arrays, strings, hashing, stacks, BFS
+            and DFS, simple DP. Hard problems are less common, but clean code on a medium problem
+            beats a broken attempt at a hard one.
+
+            ## In the online assessment
+
+            - Read all problems first; solve the easiest one fully before the rest.
+            - Check input format carefully; read fast input with `sys.stdin`.
+            - A correct O(n²) solution that passes half the cases beats an unfinished O(n) one.
+            - Test with the sample, then with your own edge cases, before submitting.
+
+            ## An eight-week practice plan
+
+            | Weeks | Focus |
+            | --- | --- |
+            | 1 to 2 | Complexity, arrays, hashing, two pointers, sliding window, prefix sums |
+            | 3 | Recursion, backtracking, sorting, binary search on the answer |
+            | 4 | Stacks, queues, linked lists, monotonic stack |
+            | 5 | Trees, BST, heaps |
+            | 6 | Graphs: BFS, DFS, topological sort, Dijkstra, union-find |
+            | 7 | Dynamic programming and greedy |
+            | 8 | Timed mixed sets: two problems in 60 minutes, then review every mistake |
+
+            Solve problems **without** looking at answers for at least 20 minutes. Afterwards, write in
+            one sentence which pattern solved it and which signal you should have noticed. That habit
+            builds the pattern recognition this lesson describes.
+
+            ### Common mistakes
+
+            - Memorising solutions instead of patterns and signals.
+            - Practising only easy problems, or jumping straight to hard ones.
+            - Ignoring communication: practise explaining your solution aloud.
 
 practice:
   - slug: dsa-p-binary-steps
@@ -377,133 +2374,1805 @@ practice:
         expected: "13\n"
         hidden: true
         weight: 2
+  - slug: dsa-p-triangle-loop
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is the time complexity of this function for a list of length `n`?
 
-assessment:
-  slug: dsa-level-1
-  title: Data Structures and Algorithms, Level 1
-  level: 1
-  durationSeconds: 900
-  passPercent: 70
-  questions:
-    - slug: dsa-a-nested-loop
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        What is the time complexity?
+      ```python
+      def count_equal_pairs(a):
+          count = 0
+          for i in range(len(a)):
+              for j in range(i + 1, len(a)):
+                  if a[i] == a[j]:
+                      count += 1
+          return count
+      ```
+    options:
+      - key: a
+        label: O(n)
+      - key: b
+        label: O(n log n)
+      - key: c
+        label: O(n²)
+      - key: d
+        label: "O(n²/2), which is better than O(n²)"
+    answer: c
+    explanation: |
+      The inner loop runs n-1, n-2, ..., 1, 0 times: n(n-1)/2 steps in total. Halving is a constant
+      factor, and Big-O drops constants, so the answer is O(n²). Option (d) treats the constant as
+      if it changed the growth rate.
+  - slug: dsa-p-list-membership
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `data` has `n` items. What is the time complexity, and what single change makes it O(n)?
 
-        ```python
-        for i in range(n):
-            for j in range(n):
-                total += i * j
-        ```
-      options:
-        - key: a
-          label: O(n)
-        - key: b
-          label: O(n log n)
-        - key: c
-          label: O(n²)
-        - key: d
-          label: O(2n)
-      answer: c
-      explanation: |
-        The inner loop runs `n` times for each of the `n` outer iterations: n × n steps.
-    - slug: dsa-a-halving
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        What is the time complexity?
+      ```python
+      seen = []
+      for x in data:
+          if x not in seen:
+              seen.append(x)
+      ```
+    options:
+      - key: a
+        label: O(n²); make `seen` a set and use `seen.add(x)`
+      - key: b
+        label: O(n); it is already linear because there is only one loop
+      - key: c
+        label: O(n log n); sort `data` first
+      - key: d
+        label: O(n²); replace `append` with `insert(0, x)`
+    answer: a
+    explanation: |
+      `x not in seen` scans the list, which costs up to O(n) each time, so the loop is O(n²) even
+      though only one `for` is visible. A set answers membership in O(1) on average, giving O(n).
+      Option (d) makes it worse: `insert(0, x)` shifts every item.
+  - slug: dsa-p-constraint-budget
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A judge problem says `n ≤ 200,000` and the time limit is 1 second. Your idea is written in
+      Python. Which complexity should you aim for?
+    options:
+      - key: a
+        label: O(2ⁿ)
+      - key: b
+        label: O(n³)
+      - key: c
+        label: O(n²)
+      - key: d
+        label: O(n log n) or better
+    answer: d
+    explanation: |
+      n² is 4 × 10¹⁰ steps, far beyond what Python does in a second (roughly 10⁷ simple steps).
+      n log n is about 3.5 million steps, which fits. O(n²) is a common trap because it passes
+      the small sample tests.
+  - slug: dsa-p-bisect-count
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What does this print?
 
-        ```python
-        while n > 1:
-            n = n // 2
-        ```
-      options:
-        - key: a
-          label: O(1)
-        - key: b
-          label: O(log n)
-        - key: c
-          label: O(n)
-        - key: d
-          label: O(n²)
-      answer: b
-      explanation: |
-        `n` halves every iteration, so the loop runs about log₂(n) times.
-    - slug: dsa-a-queue-front
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        Starting with an empty queue: enqueue A, enqueue B, enqueue C, dequeue, enqueue D, dequeue.
-        Which item is now at the front?
-      options:
-        - key: a
-          label: A
-        - key: b
-          label: B
-        - key: c
-          label: C
-        - key: d
-          label: D
-      answer: c
-      explanation: |
-        The dequeues remove A, then B. The queue now holds C, D, with C at the front.
-    - slug: dsa-a-binary-precondition
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        What must be true for binary search to give correct answers?
-      options:
-        - key: a
-          label: The list has no duplicates
-        - key: b
-          label: The list is sorted
-        - key: c
-          label: The list length is a power of two
-        - key: d
-          label: The target is in the list
-      answer: b
-      explanation: |
-        Binary search discards half the range based on order. Duplicates are fine, and a missing
-        target is reported as not found.
-    - slug: dsa-a-undo-structure
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        A text editor's Undo button reverses the most recent change first. Which structure fits best?
-      options:
-        - key: a
-          label: Queue
-        - key: b
-          label: Stack
-        - key: c
-          label: Sorted array
-        - key: d
-          label: Hash set
-      answer: b
-      explanation: |
-        Undo needs last in, first out: the newest change is reversed first, which is a stack.
-    - slug: dsa-a-merge-sort
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        What is the worst-case time complexity of merge sort?
-      options:
-        - key: a
-          label: O(n)
-        - key: b
-          label: O(n log n)
-        - key: c
-          label: O(n²)
-        - key: d
-          label: O(log n)
-      answer: b
-      explanation: |
-        Merge sort splits the list in half about log n times and merges n items at each level,
-        giving O(n log n) even in the worst case.
+      ```python
+      from bisect import bisect_left, bisect_right
+      a = [2, 4, 4, 4, 7, 9]
+      print(bisect_left(a, 4), bisect_right(a, 4), bisect_left(a, 5))
+      ```
+    options:
+      - key: a
+        label: "1 3 4"
+      - key: b
+        label: "1 4 4"
+      - key: c
+        label: "2 4 5"
+      - key: d
+        label: "1 4 -1"
+    answer: b
+    explanation: |
+      `bisect_left(a, 4)` is the first index with a value of at least 4: index 1. `bisect_right(a, 4)`
+      is the first index with a value greater than 4: index 4. For a missing value, `bisect_left`
+      returns where it would be inserted (index 4, before 7), never -1.
+  - slug: dsa-p-search-on-answer
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      A courier must deliver parcels in a fixed order within `d` days and wants the smallest daily
+      weight limit that works. Why can binary search be used on the limit?
+    options:
+      - key: a
+        label: Because the parcel weights are sorted
+      - key: b
+        label: Because there are at most log n possible limits
+      - key: c
+        label: Because if a limit works, every larger limit also works
+      - key: d
+        label: Because the number of days is always a power of two
+    answer: c
+    explanation: |
+      The answers to "does this limit work?" go no, no, ..., yes, yes as the limit grows. That
+      monotonic flip is what binary search needs; the parcels themselves do not need to be sorted.
+  - slug: dsa-p-frequency-trace
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does this print?
+
+      ```python
+      count = {}
+      for ch in "barisal":
+          count[ch] = count.get(ch, 0) + 1
+      print(count["a"], len(count))
+      ```
+    options:
+      - key: a
+        label: "2 6"
+      - key: b
+        label: "2 7"
+      - key: c
+        label: "1 6"
+      - key: d
+        label: "2 5"
+    answer: a
+    explanation: |
+      "barisal" has 7 letters, and `a` appears twice. The distinct letters are b, a, r, i, s and l,
+      so the dictionary has 6 keys. Option (b) counts letters, not distinct keys.
+  - slug: dsa-p-hash-pair-why
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      To find two prices that sum to `k`, a solution loops once and, for each price `x`, checks
+      whether `k - x` is already in a dictionary of earlier prices. Why is this O(n) instead of O(n²)?
+    options:
+      - key: a
+        label: Because the list is sorted first
+      - key: b
+        label: Because each dictionary lookup and insert takes O(1) on average
+      - key: c
+        label: Because it stops at the first pair, so it never reads the whole list
+      - key: d
+        label: Because Python dictionaries store keys in sorted order
+    answer: b
+    explanation: |
+      There are `n` iterations, each doing a constant-time average lookup and insert, so O(n) in total.
+      Stopping early helps only sometimes; in the worst case no pair exists and the whole list is read.
+      Dictionaries keep insertion order, not sorted order.
+  - slug: dsa-p-window-trace
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does this print?
+
+      ```python
+      sales = [4, 9, 1, 6, 8, 2]
+      k = 3
+      total = sum(sales[:k])
+      best = total
+      for i in range(k, len(sales)):
+          total += sales[i] - sales[i - k]
+          best = max(best, total)
+      print(best)
+      ```
+    options:
+      - key: a
+        label: "14"
+      - key: b
+        label: "16"
+      - key: c
+        label: "15"
+      - key: d
+        label: "30"
+    answer: b
+    explanation: |
+      The window totals are 4 + 9 + 1 = 14, 9 + 1 + 6 = 16, 1 + 6 + 8 = 15 and 6 + 8 + 2 = 16, so the
+      best is 16. Option (a) is only the first window, and (d) is the total of all six days.
+  - slug: dsa-p-prefix-range
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      For `a = [5, 3, 8, 6, 2]`, the prefix array is `pre = [0, 5, 8, 16, 22, 24]`. Which expression
+      gives `a[1] + a[2] + a[3]`?
+    options:
+      - key: a
+        label: "pre[3] - pre[1]"
+      - key: b
+        label: "pre[4] - pre[2]"
+      - key: c
+        label: "pre[3] - pre[0]"
+      - key: d
+        label: "pre[4] - pre[1]"
+    answer: d
+    explanation: |
+      `pre[i]` is the sum of the first `i` items, so the sum of `a[l..r]` is `pre[r + 1] - pre[l]`.
+      Here that is `pre[4] - pre[1]` = 22 - 5 = 17 = 3 + 8 + 6. Option (a) gives 8 + 3 = 11,
+      missing `a[3]`: the classic off-by-one.
+  - slug: dsa-p-two-pointer-sorted
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      The "both ends" two-pointer method moves the left pointer when the sum is too small and the
+      right pointer when it is too large. What must be true of the array?
+    options:
+      - key: a
+        label: It must contain no negative numbers
+      - key: b
+        label: It must be sorted
+      - key: c
+        label: Its length must be even
+      - key: d
+        label: It must contain no duplicates
+    answer: b
+    explanation: |
+      Moving the left pointer is safe only because every remaining partner is no larger than the
+      current right value, which needs sorted order. Negative numbers and duplicates are fine.
+      For unsorted data use a hash set, or sort first.
+  - slug: dsa-p-recursion-trace
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What does this print?
+
+      ```python
+      def show(n):
+          if n == 0:
+              return
+          show(n - 1)
+          print(n, end=" ")
+
+      show(3)
+      ```
+    options:
+      - key: a
+        label: "3 2 1"
+      - key: b
+        label: "0 1 2 3"
+      - key: c
+        label: "3 2 1 0"
+      - key: d
+        label: "1 2 3"
+    answer: d
+    explanation: |
+      Each call first recurses and prints only when the inner call returns. `show(1)` prints first,
+      after `show(0)` returns, then `show(2)`, then `show(3)`. If the `print` came before the
+      recursive call, the output would be "3 2 1".
+  - slug: dsa-p-subsets-count
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A backtracking function lists every subset of a menu with 5 dishes (including the empty
+      subset). How many subsets does it produce?
+    options:
+      - key: a
+        label: "10"
+      - key: b
+        label: "25"
+      - key: c
+        label: "32"
+      - key: d
+        label: "120"
+    answer: c
+    explanation: |
+      Each dish is either taken or skipped: 2 × 2 × 2 × 2 × 2 = 2⁵ = 32. 120 = 5! counts orderings
+      (permutations), not subsets.
+  - slug: dsa-p-stable-sort
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What does this print? Python's sort is stable.
+
+      ```python
+      people = [("Arif", 70), ("Bithi", 85), ("Chandan", 70), ("Dipa", 85)]
+      people.sort(key=lambda p: p[1], reverse=True)
+      print([name for name, _ in people])
+      ```
+    options:
+      - key: a
+        label: "['Dipa', 'Bithi', 'Chandan', 'Arif']"
+      - key: b
+        label: "['Bithi', 'Dipa', 'Arif', 'Chandan']"
+      - key: c
+        label: "['Bithi', 'Dipa', 'Chandan', 'Arif']"
+      - key: d
+        label: "['Dipa', 'Bithi', 'Arif', 'Chandan']"
+    answer: b
+    explanation: |
+      Higher marks come first. Python keeps stability even with `reverse=True`: items with equal
+      keys stay in their original order. So Bithi stays before Dipa, and Arif before Chandan.
+      Option (a) is what you would get by reversing the whole list after an ascending sort.
+  - slug: dsa-p-quicksort-worst
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A quick sort always uses the **first** item as the pivot. What happens when it sorts a list that
+      is already sorted?
+    options:
+      - key: a
+        label: It runs in O(n) because nothing moves
+      - key: b
+        label: It runs in O(n log n) like any other input
+      - key: c
+        label: It fails with an error
+      - key: d
+        label: It degrades to O(n²) because every split is maximally uneven
+    answer: d
+    explanation: |
+      The first item is the smallest, so one side of each partition is empty and the other has n - 1
+      items. The levels shrink by one item each time: n + (n-1) + ... = O(n²). Random or middle
+      pivots avoid this common case.
+  - slug: dsa-p-counting-sort-fit
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which task suits counting sort best?
+    options:
+      - key: a
+        label: Sorting 80,000 exam marks that are whole numbers from 0 to 100
+      - key: b
+        label: Sorting 1,000 student names alphabetically
+      - key: c
+        label: Sorting 500 prices with decimal parts between 0 and 10⁹
+      - key: d
+        label: Sorting a linked list of unknown values
+    answer: a
+    explanation: |
+      Counting sort costs O(n + k), where `k` is the range of values. Marks have only 101 possible
+      values, so it runs in about O(n). With a huge or non-integer range, the count array is
+      impractical and a comparison sort is better.
+  - slug: dsa-p-linked-reverse-trace
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      The list is `1 -> 2 -> 3 -> 4`. What are the values of `prev.val` and `cur.val` right after the
+      loop body has run **twice**?
+
+      ```python
+      prev, cur = None, head
+      while cur:
+          nxt = cur.next
+          cur.next = prev
+          prev = cur
+          cur = nxt
+      ```
+    options:
+      - key: a
+        label: "prev 1, cur 2"
+      - key: b
+        label: "prev 2, cur 3"
+      - key: c
+        label: "prev 3, cur 4"
+      - key: d
+        label: "prev 2, cur 1"
+    answer: b
+    explanation: |
+      After the first pass `prev` is node 1 and `cur` is node 2. After the second pass `prev` is node 2
+      (now pointing back to 1) and `cur` is node 3. The reversed part so far is `2 -> 1 -> None`.
+  - slug: dsa-p-fast-slow-middle
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      With fast and slow pointers (slow moves 1 step, fast moves 2, loop while `fast and fast.next`),
+      which node does `slow` stop at for the list `10 -> 20 -> 30 -> 40 -> 50 -> 60`?
+    options:
+      - key: a
+        label: "30"
+      - key: b
+        label: "50"
+      - key: c
+        label: "40"
+      - key: d
+        label: "20"
+    answer: c
+    explanation: |
+      Positions of (slow, fast): (10, 10), (20, 30), (30, 50), (40, past the end). With an even
+      length, this loop stops at the **second** middle node, 40. Interviewers often ask which middle
+      you return, so state it.
+  - slug: dsa-p-next-greater
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What does this print?
+
+      ```python
+      a = [2, 1, 5, 3, 4]
+      ans = [-1] * len(a)
+      stack = []
+      for i, x in enumerate(a):
+          while stack and a[stack[-1]] < x:
+              ans[stack.pop()] = x
+          stack.append(i)
+      print(ans)
+      ```
+    options:
+      - key: a
+        label: "[5, 5, -1, 4, -1]"
+      - key: b
+        label: "[1, 5, 3, 4, -1]"
+      - key: c
+        label: "[5, 5, 5, 4, -1]"
+      - key: d
+        label: "[-1, 2, -1, 5, 3]"
+    answer: a
+    explanation: |
+      Each value waits on the stack until a larger value arrives. 5 answers both 2 and 1; 4 answers 3;
+      5 and 4 never see anything larger, so they keep -1. Option (b) just takes the next item, and
+      option (d) looks for the previous greater value instead.
+  - slug: dsa-p-inorder-trace
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is the **inorder** traversal (left, node, right) of this tree?
+
+      ```text
+              7
+             / \
+            4   9
+           / \    \
+          2   5    11
+      ```
+    options:
+      - key: a
+        label: "7, 4, 2, 5, 9, 11"
+      - key: b
+        label: "2, 5, 4, 11, 9, 7"
+      - key: c
+        label: "7, 4, 9, 2, 5, 11"
+      - key: d
+        label: "2, 4, 5, 7, 9, 11"
+    answer: d
+    explanation: |
+      Inorder visits the left subtree (2, 4, 5), then the root 7, then the right subtree (9, 11). Since
+      this is a binary search tree, the result is sorted. Option (a) is preorder, (b) is postorder and
+      (c) is level order.
+  - slug: dsa-p-bst-validate
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      A function checks a binary search tree by verifying only that each node's left child is smaller
+      and right child is larger than the node. Which tree does it **wrongly** accept?
+    options:
+      - key: a
+        label: "Root 10, left child 5, and 5 has a right child 12"
+      - key: b
+        label: "Root 10, left child 5, right child 15"
+      - key: c
+        label: "Root 10, left child 12"
+      - key: d
+        label: "A single node 10"
+    answer: a
+    explanation: |
+      In (a) every parent-child pair passes (5 is less than 10, 12 is greater than 5), but 12 lies in the
+      left subtree of 10, which breaks the BST rule. The fix passes an allowed range down the tree.
+      Tree (c) is rejected by the simple check, and (b) and (d) are valid.
+  - slug: dsa-p-heap-topk
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      You must keep the 10 highest scores from a stream of `n` scores, using a min-heap of size at most 10.
+      What is the total time?
+    options:
+      - key: a
+        label: O(n log n)
+      - key: b
+        label: O(n log k) with k = 10, which is O(n) here
+      - key: c
+        label: O(n²)
+      - key: d
+        label: O(k log n)
+    answer: b
+    explanation: |
+      Each score costs at most one push or replace on a heap of size k: O(log k). Over `n` scores
+      that is O(n log k), and with k fixed at 10 it is linear. Sorting everything would be
+      O(n log n) and needs all scores in memory.
+  - slug: dsa-p-heapq-trace
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does this print?
+
+      ```python
+      import heapq
+      h = []
+      for x in [6, 2, 9, 4]:
+          heapq.heappush(h, x)
+      first = heapq.heappop(h)
+      heapq.heappush(h, 1)
+      second = heapq.heappop(h)
+      third = heapq.heappop(h)
+      print(first, second, third)
+      ```
+    options:
+      - key: a
+        label: "2 4 1"
+      - key: b
+        label: "9 6 4"
+      - key: c
+        label: "2 1 4"
+      - key: d
+        label: "6 2 9"
+    answer: c
+    explanation: |
+      `heapq` is a min-heap. The first pop gives 2. After pushing 1, the smallest is 1, then 4.
+      Option (b) treats it as a max-heap, and (d) treats it as a queue.
+  - slug: dsa-p-topo-valid
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Course prerequisites: Programming before DSA, Programming before Databases, DSA before
+      Algorithms, Databases before Backend. Which order is **not** a valid topological order?
+    options:
+      - key: a
+        label: Programming, DSA, Databases, Algorithms, Backend
+      - key: b
+        label: Programming, Databases, Backend, DSA, Algorithms
+      - key: c
+        label: Programming, DSA, Algorithms, Databases, Backend
+      - key: d
+        label: Programming, Databases, Algorithms, DSA, Backend
+    answer: d
+    explanation: |
+      In (d), Algorithms comes before DSA, but DSA is its prerequisite. The other three orders put every
+      course after all of its prerequisites; a graph can have many valid topological orders.
+  - slug: dsa-p-dijkstra-negative
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      Why can Dijkstra's algorithm give wrong answers when some edges have negative weights?
+    options:
+      - key: a
+        label: Because the heap cannot store negative numbers
+      - key: b
+        label: Because it treats a node as final when popped, but a later negative edge could still make it cheaper
+      - key: c
+        label: Because negative weights always create a cycle
+      - key: d
+        label: Because it only works on undirected graphs
+    answer: b
+    explanation: |
+      Dijkstra's correctness rests on "no path through an unfinished node can be cheaper", which holds
+      only when weights are non-negative. Python's heap stores negatives without trouble, and a negative
+      edge does not by itself create a cycle. Use Bellman-Ford for negative weights.
+  - slug: dsa-p-union-find-groups
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Seven students are numbered 0 to 6, each in their own group. After these unions, how many
+      groups are there?
+
+      `union(0, 1)`, `union(2, 3)`, `union(1, 3)`, `union(4, 5)`, `union(0, 2)`
+    options:
+      - key: a
+        label: "2"
+      - key: b
+        label: "4"
+      - key: c
+        label: "5"
+      - key: d
+        label: "3"
+    answer: d
+    explanation: |
+      The groups become {0, 1, 2, 3}, {4, 5} and {6}. `union(0, 2)` changes nothing because 0 and 2 are
+      already connected through 1 and 3. Option (b) forgets that, and (a) forgets the untouched student 6.
+  - slug: dsa-p-coin-greedy-fail
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A fictional shop uses coins of 1, 6 and 9 taka. To pay 12 taka, a greedy cashier always takes the
+      largest coin that fits. How many coins does greedy use, and what is the minimum possible?
+    options:
+      - key: a
+        label: "Greedy 2, minimum 2"
+      - key: b
+        label: "Greedy 4, minimum 2"
+      - key: c
+        label: "Greedy 3, minimum 2"
+      - key: d
+        label: "Greedy 4, minimum 3"
+    answer: b
+    explanation: |
+      Greedy takes 9, then three 1s: 4 coins. Two 6-taka coins make 12 with just 2. Taking the largest
+      coin first is only safe for some coin systems; in general use DP.
+  - slug: dsa-p-lcs-value
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is the length of the longest common subsequence of `"SYLHET"` and `"SHETLY"`?
+    options:
+      - key: a
+        label: "2"
+      - key: b
+        label: "3"
+      - key: c
+        label: "4"
+      - key: d
+        label: "6"
+    answer: c
+    explanation: |
+      A subsequence keeps order but may skip characters. S, H, E and T appear in that order in both
+      strings, so the answer is at least 4, and the LCS table confirms no common subsequence of length 5
+      exists. Option (d) would need identical strings: the same letters in a different order are not enough.
+  - slug: dsa-p-knapsack-direction
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      In the one-list version of 0/1 knapsack, why does the capacity loop run from `W` **down** to `cost`?
+
+      ```python
+      for cost, value in items:
+          for w in range(W, cost - 1, -1):
+              dp[w] = max(dp[w], dp[w - cost] + value)
+      ```
+    options:
+      - key: a
+        label: It is faster than looping upwards
+      - key: b
+        label: So that `dp[w - cost]` still holds the value from before this item, so each item is used at most once
+      - key: c
+        label: Because larger capacities must be filled first to avoid an index error
+      - key: d
+        label: Because the items are sorted by cost in decreasing order
+    answer: b
+    explanation: |
+      Looping downwards reads `dp[w - cost]` before it is updated for the current item. Looping upwards
+      would read a value that already includes this item, allowing it to be taken again: that solves
+      the unbounded knapsack instead. Both directions have the same speed.
+  - slug: dsa-p-interval-greedy
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      To book the largest number of non-overlapping sessions in one lab, which greedy rule is correct?
+    options:
+      - key: a
+        label: Pick the session that starts earliest
+      - key: b
+        label: Pick the shortest session
+      - key: c
+        label: Pick the session that overlaps the fewest others
+      - key: d
+        label: Pick the session that ends earliest among those that still fit
+    answer: d
+    explanation: |
+      Ending earliest leaves the most time for the rest, and an exchange argument proves it optimal.
+      Earliest start fails on (1, 10), (2, 3), (4, 5); shortest first fails on (1, 5), (4, 7), (6, 10).
+  - slug: dsa-p-first-step
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      An interviewer reads out a problem about merging customer records. What should you do first?
+    options:
+      - key: a
+        label: Start coding the most efficient solution you can think of
+      - key: b
+        label: Ask clarifying questions about input size, edge cases and output format, then work an example
+      - key: c
+        label: Write the brute force code immediately so you have something
+      - key: d
+        label: Ask the interviewer for the expected time complexity and nothing else
+    answer: b
+    explanation: |
+      Clarifying and working an example prevents solving the wrong problem and shows structured
+      thinking. Describing the brute force comes next, but coding before understanding the problem
+      is the most common way to lose an interview.
+  - slug: dsa-p-pattern-signal
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      "Given daily rainfall readings, find the length of the longest stretch of consecutive days whose
+      total rainfall is at most R millimetres (all readings non-negative)." Which pattern fits first?
+    options:
+      - key: a
+        label: Variable-size sliding window
+      - key: b
+        label: Topological sort
+      - key: c
+        label: Binary search tree
+      - key: d
+        label: Backtracking over all subsets
+    answer: a
+    explanation: |
+      "Longest stretch of consecutive days" with a sum condition and non-negative values is the
+      sliding window signal: grow on the right, shrink from the left while the total exceeds R, in O(n).
+      Backtracking would explore subsets, which are not even required to be consecutive.
+  - slug: dsa-c-range-sum-queries
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Tea stall range sums
+
+      A tea stall in Mirpur records its sales in taka for `n` days. The owner asks `q` questions of the
+      form "what were the total sales from day `l` to day `r`, inclusive?" Days are numbered from 1.
+
+      Read `n`, then `n` integers on one line, then `q`, then `q` lines each with `l` and `r`.
+      Print the answer to each question on its own line.
+
+      **Input**
+
+      ```
+      5
+      120 80 150 60 90
+      3
+      1 3
+      2 5
+      4 4
+      ```
+
+      **Output**
+
+      ```
+      350
+      380
+      60
+      ```
+
+      Constraints: `1 ≤ n, q ≤ 100000`, `1 ≤ l ≤ r ≤ n`, each value between -100000 and 100000
+      (refunds can make a day negative). Aim for O(n + q).
+    explanation: |
+      Build prefix sums with `pre[0] = 0` and `pre[i] = pre[i - 1] + a[i]`. The sum from day `l` to day
+      `r` is `pre[r] - pre[l - 1]`, so each question takes O(1) after an O(n) build.
+    cases:
+      - input: "5\n120 80 150 60 90\n3\n1 3\n2 5\n4 4\n"
+        expected: "350\n380\n60\n"
+        hidden: false
+        weight: 1
+      - input: "1\n7\n1\n1 1\n"
+        expected: "7\n"
+        hidden: false
+        weight: 1
+      - input: "6\n-5 10 0 -3 8 2\n4\n1 6\n3 4\n2 2\n5 6\n"
+        expected: "12\n-3\n10\n10\n"
+        hidden: true
+        weight: 1
+      - input: "8\n100000 100000 100000 100000 100000 100000 100000 100000\n2\n1 8\n3 6\n"
+        expected: "800000\n400000\n"
+        hidden: true
+        weight: 2
+      - input: "4\n0 0 0 0\n2\n1 4\n2 3\n"
+        expected: "0\n0\n"
+        hidden: true
+        weight: 1
+  - slug: dsa-c-pair-sum-count
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Two vouchers for the fare
+
+      Sabbir has `n` prepaid travel vouchers with the values given. A ride costs exactly `k` taka, and
+      he wants to pay with exactly two different vouchers. Count the pairs of positions `(i, j)` with
+      `i < j` whose values add up to `k`.
+
+      Read `n` and `k` on the first line and `n` integers on the second. Print the number of pairs.
+
+      **Input**
+
+      ```
+      5 100
+      20 80 50 50 30
+      ```
+
+      **Output**
+
+      ```
+      2
+      ```
+
+      Constraints: `1 ≤ n ≤ 100000`, values and `k` between -10⁹ and 10⁹. An O(n²) solution is too slow
+      for the largest inputs.
+    explanation: |
+      Scan left to right with a dictionary that counts the values seen so far. For each value `x`, add
+      the count of `k - x` already seen, then record `x`. Counting before recording ensures `i < j` and
+      that a voucher never pairs with itself. Time O(n).
+    cases:
+      - input: "5 100\n20 80 50 50 30\n"
+        expected: "2\n"
+        hidden: false
+        weight: 1
+      - input: "3 10\n1 2 3\n"
+        expected: "0\n"
+        hidden: false
+        weight: 1
+      - input: "4 10\n5 5 5 5\n"
+        expected: "6\n"
+        hidden: true
+        weight: 1
+      - input: "6 0\n-3 3 0 0 2 -2\n"
+        expected: "3\n"
+        hidden: true
+        weight: 2
+      - input: "1 8\n4\n"
+        expected: "0\n"
+        hidden: true
+        weight: 1
+      - input: "8 15\n7 8 1 14 7 8 15 0\n"
+        expected: "6\n"
+        hidden: true
+        weight: 2
+  - slug: dsa-c-shortest-window-sum
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Shortest fundraising streak
+
+      A student club records the positive amount of money raised each day. Find the length of the
+      shortest run of **consecutive** days whose total is at least `s` taka. Print `0` if no run reaches `s`.
+
+      Read `n` and `s` on the first line and `n` positive integers on the second.
+
+      **Input**
+
+      ```
+      6 7
+      2 3 1 2 4 3
+      ```
+
+      **Output**
+
+      ```
+      2
+      ```
+
+      The run `4 3` reaches 7 in two days.
+
+      Constraints: `1 ≤ n ≤ 100000`, `1 ≤ s ≤ 10⁹`, each value between 1 and 10000. Aim for O(n).
+    explanation: |
+      Use a variable sliding window. Add each day on the right; while the total is at least `s`, record
+      the window length and remove days from the left. Because values are positive, removing a day always
+      lowers the total, and each pointer moves at most `n` times.
+    cases:
+      - input: "6 7\n2 3 1 2 4 3\n"
+        expected: "2\n"
+        hidden: false
+        weight: 1
+      - input: "3 100\n10 20 30\n"
+        expected: "0\n"
+        hidden: false
+        weight: 1
+      - input: "5 5\n1 1 5 1 1\n"
+        expected: "1\n"
+        hidden: true
+        weight: 1
+      - input: "4 10\n1 2 3 4\n"
+        expected: "4\n"
+        hidden: true
+        weight: 1
+      - input: "8 15\n5 1 3 5 10 7 4 9\n"
+        expected: "2\n"
+        hidden: true
+        weight: 2
+      - input: "1 3\n3\n"
+        expected: "1\n"
+        hidden: true
+        weight: 1
+  - slug: dsa-c-next-higher-price
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Waiting for a higher price
+
+      A farmer tracks the market price of potatoes for `n` days. For each day, print how many days she
+      must wait until a **strictly higher** price appears. If no later day is higher, print `0` for that day.
+
+      Read `n`, then `n` integers on one line. Print `n` numbers on one line, separated by spaces.
+
+      **Input**
+
+      ```
+      6
+      60 58 62 61 65 64
+      ```
+
+      **Output**
+
+      ```
+      2 1 2 1 0 0
+      ```
+
+      Constraints: `1 ≤ n ≤ 100000`, prices between 1 and 10⁶. Aim for O(n).
+    explanation: |
+      Keep a stack of day indices whose prices are decreasing from bottom to top. For each new day, pop
+      every day with a lower price and set its answer to the difference in indices, then push the new
+      day. Each index is pushed and popped at most once, so the total work is O(n).
+    cases:
+      - input: "6\n60 58 62 61 65 64\n"
+        expected: "2 1 2 1 0 0\n"
+        hidden: false
+        weight: 1
+      - input: "3\n50 50 50\n"
+        expected: "0 0 0\n"
+        hidden: false
+        weight: 1
+      - input: "5\n10 20 30 40 50\n"
+        expected: "1 1 1 1 0\n"
+        hidden: true
+        weight: 1
+      - input: "5\n90 80 70 60 50\n"
+        expected: "0 0 0 0 0\n"
+        hidden: true
+        weight: 1
+      - input: "8\n73 74 75 71 69 72 76 73\n"
+        expected: "1 1 4 2 1 1 0 0\n"
+        hidden: true
+        weight: 2
+      - input: "1\n100\n"
+        expected: "0\n"
+        hidden: true
+        weight: 1
+  - slug: dsa-c-course-order
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Course plan
+
+      A university offers `n` courses numbered 1 to `n`. Each of the `m` rules `a b` says course `a`
+      must be taken before course `b`. Print an order that takes every course after all of its
+      prerequisites. When several courses are available, always take the one with the **smallest number**
+      first, so the answer is unique. If no valid order exists, print `IMPOSSIBLE`.
+
+      Read `n` and `m`, then `m` lines with `a` and `b`. Print the order on one line, separated by spaces.
+
+      **Input**
+
+      ```
+      4 3
+      1 2
+      1 3
+      3 4
+      ```
+
+      **Output**
+
+      ```
+      1 2 3 4
+      ```
+
+      Constraints: `1 ≤ n ≤ 100000`, `0 ≤ m ≤ 200000`, `a ≠ b`.
+    explanation: |
+      This is Kahn's topological sort with a min-heap instead of a queue. Count each course's incoming
+      rules; push every course with count 0; repeatedly pop the smallest, append it, and decrease the
+      counts of the courses it unlocks. If fewer than `n` courses come out, a cycle blocks the rest.
+      Time O((n + m) log n).
+    cases:
+      - input: "4 3\n1 2\n1 3\n3 4\n"
+        expected: "1 2 3 4\n"
+        hidden: false
+        weight: 1
+      - input: "3 3\n1 2\n2 3\n3 1\n"
+        expected: "IMPOSSIBLE\n"
+        hidden: false
+        weight: 1
+      - input: "3 0\n"
+        expected: "1 2 3\n"
+        hidden: true
+        weight: 1
+      - input: "5 4\n5 1\n4 1\n2 3\n1 3\n"
+        expected: "2 4 5 1 3\n"
+        hidden: true
+        weight: 2
+      - input: "6 6\n6 3\n6 1\n5 1\n5 2\n3 4\n4 2\n"
+        expected: "5 6 1 3 4 2\n"
+        hidden: true
+        weight: 2
+      - input: "4 4\n1 2\n2 3\n3 4\n4 2\n"
+        expected: "IMPOSSIBLE\n"
+        hidden: true
+        weight: 1
+  - slug: dsa-c-bus-travel-time
+    kind: CODING
+    difficulty: HARD
+    points: 10
+    language: python3
+    prompt: |
+      # Fastest bus route
+
+      A fictional city has `n` bus stops numbered 1 to `n` and `m` two-way road segments. Each segment
+      `u v w` takes `w` minutes in either direction. Print the minimum number of minutes from stop `s` to
+      stop `t`, or `-1` if `t` cannot be reached.
+
+      Read `n` and `m`, then `m` lines with `u v w`, then a line with `s t`.
+
+      **Input**
+
+      ```
+      4 4
+      1 2 10
+      2 4 15
+      1 3 5
+      3 4 30
+      1 4
+      ```
+
+      **Output**
+
+      ```
+      25
+      ```
+
+      Constraints: `1 ≤ n ≤ 100000`, `0 ≤ m ≤ 200000`, `0 ≤ w ≤ 10000`. There may be several segments
+      between the same two stops.
+    explanation: |
+      All weights are non-negative, so run Dijkstra's algorithm from `s` with a min-heap of
+      `(distance, stop)` pairs. Skip popped entries whose distance is larger than the best known one.
+      The distance of `t`, or `-1` if it was never reached, is the answer. Time O((n + m) log n).
+    cases:
+      - input: "4 4\n1 2 10\n2 4 15\n1 3 5\n3 4 30\n1 4\n"
+        expected: "25\n"
+        hidden: false
+        weight: 1
+      - input: "3 1\n1 2 7\n1 3\n"
+        expected: "-1\n"
+        hidden: false
+        weight: 1
+      - input: "2 1\n1 2 9\n2 2\n"
+        expected: "0\n"
+        hidden: true
+        weight: 1
+      - input: "5 7\n1 2 4\n1 3 1\n3 2 2\n2 4 5\n3 4 8\n4 5 3\n2 5 20\n1 5\n"
+        expected: "11\n"
+        hidden: true
+        weight: 2
+      - input: "4 5\n1 2 3\n1 2 1\n2 3 1\n3 4 1\n1 4 10\n1 4\n"
+        expected: "3\n"
+        hidden: true
+        weight: 2
+  - slug: dsa-c-coin-change-taka
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Fewest coins in taka
+
+      A fictional country prints taka coins and notes in `k` unusual values. Find the fewest pieces needed
+      to pay exactly `x` taka, with unlimited pieces of every value. Print `-1` if it is impossible.
+
+      Read `k`, then `k` coin values on one line, then `x`.
+
+      **Input**
+
+      ```
+      3
+      1 7 10
+      14
+      ```
+
+      **Output**
+
+      ```
+      2
+      ```
+
+      Taking the largest piece first gives 10 + 1 + 1 + 1 + 1 (5 pieces), but 7 + 7 uses only 2.
+
+      Constraints: `1 ≤ k ≤ 50`, values between 1 and 10000, `0 ≤ x ≤ 10000`.
+    explanation: |
+      Let `best[v]` be the fewest pieces that make exactly `v`, with `best[0] = 0`. For every `v` from 1 to
+      `x`, `best[v] = 1 + min(best[v - c])` over values `c ≤ v`. Unreachable amounts stay infinite.
+      Time O(x · k). Greedy is not safe for arbitrary coin values.
+    cases:
+      - input: "3\n1 7 10\n14\n"
+        expected: "2\n"
+        hidden: false
+        weight: 1
+      - input: "2\n5 10\n3\n"
+        expected: "-1\n"
+        hidden: false
+        weight: 1
+      - input: "4\n1 2 5 10\n0\n"
+        expected: "0\n"
+        hidden: true
+        weight: 1
+      - input: "3\n2 5 10\n27\n"
+        expected: "4\n"
+        hidden: true
+        weight: 1
+      - input: "4\n1 5 6 9\n11\n"
+        expected: "2\n"
+        hidden: true
+        weight: 2
+      - input: "3\n3 7 11\n100\n"
+        expected: "12\n"
+        hidden: true
+        weight: 2
+
+assessments:
+  - slug: dsa-level-1
+    title: Data Structures and Algorithms, Level 1
+    level: 1
+    durationSeconds: 900
+    passPercent: 70
+    questions:
+      - slug: dsa-a-nested-loop
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is the time complexity?
+
+          ```python
+          for i in range(n):
+              for j in range(n):
+                  total += i * j
+          ```
+        options:
+          - key: a
+            label: O(n)
+          - key: b
+            label: O(n log n)
+          - key: c
+            label: O(n²)
+          - key: d
+            label: O(2n)
+        answer: c
+        explanation: |
+          The inner loop runs `n` times for each of the `n` outer iterations: n × n steps.
+      - slug: dsa-a-halving
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is the time complexity?
+
+          ```python
+          while n > 1:
+              n = n // 2
+          ```
+        options:
+          - key: a
+            label: O(1)
+          - key: b
+            label: O(log n)
+          - key: c
+            label: O(n)
+          - key: d
+            label: O(n²)
+        answer: b
+        explanation: |
+          `n` halves every iteration, so the loop runs about log₂(n) times.
+      - slug: dsa-a-queue-front
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          Starting with an empty queue: enqueue A, enqueue B, enqueue C, dequeue, enqueue D, dequeue.
+          Which item is now at the front?
+        options:
+          - key: a
+            label: A
+          - key: b
+            label: B
+          - key: c
+            label: C
+          - key: d
+            label: D
+        answer: c
+        explanation: |
+          The dequeues remove A, then B. The queue now holds C, D, with C at the front.
+      - slug: dsa-a-binary-precondition
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What must be true for binary search to give correct answers?
+        options:
+          - key: a
+            label: The list has no duplicates
+          - key: b
+            label: The list is sorted
+          - key: c
+            label: The list length is a power of two
+          - key: d
+            label: The target is in the list
+        answer: b
+        explanation: |
+          Binary search discards half the range based on order. Duplicates are fine, and a missing
+          target is reported as not found.
+      - slug: dsa-a-undo-structure
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          A text editor's Undo button reverses the most recent change first. Which structure fits best?
+        options:
+          - key: a
+            label: Queue
+          - key: b
+            label: Stack
+          - key: c
+            label: Sorted array
+          - key: d
+            label: Hash set
+        answer: b
+        explanation: |
+          Undo needs last in, first out: the newest change is reversed first, which is a stack.
+      - slug: dsa-a-merge-sort
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is the worst-case time complexity of merge sort?
+        options:
+          - key: a
+            label: O(n)
+          - key: b
+            label: O(n log n)
+          - key: c
+            label: O(n²)
+          - key: d
+            label: O(log n)
+        answer: b
+        explanation: |
+          Merge sort splits the list in half about log n times and merges n items at each level,
+          giving O(n log n) even in the worst case.
+  - slug: dsa-level-2
+    title: Data Structures and Algorithms, Level 2
+    level: 2
+    durationSeconds: 1200
+    passPercent: 70
+    questions:
+      - slug: dsa-a2-set-membership
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          A program checks whether each of `n` incoming student IDs was already registered. Which
+          structure gives O(1) average time per check?
+        options:
+          - key: a
+            label: A Python list scanned with `in`
+          - key: b
+            label: A sorted list searched with binary search
+          - key: c
+            label: A Python set
+          - key: d
+            label: A linked list
+        answer: c
+        explanation: |
+          A set is a hash table: membership tests take O(1) on average. A sorted list with binary search
+          is O(log n) per check, and a plain list or linked list needs an O(n) scan.
+      - slug: dsa-a2-two-pointer-trace
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What does this print?
+
+          ```python
+          a = [1, 2, 4, 7, 11, 15]
+          k = 13
+          i, j = 0, len(a) - 1
+          while i < j:
+              s = a[i] + a[j]
+              if s == k:
+                  break
+              if s < k:
+                  i += 1
+              else:
+                  j -= 1
+          print(a[i], a[j])
+          ```
+        options:
+          - key: a
+            label: "2 11"
+          - key: b
+            label: "1 15"
+          - key: c
+            label: "4 7"
+          - key: d
+            label: "2 15"
+        answer: a
+        explanation: |
+          1 + 15 = 16 is too big, so `j` moves to 11. 1 + 11 = 12 is too small, so `i` moves to 2.
+          2 + 11 = 13 matches. The pair 4 and 7 is not reached, and it sums to 11 anyway.
+      - slug: dsa-a2-window-negative
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A shrinking sliding window finds the shortest subarray with sum at least `s`. Why does it give
+          wrong answers when the array may contain negative numbers?
+        options:
+          - key: a
+            label: Python cannot add negative numbers inside a loop
+          - key: b
+            label: The window becomes O(n²)
+          - key: c
+            label: The array must be sorted for any window method
+          - key: d
+            label: Removing an item from the left no longer always lowers the total, so shrinking can skip valid windows
+        answer: d
+        explanation: |
+          The window logic assumes that adding an item raises the total and removing one lowers it. With
+          negative values that monotonic behaviour breaks, so decisions to grow or shrink can be wrong.
+          Prefix sums with a sorted structure or a deque are used instead. Sorting would destroy the
+          "consecutive" requirement.
+      - slug: dsa-a2-missing-base-case
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What happens when `countdown(3)` is called?
+
+          ```python
+          def countdown(n):
+              print(n)
+              countdown(n - 1)
+          ```
+        options:
+          - key: a
+            label: It prints 3, 2, 1 and stops
+          - key: b
+            label: It prints 3, 2, 1, 0, -1, ... until Python raises RecursionError
+          - key: c
+            label: It prints 3 and stops
+          - key: d
+            label: It runs forever without any error
+        answer: b
+        explanation: |
+          There is no base case, so every call makes another call. Python limits the call stack depth
+          (about 1,000 by default) and raises `RecursionError`, so it does not run forever.
+      - slug: dsa-a2-recursion-digits
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What does `f(4071)` return?
+
+          ```python
+          def f(n):
+              if n < 10:
+                  return n
+              return f(n // 10) + n % 10
+          ```
+        options:
+          - key: a
+            label: "4071"
+          - key: b
+            label: "1704"
+          - key: c
+            label: "12"
+          - key: d
+            label: "11"
+        answer: c
+        explanation: |
+          `n % 10` is the last digit and `n // 10` drops it, so `f` adds the digits: 4 + 0 + 7 + 1 = 12.
+          The base case returns a single digit unchanged.
+      - slug: dsa-a2-stable-algorithm
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Applicants are already sorted by name. You now sort them by test score and need applicants with
+          equal scores to stay in name order. Which algorithm guarantees this?
+        options:
+          - key: a
+            label: Merge sort
+          - key: b
+            label: Heap sort
+          - key: c
+            label: Quick sort with a random pivot
+          - key: d
+            label: Selection sort with swaps
+        answer: a
+        explanation: |
+          Merge sort is stable when the merge takes from the left half on ties. Heap sort, typical quick
+          sort and swap-based selection sort can reorder equal keys. Python's built-in sort is also stable.
+      - slug: dsa-a2-linked-front-insert
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          You must insert many items at the **front** of a sequence. Which pair of costs per insert is correct?
+        options:
+          - key: a
+            label: "Python list: O(1); singly linked list: O(n)"
+          - key: b
+            label: "Python list: O(log n); singly linked list: O(1)"
+          - key: c
+            label: "Both O(1)"
+          - key: d
+            label: "Python list: O(n); singly linked list: O(1)"
+        answer: d
+        explanation: |
+          `list.insert(0, x)` shifts every item one place: O(n). A linked list only creates a node and
+          points it at the old head: O(1). `collections.deque.appendleft` is also O(1).
+      - slug: dsa-a2-bst-sorted-insert
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          The keys 1, 2, 3, ..., n are inserted in this order into a plain (not self-balancing) binary search
+          tree. What is the worst-case cost of searching it afterwards?
+        options:
+          - key: a
+            label: O(1)
+          - key: b
+            label: O(n)
+          - key: c
+            label: O(log n)
+          - key: d
+            label: O(n log n)
+        answer: b
+        explanation: |
+          Each new key is larger than all previous keys, so it becomes a right child: the tree is a chain
+          of height `n`, and a search may walk all of it. O(log n) holds only for balanced trees.
+      - slug: dsa-a2-bst-inorder
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          Which traversal of a binary search tree visits the keys in increasing order?
+        options:
+          - key: a
+            label: Preorder (node, left, right)
+          - key: b
+            label: Postorder (left, right, node)
+          - key: c
+            label: Inorder (left, node, right)
+          - key: d
+            label: Level order (breadth-first)
+        answer: c
+        explanation: |
+          Everything in the left subtree is smaller than the node and everything in the right subtree is
+          larger, so left, node, right produces sorted order.
+      - slug: dsa-a2-heap-trace
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What does this print?
+
+          ```python
+          import heapq
+          h = [8, 3, 5, 1]
+          heapq.heapify(h)
+          heapq.heappush(h, 4)
+          out = [heapq.heappop(h) for _ in range(3)]
+          print(out)
+          ```
+        options:
+          - key: a
+            label: "[8, 5, 4]"
+          - key: b
+            label: "[1, 3, 4]"
+          - key: c
+            label: "[1, 3, 5]"
+          - key: d
+            label: "[8, 3, 5]"
+        answer: b
+        explanation: |
+          `heapify` builds a min-heap, so pops return the smallest values in order. The heap holds 1, 3, 4,
+          5 and 8, and three pops return 1, 3 and 4. Option (a) assumes a max-heap.
+      - slug: dsa-a2-top-k-choice
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A job portal receives millions of applications per day and must always show the 20 highest
+          match scores so far. Which approach uses the least memory while staying fast?
+        options:
+          - key: a
+            label: Store all scores in a list and sort it after every new application
+          - key: b
+            label: Keep a min-heap of the 20 best scores; replace its root when a better score arrives
+          - key: c
+            label: Keep a max-heap of all scores and pop 20 items each time
+          - key: d
+            label: Keep a hash set of all scores
+        answer: b
+        explanation: |
+          A size-20 min-heap stores only 20 scores, and each new score costs O(log 20). Sorting or a heap of
+          all scores keeps millions of items, and a hash set has no order at all.
+  - slug: dsa-level-3
+    title: Data Structures and Algorithms, Level 3
+    level: 3
+    durationSeconds: 1500
+    passPercent: 70
+    questions:
+      - slug: dsa-a3-directed-cycle
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          While detecting cycles in a **directed** graph with DFS, when does reaching an already-seen
+          neighbour prove a cycle?
+        options:
+          - key: a
+            label: Whenever the neighbour has been visited before at any time
+          - key: b
+            label: Only when the neighbour has more than one incoming edge
+          - key: c
+            label: Only when the neighbour is still on the current DFS path (grey)
+          - key: d
+            label: Only when the neighbour is the start node
+        answer: c
+        explanation: |
+          An edge back to a node on the current path closes a loop. A node that is already finished
+          (black) can be reached again through a different branch, as in a diamond shape, without any cycle.
+          That is why one visited set is not enough for directed graphs.
+      - slug: dsa-a3-kahn-leftover
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Kahn's algorithm finishes but has output only 6 of 9 nodes. What does this mean?
+        options:
+          - key: a
+            label: The graph contains a cycle, so no topological order exists
+          - key: b
+            label: The graph is disconnected
+          - key: c
+            label: The remaining 3 nodes can be appended in any order
+          - key: d
+            label: The queue should have been a stack
+        answer: a
+        explanation: |
+          The 3 remaining nodes never reached indegree 0: each waits on another remaining node, which only
+          happens in a cycle. A disconnected acyclic graph still outputs every node, because isolated nodes
+          start with indegree 0.
+      - slug: dsa-a3-topo-order
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Build steps have these dependencies (`x -> y` means x must finish before y):
+          `fetch -> compile`, `compile -> test`, `fetch -> lint`, `lint -> test`, `test -> deploy`.
+          Which order is valid?
+        options:
+          - key: a
+            label: fetch, compile, test, lint, deploy
+          - key: b
+            label: fetch, lint, compile, test, deploy
+          - key: c
+            label: compile, fetch, lint, test, deploy
+          - key: d
+            label: fetch, lint, test, compile, deploy
+        answer: b
+        explanation: |
+          `test` needs both `compile` and `lint` first, and `deploy` comes last. Option (a) runs test before
+          lint, (c) compiles before fetching, and (d) tests before compiling.
+      - slug: dsa-a3-dijkstra-distance
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Two-way roads with travel minutes: A-B 7, A-C 2, C-B 3, B-D 1, C-D 9, D-E 4.
+          What is the shortest time from A to E?
+        options:
+          - key: a
+            label: "15"
+          - key: b
+            label: "12"
+          - key: c
+            label: "10"
+          - key: d
+            label: "13"
+        answer: c
+        explanation: |
+          The best route is A-C (2), C-B (3), B-D (1), D-E (4): 10 minutes. The direct A-B road gives
+          7 + 1 + 4 = 12, and A-C-D-E gives 2 + 9 + 4 = 15. Dijkstra finds 10 by always expanding the closest
+          unfinished stop.
+      - slug: dsa-a3-dijkstra-cost
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is the time complexity of Dijkstra's algorithm with a binary heap on a graph with `V` nodes
+          and `E` edges?
+        options:
+          - key: a
+            label: O(V + E)
+          - key: b
+            label: O((V + E) log V)
+          - key: c
+            label: O(V · E)
+          - key: d
+            label: O(V³)
+        answer: b
+        explanation: |
+          Each edge relaxation may push onto the heap, and each push or pop costs O(log V). O(V + E) is BFS
+          on an unweighted graph, O(V · E) is Bellman-Ford, and O(V³) is Floyd-Warshall.
+      - slug: dsa-a3-bfs-or-dijkstra
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          In a metro map every hop between adjacent stations counts as exactly one unit. Which algorithm
+          finds the fewest hops most simply and efficiently?
+        options:
+          - key: a
+            label: Breadth-first search
+          - key: b
+            label: Depth-first search
+          - key: c
+            label: Bellman-Ford
+          - key: d
+            label: Topological sort
+        answer: a
+        explanation: |
+          With equal weights, BFS reaches nodes in order of hop count in O(V + E). Dijkstra would also be
+          correct but adds a heap for no benefit. DFS does not guarantee the fewest hops.
+      - slug: dsa-a3-union-find-fit
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A social app receives a stream of "A and B are now friends" events, mixed with questions "are X
+          and Y in the same friend circle?". Friendships are never removed. Which structure fits best?
+        options:
+          - key: a
+            label: Run BFS from X for every question
+          - key: b
+            label: A min-heap of user IDs
+          - key: c
+            label: A sorted list of all friendships
+          - key: d
+            label: Union-find with union by size and path compression
+        answer: d
+        explanation: |
+          Union-find merges circles and answers "same circle?" in nearly O(1) per operation. Running BFS for
+          each question costs O(V + E) every time. Union-find works here because friendships are only added.
+      - slug: dsa-a3-stairs-ways
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          You climb a staircase taking 1, 2 or 3 steps at a time. With `ways[0] = 1` and
+          `ways[i] = ways[i-1] + ways[i-2] + ways[i-3]` (treating negative indices as 0), how many ways
+          are there to climb 5 steps?
+        options:
+          - key: a
+            label: "8"
+          - key: b
+            label: "13"
+          - key: c
+            label: "11"
+          - key: d
+            label: "15"
+        answer: b
+        explanation: |
+          The values are ways[0..5] = 1, 1, 2, 4, 7, 13. Option (a) is the answer when only 1 or 2 steps
+          are allowed.
+      - slug: dsa-a3-coin-dp
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          Coins are worth 1, 5, 6 and 9 (a fictional system). What is the fewest number of coins that make
+          exactly 11, and how many does the largest-coin-first greedy method use?
+        options:
+          - key: a
+            label: "Fewest 3, greedy 3"
+          - key: b
+            label: "Fewest 2, greedy 2"
+          - key: c
+            label: "Fewest 3, greedy 2"
+          - key: d
+            label: "Fewest 2, greedy 3"
+        answer: d
+        explanation: |
+          5 + 6 = 11 uses 2 coins. Greedy takes 9, then 1 and 1: 3 coins. DP over amounts 0 to 11 finds the
+          true minimum; greedy is not safe for arbitrary coin systems.
+      - slug: dsa-a3-knapsack-pseudo
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          The DP for 0/1 knapsack runs in O(n · W) for `n` items and capacity `W`. Why is it impractical
+          when `W` is 10¹²?
+        options:
+          - key: a
+            label: Because the table has about n × 10¹² entries; the cost depends on the value of W, not just the input length
+          - key: b
+            label: Because DP cannot handle more than 1,000 items
+          - key: c
+            label: Because knapsack must be solved greedily for large capacities
+          - key: d
+            label: Because O(n · W) is exponential in n
+        answer: a
+        explanation: |
+          O(n · W) is pseudo-polynomial: W is a number that takes only about 40 bits to write, yet the
+          table needs W columns. For huge W, other methods are needed, such as DP over values or
+          meet-in-the-middle for small n. Greedy is still incorrect for 0/1 knapsack.
+      - slug: dsa-a3-greedy-proof
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A teammate proposes a greedy rule for a scheduling problem. It passes the sample tests. What is
+          the most reliable next step before coding it?
+        options:
+          - key: a
+            label: Submit it; passing samples shows it is correct
+          - key: b
+            label: Replace it with backtracking, since greedy is never correct
+          - key: c
+            label: Search small cases for a counter-example and try an exchange argument showing an optimal answer can include the greedy choice
+          - key: d
+            label: Add memoization to the greedy loop
+        answer: c
+        explanation: |
+          One counter-example disproves a greedy rule, and an exchange argument supports it. Samples are
+          too few to prove correctness. Greedy is often correct (for example earliest finishing time for
+          interval scheduling), so rejecting it outright wastes a simple solution.
+      - slug: dsa-a3-range-sum-choice
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          An array of 200,000 daily sales never changes. You must answer 200,000 questions "total sales from
+          day l to day r". Which approach is best?
+        options:
+          - key: a
+            label: Sum the slice for each question
+          - key: b
+            label: Build prefix sums once, then answer each question with one subtraction
+          - key: c
+            label: Sort the array, then use binary search for each question
+          - key: d
+            label: Store every possible (l, r) total in a dictionary
+        answer: b
+        explanation: |
+          Prefix sums cost O(n) to build and O(1) per question: O(n + q) overall. Summing each slice is
+          O(n · q), about 4 × 10¹⁰ steps. Sorting destroys day order, and storing all pairs needs O(n²) memory.
+      - slug: dsa-a3-structure-scenario
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A ride-sharing dispatcher receives requests continuously and must always assign the **oldest
+          waiting request with the highest priority level** (levels 1 to 3; level 3 first, then by arrival
+          time). Which structure handles both insertion and removal in O(log n)?
+        options:
+          - key: a
+            label: A plain FIFO queue
+          - key: b
+            label: A stack
+          - key: c
+            label: A hash map from request ID to request
+          - key: d
+            label: A heap ordered by (negative level, arrival time)
+        answer: d
+        explanation: |
+          A heap keyed by `(-level, arrival_time)` pops the highest level first, and the oldest within that
+          level, with O(log n) push and pop. A FIFO queue ignores levels, a stack serves the newest request,
+          and a hash map has no ordering. Three FIFO queues, one per level, would also work in O(1).

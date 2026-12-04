@@ -91,7 +91,7 @@ class LearningIntegrationTest extends IntegrationTest {
         String sqlTrackId = trackId("sql");
         String track = student.get("/api/v1/tracks/" + sqlTrackId).andExpect(status().isOk())
                 .andExpect(jsonPath("$.skill.slug").value("sql"))
-                .andExpect(jsonPath("$.lessonCount").value(2))
+                .andExpect(jsonPath("$.lessonCount").value(sqlLessons()))
                 .andExpect(jsonPath("$.modules[0].lessons[0].slug").value("select-where-order-by"))
                 .andExpect(jsonPath("$.modules[0].lessons[0].completed").value(false))
                 .andReturn().getResponse().getContentAsString();
@@ -109,7 +109,7 @@ class LearningIntegrationTest extends IntegrationTest {
         assertThat((String) JsonPath.read(lesson, "$.bodyMarkdown")).startsWith("# SELECT, WHERE and ORDER BY");
         student.get("/api/v1/lessons/" + second).andExpect(status().isOk())
                 .andExpect(jsonPath("$.previousLessonId").value(first))
-                .andExpect(jsonPath("$.nextLessonId").doesNotExist());
+                .andExpect(jsonPath("$.nextLessonId").value(lessonId("distinct-limit-and-filter-patterns")));
     }
 
     @Test
@@ -181,7 +181,7 @@ class LearningIntegrationTest extends IntegrationTest {
         jdbc.update("UPDATE lessons SET published = false WHERE slug = 'select-where-order-by'");
         student.get("/api/v1/lessons/" + lesson).andExpect(status().isNotFound());
         student.put(path, "{\"completed\":true}").andExpect(status().isNotFound());
-        student.get("/api/v1/tracks/" + trackId("sql")).andExpect(jsonPath("$.lessonCount").value(1));
+        student.get("/api/v1/tracks/" + trackId("sql")).andExpect(jsonPath("$.lessonCount").value(sqlLessons() - 1));
         student.get("/api/v1/lessons/" + lessonId("joins-and-grouping"))
                 .andExpect(jsonPath("$.previousLessonId").doesNotExist());
 
@@ -195,6 +195,14 @@ class LearningIntegrationTest extends IntegrationTest {
         ApiClient student = client();
         student.registerStudent(email, "Learner").andExpect(status().isCreated());
         return student;
+    }
+
+    /** Lessons of the SQL track in the imported content, published or not. */
+    private int sqlLessons() {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM lessons l JOIN modules m ON m.id = l.module_id JOIN tracks t ON t.id = m.track_id
+                WHERE t.slug = 'sql'
+                """, Integer.class);
     }
 
     private String trackId(String slug) {

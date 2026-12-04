@@ -74,6 +74,7 @@ Who owns what, how the team works, what is left and which proposals are still op
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.
 6. ~~Propose whether learning content and platform tests load without the demo seed, for the team to decide.~~ Written: [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md). Waiting for the team's decision.
+7. ~~Zero-to-job-ready content for programming, DSA and SQL: 20–22 lessons each, about 45 practice questions each and platform tests for levels 1, 2 and 3.~~ Done on `feature/zero-to-hero-content`. The importer accepts an `assessments` list (one test per level); the other four tracks can use the same format.
 
 **Mim**
 - The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. The invitation API is ready: `GET /organizations/{orgId}/assessments` for the published tests, `POST …/assessments/{testId}/invitations` to invite, and `GET /organizations/{orgId}/applications/{applicationId}/invitations` for the applicant page (see API.md, Company tests).

@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,8 +36,9 @@ import java.util.regex.Pattern;
  *       them. To change a question, give it a new slug.</li>
  *   <li>Each file is imported in its own transaction. A file with an unknown skill, raw HTML or a malformed
  *       structure is rolled back and reported; the other files still load.</li>
- *   <li>Each file's platform assessment is insert-only by slug and published at once: its questions (purpose
- *       ASSESSMENT), points, duration and pass mark are frozen. To change a test, give it a new slug.</li>
+ *   <li>A file has one platform assessment ({@code assessment}) or one per level ({@code assessments}). Each is
+ *       insert-only by slug and published at once: its questions (purpose ASSESSMENT), points, duration and pass
+ *       mark are frozen. To change a test, give it a new slug.</li>
  * </ul>
  */
 @Component
@@ -155,13 +157,39 @@ public class LearningContentImporter {
         for (Map<String, Object> question : list(fixture.get("practice"), file + " practice")) {
             newQuestions += importQuestion(question, skillId, "PRACTICE", now, file) ? 1 : 0;
         }
-        Map<String, Object> assessment = map(fixture.get("assessment"), file + " assessment");
-        List<Map<String, Object>> testQuestions = list(assessment.get("questions"), file + " assessment questions");
-        for (Map<String, Object> question : testQuestions) {
-            newQuestions += importQuestion(question, skillId, "ASSESSMENT", now, file) ? 1 : 0;
+        for (Map<String, Object> assessment : assessments(fixture, file)) {
+            List<Map<String, Object>> testQuestions = list(assessment.get("questions"), file + " assessment questions");
+            for (Map<String, Object> question : testQuestions) {
+                newQuestions += importQuestion(question, skillId, "ASSESSMENT", now, file) ? 1 : 0;
+            }
+            importAssessment(assessment, testQuestions, skillId, now, file);
         }
-        importAssessment(assessment, testQuestions, skillId, now, file);
         return new FileResult(lessonCount, newQuestions);
+    }
+
+    /**
+     * The file's platform tests: either one {@code assessment} or an {@code assessments} list (one test per level),
+     * never both, and at most one test per level.
+     */
+    static List<Map<String, Object>> assessments(Map<String, Object> fixture, String file) {
+        boolean single = fixture.containsKey("assessment");
+        boolean many = fixture.containsKey("assessments");
+        if (single == many) {
+            throw new ContentException(file + " needs either assessment or assessments");
+        }
+        List<Map<String, Object>> result = single
+                ? List.of(map(fixture.get("assessment"), file + " assessment"))
+                : list(fixture.get("assessments"), file + " assessments");
+        if (result.isEmpty()) {
+            throw new ContentException(file + " needs at least one assessment");
+        }
+        Set<Object> levels = new HashSet<>();
+        for (Map<String, Object> assessment : result) {
+            if (!levels.add(assessment.get("level"))) {
+                throw new ContentException(file + " has two assessments with level " + assessment.get("level"));
+            }
+        }
+        return result;
     }
 
     /** Inserts the published platform test once. An existing test with this slug is never changed. */

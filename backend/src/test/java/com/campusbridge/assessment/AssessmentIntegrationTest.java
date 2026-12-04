@@ -22,6 +22,8 @@ class AssessmentIntegrationTest extends IntegrationTest {
 
     private static final String TESTS = "/api/v1/assessments";
     private static final String ATTEMPTS = "/api/v1/attempts";
+    /** Level 1 for every track, plus levels 2 and 3 for programming, DSA and SQL. */
+    private static final int PLATFORM_TESTS = 13;
 
     @Autowired
     SkillCatalog catalog;
@@ -39,10 +41,10 @@ class AssessmentIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void importsOnePublishedPlatformTestPerTrackOnceAndListsThemWithoutKeys() throws Exception {
+    void importsPublishedPlatformTestsOnceAndListsThemWithoutKeys() throws Exception {
         assertThat(importer.importAll().failedFiles()).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM assessments WHERE type = 'PLATFORM' AND status = 'PUBLISHED'",
-                Integer.class)).isEqualTo(7);
+                Integer.class)).isEqualTo(PLATFORM_TESTS);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM assessment_questions aq JOIN questions q ON q.id = aq.question_id
                 WHERE q.purpose <> 'ASSESSMENT'
@@ -50,7 +52,7 @@ class AssessmentIntegrationTest extends IntegrationTest {
 
         ApiClient student = student("tests-list@example.com");
         String list = student.get(TESTS).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$.length()").value(PLATFORM_TESTS))
                 .andExpect(jsonPath("$[0].skill.slug").value("programming-fundamentals"))
                 .andExpect(jsonPath("$[0].level").value(1))
                 .andExpect(jsonPath("$[0].standing.state").value("NOT_STARTED"))
@@ -245,6 +247,30 @@ class AssessmentIntegrationTest extends IntegrationTest {
         recruiter.get("/api/v1/students/me/evidence").andExpect(status().isForbidden());
 
         client().get(TESTS).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aHigherLevelTestRaisesTheVerifiedLevelAndALowerPassNeverLowersIt() throws Exception {
+        ApiClient student = student("tests-levels@example.com");
+        for (String slug : List.of("sql-level-2", "sql-level-1")) {
+            String testId = testId(slug);
+            String attemptId = start(student, testId);
+            keys(testId).forEach((question, key) -> {
+                try {
+                    student.put(ATTEMPTS + "/" + attemptId + "/answers/" + question, "{\"optionKey\":\"" + key + "\"}")
+                            .andExpect(status().isOk());
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            student.post(ATTEMPTS + "/" + attemptId + "/submit", null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.outcome").value("PASSED"))
+                    .andExpect(jsonPath("$.percent").value(100.0))
+                    .andExpect(jsonPath("$.evidence.verifiedLevel").value(2));
+        }
+        student.get("/api/v1/students/me/skills").andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == 'sql')].verifiedLevel").value(2));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM skill_evidence", Integer.class)).isEqualTo(2);
     }
 
     private ApiClient student(String email) throws Exception {

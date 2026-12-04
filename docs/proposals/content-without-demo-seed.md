@@ -8,7 +8,7 @@ One flag, `DEMO_SEED_ENABLED`, controls three different kinds of data:
 
 | What | Loaded by | Kind |
 | --- | --- | --- |
-| 7 tracks, 14 lessons, 67 practice and test questions, 7 published platform tests | `LearningContentSeedRunner` → `LearningContentImporter` (`demo/learning/*.yml`) | Product content: the curriculum itself |
+| 7 tracks, 72 lessons, 251 practice and test questions, 13 published platform tests | `LearningContentSeedRunner` → `LearningContentImporter` (`demo/learning/*.yml`) | Product content: the curriculum itself |
 | Demo student, recruiter and admin accounts with `DEMO_PASSWORD` | `admin.DemoSeedRunner` | Demo data |
 | Demo organizations and 8 demo jobs | `recruitment.RecruitmentDemoSeed` | Demo data |
 
