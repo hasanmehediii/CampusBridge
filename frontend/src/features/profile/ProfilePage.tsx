@@ -61,7 +61,7 @@ function ProfileHeader({ student }: { student?: StudentProfile }) {
   const sections = [
     { id: 'profile-details', label: t.profile.academicHeading },
     { id: 'profile-cvs', label: t.profile.cvsHeading },
-    { id: 'profile-skills', label: t.profile.skillsHeading },
+    { id: 'profile-skills', label: t.profile.skillLevelsLink },
   ];
 
   return (

@@ -224,6 +224,7 @@ export interface TranslationTree {
     uploadedPrefix: string;
     confirmDeleteCv: string;
     skillsHeading: string;
+    skillLevelsLink: string;
     skillsSubtitle: string;
     loadingSkills: string;
     noSkillsTitle: string;
@@ -623,6 +624,7 @@ export const translations: Record<Language, TranslationTree> = {
       uploadedPrefix: 'uploaded',
       confirmDeleteCv: 'Delete',
       skillsHeading: 'Skills',
+      skillLevelsLink: 'Skill levels',
       skillsSubtitle: 'Verified skills come from passed platform assessments. Job matching uses these verified levels.',
       loadingSkills: 'Loading skills…',
       noSkillsTitle: 'No skills yet',
@@ -1022,6 +1024,7 @@ export const translations: Record<Language, TranslationTree> = {
       uploadedPrefix: 'আপলোড হয়েছে',
       confirmDeleteCv: 'মুছে ফেলবেন',
       skillsHeading: 'দক্ষতা',
+      skillLevelsLink: 'দক্ষতার স্তর',
       skillsSubtitle: 'প্ল্যাটফর্ম অ্যাসেসমেন্টে উত্তীর্ণ হলে যাচাইকৃত দক্ষতা অর্জিত হয়। জব ম্যাচিংয়ে এই যাচাইকৃত স্তর ব্যবহার করা হয়।',
       loadingSkills: 'দক্ষতা লোড হচ্ছে…',
       noSkillsTitle: 'এখনো কোনো দক্ষতা যুক্ত হয়নি',
