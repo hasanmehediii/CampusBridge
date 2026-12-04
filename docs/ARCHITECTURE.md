@@ -49,7 +49,7 @@ flowchart LR
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 19, TypeScript (strict), Vite 7, Tailwind 4, React Router 7, TanStack Query 5, react-markdown; Monaco lazy-loaded (planned) |
+| Frontend | React 19, TypeScript (strict), Vite 7, Tailwind 4, React Router 7, TanStack Query 5, react-markdown; Monaco 0.53 bundled (no CDN) and lazy-loaded on coding questions |
 | Backend | Java 21, Spring Boot 3.5 (Web, Security, Validation, JDBC/JPA, Actuator), Flyway, Maven Wrapper |
 | Data | PostgreSQL 17; CVs on a private volume behind `StoragePort` |
 | Tests | JUnit 5, MockMvc, Testcontainers PostgreSQL, Vitest, Playwright |
