@@ -5,6 +5,7 @@ import com.campusbridge.common.PageResponse;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
 import com.campusbridge.judge.JudgePort;
+import com.campusbridge.judge.JudgePort.Language;
 import com.campusbridge.judge.OutputNormalizer;
 import com.campusbridge.judge.SubmissionState;
 import com.campusbridge.practice.PracticeRepository.AnswerRow;
@@ -25,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -70,10 +73,14 @@ public class PracticeService {
         QuestionRow q = repository.findById(questionId).orElseThrow(() -> ApiException.notFound("Question"));
         boolean mcq = "MCQ".equals(q.kind());
         List<OptionResponse> options = mcq ? repository.findOptions(q.id()) : List.of();
-        List<SampleCase> samples = mcq ? List.of() : repository.findCodingCases(q.id(), false).stream()
-                .map(test -> new SampleCase(test.input(), test.expected())).toList();
+        List<SampleCase> samples = mcq ? List.of() : repository.findSampleCases(q.id());
+        var defaultLanguage = Language.fromSlug(q.language());
+        Set<Language> available = mcq || defaultLanguage.isEmpty() ? Set.of() : judge.availableLanguages();
+        List<String> availableLanguages = Arrays.stream(Language.values()).filter(available::contains)
+                .map(Language::slug).toList();
         return new PracticeQuestionDetail(q.id(), q.kind(), q.label(), q.difficulty(), q.points(), q.skill(),
-                q.prompt(), options, q.language(), samples, supportsPython(q) && judge.available());
+                q.prompt(), options, q.language(), samples, defaultLanguage.filter(available::contains).isPresent(),
+                availableLanguages);
     }
 
     @Transactional(readOnly = true)
@@ -94,15 +101,18 @@ public class PracticeService {
     public CodeRunResult runCode(CurrentUser user, UUID questionId, CodeRunRequest request) {
         requireStudent(user);
         QuestionRow question = repository.findById(questionId).orElseThrow(() -> ApiException.notFound("Question"));
-        if (!supportsPython(question)) {
-            throw ApiException.badRequest("UNSUPPORTED_QUESTION_KIND", "Code execution is available for Python 3 practice");
+        var defaultLanguage = Language.fromSlug(question.language());
+        if (!"CODING".equals(question.kind()) || defaultLanguage.isEmpty()) {
+            throw ApiException.badRequest("UNSUPPORTED_QUESTION_KIND", "Code execution is available for coding practice questions");
         }
+        Language language = request.language() == null ? defaultLanguage.get() : Language.fromSlug(request.language())
+                .orElseThrow(() -> ApiException.badRequest("UNSUPPORTED_LANGUAGE", "Choose Python 3, Java or JavaScript"));
         if (exceedsBytes(request.source(), MAX_SOURCE_BYTES)) {
-            throw ApiException.badRequest("SOURCE_TOO_LARGE", "Use at most 32 KiB of Python source");
+            throw ApiException.badRequest("SOURCE_TOO_LARGE", "Use at most 32 KiB of source code");
         }
         boolean grade = request.mode() == CodeRunMode.GRADE;
         List<CodingCase> cases = casesFor(questionId, request, grade);
-        List<JudgePort.Result> executions = judge.runPython(request.source(), cases.stream().map(CodingCase::input).toList());
+        List<JudgePort.Result> executions = judge.run(language, request.source(), cases.stream().map(CodingCase::input).toList());
         if (cases.size() != executions.size() || executions.stream().anyMatch(result -> !result.state().isVerdict())) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_UNAVAILABLE", "The code judge did not finish the run");
         }
@@ -144,10 +154,6 @@ public class PracticeService {
             throw ApiException.conflict("INVALID_OFFICIAL_CASES", "This question needs between 1 and 10 official test cases");
         }
         return stored;
-    }
-
-    private static boolean supportsPython(QuestionRow question) {
-        return "CODING".equals(question.kind()) && "python3".equalsIgnoreCase(question.language());
     }
 
     private static boolean exceedsBytes(String text, int limit) {

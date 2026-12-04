@@ -21,7 +21,7 @@ CampusBridge connects job requirements to measured skill evidence. Jobs state th
 | Identity | Student, recruiter, admin; organization membership; admin approval | Email verification, SSO |
 | Profile | Academic profile, private PDF CV, declared skills, links | CV parsing, portfolio checks |
 | Learning | 7 tracks, lessons, progress, interactive labs | Adaptive recommendations, peer mentoring |
-| Practice | MCQs with explanations and a Python 3 workspace with sample and custom cases. Execution requires a verified private judge | More languages |
+| Practice | MCQs with explanations and Python 3, Java and JavaScript coding practice with sample and custom cases. Execution requires a verified private judge | Additional runtimes |
 | Assessment | Timed theory tests, server grading, verified evidence, company tests | Question pools, manual rubric grading |
 | Recruitment | Job CRUD, filters, explained match, apply, applicant review | Notifications, interviews, exports |
 | Admin | Organization approval | Moderation, analytics |
@@ -115,7 +115,8 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 | V2 learning, questions, progress | Sojib | `tracks`, `modules`, `lessons`, `lesson_progress`, `questions` (`purpose` PRACTICE/ASSESSMENT, `explanation_md`, private `answer_key_json`), `question_options`, `coding_cases` (`hidden`, `weight`) |
 | V3 assessments, evidence | Sojib | `assessments` (PLATFORM or COMPANY, frozen once published), `assessment_questions`, `assessment_invitations`, `attempts` (one open attempt per student and test), `answers`, `skill_evidence` (one row per passed platform attempt) |
 | V4 jobs, applications | Mim | `jobs`, `job_skills`, `applications` (jsonb requirement snapshot, unique job/student), `application_events` |
-| V5 judge **(planned)** | Sojib | `submissions`, `judge_jobs` (lease, retries, state) |
+| V5 company test invitations | Sojib | Links `assessment_invitations` to `applications` |
+| V6 demo coding fixtures | Sojib | `demo_coding_references`, `demo_coding_case_results` |
 
 **Ordering notes:**
 - V4 was applied before V3, so Flyway runs with `out-of-order: true`: a database created in between applies V3 after V4. V3 does not reference `applications`; V5 then adds the `assessment_invitations.application_id` foreign key; the column stays nullable.
@@ -124,7 +125,7 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 
 ### Table map
 
-All 25 tables and how they connect. Arrows follow foreign keys; the dotted line has no foreign key yet. The detailed diagrams below list each table's columns. They leave out `created_at`, `updated_at` and the optimistic-lock `version` columns.
+Arrows show relationships between the tables. Detailed diagrams omit `created_at`, `updated_at` and the optimistic-lock `version` columns.
 
 ```mermaid
 erDiagram
@@ -143,6 +144,8 @@ erDiagram
   skills ||--o{ questions : ""
   questions ||--o{ question_options : ""
   questions ||--o{ coding_cases : ""
+  questions ||--o| demo_coding_references : "reference source"
+  coding_cases ||--o| demo_coding_case_results : "fixture output"
   assessments ||--|{ assessment_questions : freezes
   questions ||--o{ assessment_questions : ""
   assessments ||--o{ assessment_invitations : ""
@@ -157,7 +160,7 @@ erDiagram
   student_profiles ||--o{ applications : submits
   cv_files ||--o{ applications : "snapshot of"
   applications ||--|{ application_events : history
-  applications |o..o{ assessment_invitations : "application_id"
+  applications |o--o{ assessment_invitations : "application_id"
 ```
 
 ### V1: identity, organizations and profiles (Akram)
@@ -659,17 +662,21 @@ sequenceDiagram
 
 ## 8. Code execution
 
-The Monaco workspace keeps drafts and custom cases in the browser. With a judge available, **Run code** runs sample or custom inputs and displays stdout, stderr, compiler diagnostics and per-case verdicts. **Submit for grading** checks official cases, including hidden cases, and returns the overall verdict plus public sample results. Practice runs create no skill evidence.
+The Monaco workspace lets students pick Python 3, Java or JavaScript (Node.js) on the same coding question. Drafts are kept per question and language, while custom cases are shared across languages. With a judge available, **Run code** runs sample or custom inputs and displays stdout, stderr, compiler diagnostics and per-case verdicts. **Submit for grading** checks official cases, including hidden cases, and returns the overall verdict plus public sample results. Practice runs create no skill evidence.
+
+When the judge is unavailable, **Compare output** compares pasted text with the expected text for public samples and custom cases. The comparison stays in the browser and uses the same whitespace rules as the judge. Live execution and official grading require the private judge below.
+
+The demo seed stores a private Python reference and its fixture outputs for each seeded coding practice problem. The browser displays seeded demo output for public samples. The live run endpoint continues to use the judge and its grading cases.
 
 The earlier `POST /submissions` queue design remains planned for timed assessments. Practice uses `POST /practice/questions/{questionId}/code-runs`, an immediate-feedback endpoint under `/api/v1` with a bounded wait. CampusBridge polls the external judge and stores no practice submissions. A judge timeout or failure returns 503. Coding in timed assessments is disabled.
 
 ### Enable a private practice judge
 
 1. Use a patched Judge0 CE (1.13.1 or later) on a separate disposable Linux host with private HTTPS access from the CampusBridge API. Verify host isolation and deny submission egress and access to CampusBridge networks, credentials, storage, host mounts and the Docker socket. Configure short retention for requests and results. [Judge0 releases](https://github.com/judge0/judge0/releases)
-2. On that host, configure `AUTHN_TOKEN` with the default `X-Auth-Token` header. Set `ENABLE_NETWORK=false`, `ALLOW_ENABLE_NETWORK=false`, `ENABLE_CALLBACKS=false`, `ENABLE_ADDITIONAL_FILES=false`, `ENABLE_COMPILER_OPTIONS=false` and `ENABLE_COMMAND_LINE_ARGUMENTS=false`. Set `COUNT=2` and keep the queue bounded. Enable Python 3 (language ID 71). [Judge0 CE configuration](https://github.com/judge0/judge0/blob/v1.13.1/judge0.conf) · [Judge0 CE API](https://ce.judge0.com/)
+2. On that host, configure `AUTHN_TOKEN` with the default `X-Auth-Token` header. Set `ENABLE_NETWORK=false`, `ALLOW_ENABLE_NETWORK=false`, `ENABLE_CALLBACKS=false`, `ENABLE_ADDITIONAL_FILES=false`, `ENABLE_COMPILER_OPTIONS=false` and `ENABLE_COMMAND_LINE_ARGUMENTS=false`. Set `COUNT=2` and keep the queue bounded. Enable Python 3 (71), Java (62, `Main.java`) and JavaScript (63, Node.js). CampusBridge checks each runtime in `/languages` and the host's memory and process caps. [Judge0 CE configuration](https://github.com/judge0/judge0/blob/v1.13.1/judge0.conf) · [Judge0 CE runtimes](https://github.com/judge0/judge0/blob/v1.13.1/db/languages/active.rb)
 3. In CampusBridge's local `.env`, set `JUDGE_BASE_URL` to the private HTTPS base URL, set `JUDGE_API_TOKEN` to the matching token, and set `JUDGE_ENABLED=true`. Apply the Compose configuration with `docker compose up -d --build`. The adapter checks the reported version and safety settings before sending source. The operator must verify the host and network isolation independently.
 
-The default `JUDGE_ENABLED=false` keeps the editor and case fields available with execution controls disabled. The API limits Python 3 to 2 seconds of CPU time, 5 seconds of wall time and 128 MB of memory per case. A request takes up to ten cases and 32 KiB of source. The judge limits runtime files to 16 KiB and CampusBridge accepts up to two runs at a time. Never run student code through `Runtime.exec`, `ProcessBuilder`, a shell, `eval`, the app containers or the browser.
+The default `JUDGE_ENABLED=false` keeps the editor and case fields available with execution controls disabled. Each case gets 2 seconds of CPU time and 5 seconds of wall time. The requested memory and process or thread limits are 128000 KB and one for Python, 256000 KB and 64 for Java, and 256000 KB and 16 for Node.js. A request takes up to ten cases and 32 KiB of source. The judge limits runtime files to 16 KiB and CampusBridge accepts up to two runs at a time. Never run student code through `Runtime.exec`, `ProcessBuilder`, a shell, `eval`, the app containers or the browser.
 
 ## 9. Security and privacy
 
@@ -745,7 +752,7 @@ The default `JUDGE_ENABLED=false` keeps the editor and case fields available wit
 | --- | --- |
 | Architecture | Modular monolith, one database, same-origin gateway, judge as a separate trust boundary |
 | `skills` table | Created in V1 (Akram). Learning owns the catalog seed; `GET /skills` is served by `SkillController` |
-| Migration numbers | V1 identity, V2 learning, V3 assessments, V4 jobs, V5 judge. `audit_events` moved to V1. V4 shipped before V3 (§4) |
+| Migration numbers | V1 identity, V2 learning, V3 assessments, V4 jobs, V5 company invitations, V6 demo coding fixtures. V4 shipped before V3 (§4) |
 | CSRF | `GET /api/v1/auth/csrf` → `{headerName: "X-CSRF-TOKEN", token}`; refetch after login, logout and registration |
 | Current user | `CurrentUser(id, role)` from `@AuthenticationPrincipal AuthenticatedUser`. Errors through `ApiException` and `GlobalExceptionHandler` |
 | Skill catalog | Exactly the seven track skills, with the slugs in §5. A legacy `ai-ml-theory` row is renamed to `ai-ml` |
@@ -753,7 +760,7 @@ The default `JUDGE_ENABLED=false` keeps the editor and case fields available wit
 | Platform test results | Score only, no per-question correctness. A pass is final; a failure waits a configurable cooldown (24 hours by default) |
 | Migration order | Flyway `out-of-order: true`, because V3 shipped after V4 |
 | Admin bootstrap | From environment variables at startup; no default password |
-| Code judge | Optional Python 3 practice adapter. Execution defaults to off and practice creates no verified evidence |
+| Code judge | Optional Python 3, Java and JavaScript practice through private Judge0. Execution defaults to off and practice creates no verified evidence |
 | SQL | Labelled theory and output prediction; never executed |
 | Applicant view | No CGPA in the recruiter view or the match |
 | Questions | `explanation_md` added; practice and test questions are separate (`purpose`) |

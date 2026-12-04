@@ -56,12 +56,15 @@ async function openCodingQuestion(page: Page, alias: string) {
   test.skip(await empty.isVisible(), 'Demo learning content is not loaded (DEMO_SEED_ENABLED=false)');
   await coding.click();
 
-  await expect(page.getByRole('heading', { name: 'Your solution (python3)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your solution' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('python3');
 }
 
 test('a coding question saves custom cases and can use the configured judge', async ({ page }) => {
   const external: string[] = [];
+  const judgeRequests: string[] = [];
   page.on('request', (request) => {
+    if (request.url().endsWith('/code-runs')) judgeRequests.push(request.url());
     if (new URL(request.url()).origin !== new URL(page.url() || 'http://localhost').origin && page.url() !== 'about:blank') {
       external.push(request.url());
     }
@@ -73,6 +76,25 @@ test('a coding question saves custom cases and can use the configured judge', as
   const runCode = page.getByRole('button', { name: 'Run code', exact: true });
   const grade = page.getByRole('button', { name: 'Submit for grading' });
   const offline = await page.getByText('Code execution is unavailable.').isVisible();
+  const compareCase = page.getByText('Compare output for case 1 manually', { exact: true });
+  const pastedOutput = page.getByRole('textbox', { name: 'Paste your output for case 1', exact: true });
+  const compareButton = page.getByRole('button', { name: 'Compare output', exact: true });
+  const demo = page.getByText('Seeded demo output for case 1', { exact: true });
+  const demoCase = page.locator('details').filter({ has: demo });
+  await demo.click();
+  await expect(demoCase.getByText('Stored example from the Python 3 reference solution')).toBeVisible();
+  await expect(demoCase.locator('pre')).toHaveText(/^6\s*$/);
+  expect(judgeRequests).toEqual([]);
+  if (offline) {
+    await compareCase.click();
+    await pastedOutput.fill('6 \n\n');
+    await compareButton.click();
+    await expect(page.getByText('Output matches')).toBeVisible();
+    await pastedOutput.fill(' 6');
+    await expect(page.getByText('Output matches')).toHaveCount(0);
+    await compareButton.click();
+    await expect(page.getByText('Output differs')).toBeVisible();
+  }
   await page.getByLabel('Test cases for Run code').selectOption('CUSTOM');
   await page.getByRole('button', { name: 'Add test case' }).click();
   await page.getByLabel('Input 1', { exact: true }).fill('4\n1 2 -4 7\n');
@@ -84,13 +106,32 @@ test('a coding question saves custom cases and can use the configured judge', as
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText('input()\nprint(sum(x for x in map(int, input().split()) if x % 2 == 0))');
   await expect(page.getByText('Draft saved in this browser.')).toBeVisible();
-  await page.waitForTimeout(600);
+  const language = page.getByRole('combobox', { name: 'Language' });
+  await language.selectOption('java');
+  await expect(editor.locator('.view-lines')).toContainText('public class Main');
+  await editor.locator('.monaco-editor').click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('// Java draft');
+  await language.selectOption('javascript');
+  await expect(editor.locator('.view-lines')).toContainText('readFileSync');
+  await language.selectOption('java');
+  await expect(editor.locator('.view-lines')).toContainText('// Java draft');
   await page.reload();
+  await expect(language).toHaveValue('java');
+  await expect(editor.locator('.view-lines')).toContainText('// Java draft');
+  await language.selectOption('python3');
   await expect(editor.locator('.view-lines')).toContainText('print(sum(');
   await expect(page.getByLabel('Expected output 1', { exact: true })).toHaveValue('-2');
   if (offline) {
     await expect(runCode).toBeDisabled();
     await expect(grade).toBeDisabled();
+    await compareCase.click();
+    await pastedOutput.fill('-2\n');
+    await compareButton.click();
+    await expect(page.getByText('Output matches')).toBeVisible();
+    await page.getByLabel('Expected output 1', { exact: true }).fill('-3');
+    await expect(page.getByText('Output matches')).toHaveCount(0);
+    expect(judgeRequests).toEqual([]);
   } else {
     await runCode.click();
     await expect(page.getByRole('heading', { name: 'Last run' })).toBeVisible();
@@ -106,18 +147,21 @@ test('a coding question saves custom cases and can use the configured judge', as
 });
 
 test('the coding workspace renders judge responses and infrastructure failures from API fixtures', async ({ page }) => {
+  let availableLanguages = ['python3', 'java'];
   await page.route('**/api/v1/practice/questions/*', async (route) => {
     const response = await route.fetch();
     const question = await response.json();
-    await route.fulfill({ response, json: { ...question, judgeAvailable: true } });
+    await route.fulfill({ response, json: { ...question, judgeAvailable: availableLanguages.includes('python3'), availableLanguages } });
   });
 
   let nextStatus = 200;
+  const sourceText = { python3: 'print(2)', java: 'class Main', javascript: 'console.log(2)' } as const;
+  let language: keyof typeof sourceText = 'python3';
   await page.route('**/api/v1/practice/questions/*/code-runs', async (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
     expect(request.headers()['x-csrf-token']).toBeTruthy();
-    expect(request.postDataJSON()).toMatchObject({ source: expect.stringContaining('print(2)') });
+    expect(request.postDataJSON()).toMatchObject({ language, source: expect.stringContaining(sourceText[language]) });
     if (nextStatus === 503) {
       expect(request.postDataJSON()).toMatchObject({ mode: 'GRADE' });
       await route.fulfill({ status: 503, json: { code: 'JUDGE_UNAVAILABLE', message: 'Judge unavailable' } });
@@ -148,4 +192,31 @@ test('the coding workspace renders judge responses and infrastructure failures f
   const alert = page.getByRole('alert').filter({ hasText: 'The code judge could not finish this run.' });
   await expect(alert).toBeVisible();
   await expect(page.getByText('Some official tests failed')).toHaveCount(0);
+  await page.getByText('Compare output for case 1 manually', { exact: true }).click();
+  await page.getByRole('textbox', { name: 'Paste your output for case 1', exact: true }).fill('2\n');
+  await page.getByRole('button', { name: 'Compare output', exact: true }).click();
+  await expect(page.getByText('Output matches')).toBeVisible();
+
+  const picker = page.getByRole('combobox', { name: 'Language' });
+  await picker.selectOption('javascript');
+  await expect(page.getByText(/JavaScript \(Node.js\) is unavailable/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run code', exact: true })).toBeDisabled();
+  await picker.selectOption('java');
+  await page.getByTestId('code-editor').locator('.monaco-editor').click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('// Java request fixture');
+  nextStatus = 200;
+  language = 'java';
+  await page.getByRole('button', { name: 'Run code', exact: true }).click();
+  await expect(page.getByText('Program output')).toBeVisible();
+
+  availableLanguages = ['javascript'];
+  await page.reload();
+  await picker.selectOption('javascript');
+  await page.getByTestId('code-editor').locator('.monaco-editor').click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('\nconsole.log(2)');
+  language = 'javascript';
+  await page.getByRole('button', { name: 'Run code', exact: true }).click();
+  await expect(page.getByText('Program output')).toBeVisible();
 });

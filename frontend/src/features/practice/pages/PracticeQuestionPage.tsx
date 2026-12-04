@@ -23,19 +23,16 @@ export function PracticeQuestionPage() {
   const text = useLearnText();
 
   return (
-    <div className="relative">
-      <div
-        aria-hidden="true"
-        className="bg-cb-grid pointer-events-none absolute inset-x-0 top-0 h-72 [mask-image:linear-gradient(to_bottom,black,transparent)]"
-      />
-      <div className="relative mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
+      <div className={question.data?.kind === 'CODING' ? '' : 'mx-auto max-w-4xl'}>
         <Link
           to={`/practice${listContext(skill, page)}`}
-          className="text-sm font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-700 dark:text-emerald-300"
+          className="inline-flex items-center gap-2 rounded-lg py-2 text-sm font-semibold text-slate-600 transition hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300"
         >
-          ← {text.practice.back}
+          <ArrowIcon direction="left" className="size-4" />
+          {text.practice.back}
         </Link>
-        <div className="mt-6">
+        <div className="mt-3 sm:mt-4">
           {question.isPending ? (
             <LoadingState label={text.practice.loadingQuestion} />
           ) : question.isError ? (
@@ -59,24 +56,40 @@ function QuestionContent({
   page: number;
 }) {
   const text = useLearnText();
+  const coding = question.kind === 'CODING';
+  const kind = formatTemplate(text.practice.question, { kind: kindLabel(question.kind, text) });
+  // Promote a plain opening Markdown heading and leave formatted titles to the Markdown renderer.
+  const openingTitle = coding ? /^# ([^\r\n`*_[\]<>#]+)\r?\n/.exec(question.promptMarkdown) : null;
+  const prompt = openingTitle ? question.promptMarkdown.slice(openingTitle[0].length).trimStart() : question.promptMarkdown;
+
   return (
-    <article>
-      <header>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge>{question.skill.name}</Badge>
+    <article aria-labelledby="practice-question-title">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#102a28] via-[#103c35] to-[#0b4d40] px-5 py-6 text-white sm:px-8 sm:py-7">
+        <div aria-hidden="true" className="bg-cb-grid pointer-events-none absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_78%)]" />
+        {openingTitle && <p className="text-xs font-bold tracking-[0.16em] text-emerald-200 uppercase">{kind}</p>}
+        <h1 id="practice-question-title" className="mt-1 text-3xl font-extrabold tracking-tight wrap-break-word sm:text-4xl">
+          {openingTitle?.[1].trim() || kind}
+        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-50 ring-1 ring-white/20">
+            {question.skill.name}
+          </span>
           <Badge tone={difficultyTone[question.difficulty]}>{difficultyLabel(question.difficulty, text)}</Badge>
           {question.label && <Badge tone="warning">{question.label}</Badge>}
         </div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-          {formatTemplate(text.practice.question, { kind: kindLabel(question.kind, text) })}
-        </h1>
       </header>
 
-      <div className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <MarkdownContent markdown={question.promptMarkdown} />
+      <div className={`mt-4 grid items-start gap-4 sm:mt-6 sm:gap-6 ${coding ? 'lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]' : ''}`}>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          {coding && (
+            <h2 className="mb-4 border-b border-slate-200 pb-3 text-base font-bold text-slate-950 dark:border-slate-800 dark:text-white">
+              {text.practice.problem}
+            </h2>
+          )}
+          <MarkdownContent markdown={prompt} />
+        </div>
+        {coding ? <CodingWorkspace question={question} /> : <McqAnswer question={question} />}
       </div>
-
-      {question.kind === 'MCQ' ? <McqAnswer question={question} /> : <CodingWorkspace question={question} />}
 
       <QuestionNavigation questionId={question.id} skill={skill} page={page} />
     </article>
@@ -109,28 +122,28 @@ function QuestionNavigation({ questionId, skill, page }: { questionId: string; s
       ? { id: nextPage.data.items[0].id, page: page + 1 }
       : null;
   const linkClass =
-    'inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40';
+    'inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:px-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40';
 
   return (
     <nav
       aria-label={text.practice.questionsLabel}
-      className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 dark:border-slate-800"
+      className="mt-6 grid grid-cols-2 items-center gap-3 border-t border-slate-200 pt-4 sm:grid-cols-[1fr_auto_1fr] sm:pt-5 dark:border-slate-800"
     >
       {previous ? (
-        <Link to={`/practice/${previous.id}${listContext(skill, previous.page)}`} className={linkClass}>
-          <ArrowIcon direction="left" className="size-4" />
+        <Link to={`/practice/${previous.id}${listContext(skill, previous.page)}`} className={`${linkClass} sm:justify-self-start`}>
+          <ArrowIcon direction="left" className="size-4 shrink-0" />
           {text.practice.previous}
         </Link>
       ) : (
         <span />
       )}
-      <span className="text-sm text-slate-500 tabular-nums dark:text-slate-400">
+      <span className="col-span-2 row-start-1 text-center text-sm text-slate-600 tabular-nums sm:col-span-1 sm:col-start-2 dark:text-slate-400">
         {formatTemplate(text.practice.position, { n: page * PRACTICE_PAGE_SIZE + index + 1, total })}
       </span>
       {next ? (
-        <Link to={`/practice/${next.id}${listContext(skill, next.page)}`} className={linkClass}>
+        <Link to={`/practice/${next.id}${listContext(skill, next.page)}`} className={`${linkClass} justify-self-end`}>
           {text.practice.next}
-          <ArrowIcon direction="right" className="size-4" />
+          <ArrowIcon direction="right" className="size-4 shrink-0" />
         </Link>
       ) : (
         <span />
@@ -172,9 +185,9 @@ function McqAnswer({ question }: { question: PracticeQuestionDetail }) {
   };
 
   return (
-    <form ref={formRef} onSubmit={submit} className="mt-8">
-      <fieldset disabled={Boolean(result) || answer.isPending}>
-        <legend className="font-semibold text-slate-950 dark:text-white">{text.practice.chooseOne}</legend>
+    <form ref={formRef} onSubmit={submit} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      <fieldset disabled={Boolean(result) || answer.isPending} className="min-w-0">
+        <legend className="w-full border-b border-slate-200 pb-3 font-bold text-slate-950 dark:border-slate-800 dark:text-white">{text.practice.chooseOne}</legend>
         <OptionList
           name="option"
           options={question.options}
@@ -195,8 +208,8 @@ function McqAnswer({ question }: { question: PracticeQuestionDetail }) {
       </fieldset>
 
       {!result && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button type="submit" busy={answer.isPending} disabled={!selected} className="rounded-full px-5">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button type="submit" busy={answer.isPending} disabled={!selected} className="px-5">
             {answer.isPending ? text.practice.checking : text.practice.check}
           </Button>
           <span className="text-sm text-slate-600 dark:text-slate-400">

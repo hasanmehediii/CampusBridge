@@ -52,6 +52,32 @@ class LearningIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void backfillsReferenceDataForExistingCodingQuestionsWithoutChangingTheirIds() {
+        UUID questionId = jdbc.queryForObject("SELECT id FROM questions WHERE slug = 'prog-c-even-sum'", UUID.class);
+        List<UUID> caseIds = jdbc.queryForList("SELECT id FROM coding_cases WHERE question_id = ? ORDER BY position",
+                UUID.class, questionId);
+        int codingQuestions = jdbc.queryForObject(
+                "SELECT count(*) FROM questions WHERE purpose = 'PRACTICE' AND kind = 'CODING'", Integer.class);
+        int codingCases = count("coding_cases");
+        assertThat(count("demo_coding_references")).isEqualTo(codingQuestions);
+        assertThat(count("demo_coding_case_results")).isEqualTo(codingCases);
+
+        // Simulate a database upgraded from the previous seed on a disposable test database.
+        jdbc.update("DELETE FROM demo_coding_case_results");
+        jdbc.update("DELETE FROM demo_coding_references");
+        ImportResult again = importer.importAll();
+
+        assertThat(again.failedFiles()).isZero();
+        assertThat(again.newQuestions()).isZero();
+        assertThat(count("demo_coding_references")).isEqualTo(codingQuestions);
+        assertThat(count("demo_coding_case_results")).isEqualTo(codingCases);
+        assertThat(jdbc.queryForObject("SELECT id FROM questions WHERE slug = 'prog-c-even-sum'", UUID.class))
+                .isEqualTo(questionId);
+        assertThat(jdbc.queryForList("SELECT id FROM coding_cases WHERE question_id = ? ORDER BY position", UUID.class, questionId))
+                .containsExactlyElementsOf(caseIds);
+    }
+
+    @Test
     void legacyAiMlSlugIsRenamedInPlaceOrDroppedWhenUnused() {
         // A database seeded by an early build has ai-ml-theory with tracks and questions pointing at it.
         UUID id = jdbc.queryForObject("SELECT id FROM skills WHERE slug = 'ai-ml'", UUID.class);

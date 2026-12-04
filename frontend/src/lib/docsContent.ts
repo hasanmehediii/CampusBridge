@@ -79,7 +79,7 @@ export const docsContent: Record<Language, DocsSectionContent> = {
       heading: '1. System Architecture & Tech Stack',
       lead: 'The React app sends requests through Nginx. A single Spring Boot backend handles learning, assessments, and recruitment.',
       diagramTitle: 'How requests move through CampusBridge',
-      diagramDescription: 'The browser sends React app requests through Nginx to Spring Boot. Spring Boot reads and writes PostgreSQL data and private CV files. A dashed arrow leads to the optional isolated Judge0 host for Python practice, which is disabled by default.',
+      diagramDescription: 'The browser sends React app requests through Nginx to Spring Boot. Spring Boot reads and writes PostgreSQL data and private CV files. A dashed arrow leads to the optional isolated Judge0 host for coding practice, which is disabled by default.',
       diagramExample: 'When you save your profile, React sends it through Nginx. Spring Boot checks the details and saves them in PostgreSQL.',
       diagramNodes: {
         browser: { title: 'Your browser', detail: 'React app' },
@@ -87,7 +87,7 @@ export const docsContent: Record<Language, DocsSectionContent> = {
         api: { title: 'Spring Boot API', detail: 'Learning, tests, jobs, and matching' },
         database: { title: 'PostgreSQL', detail: 'Profiles, progress, and jobs' },
         cv: { title: 'Private CV storage', detail: 'PDFs shared through the API' },
-        judge: { title: 'Isolated Judge0', detail: 'Optional Python runner · off by default' },
+        judge: { title: 'Isolated Judge0', detail: 'Optional coding practice · off by default' },
       },
       stack: [
         { name: 'Frontend', value: 'React 19 · TypeScript · Vite · Tailwind CSS v4', note: 'Strict TS, typed API client, Vitest + Playwright' },
@@ -168,9 +168,9 @@ export const docsContent: Record<Language, DocsSectionContent> = {
       items: [
         {
           tag: 'Execution Sandbox',
-          title: 'Isolated Multi-Language Code Judge',
+          title: 'Coding in Timed Tests',
           description:
-            'Deploy a patched, network-isolated Judge0 CE worker on a separate disposable host for Python 3, Java, and C++ with strict CPU, wall-time, memory, and output limits.',
+            'Extend the isolated practice judge to timed assessments with server-controlled deadlines and grading.',
         },
         {
           tag: 'Database Lab',
@@ -241,7 +241,7 @@ export const docsContent: Record<Language, DocsSectionContent> = {
       heading: '১. সিস্টেম আর্কিটেকচার ও প্রযুক্তি স্ট্যাক',
       lead: 'React অ্যাপ Nginx-এর মাধ্যমে অনুরোধ পাঠায়। শেখা, পরীক্ষা ও নিয়োগ একটি Spring Boot ব্যাকএন্ড পরিচালনা করে।',
       diagramTitle: 'CampusBridge-এ অনুরোধ যেভাবে যায়',
-      diagramDescription: 'ব্রাউজারের React অ্যাপ Nginx দিয়ে Spring Boot-এ অনুরোধ পাঠায়। Spring Boot PostgreSQL ডেটা ও ব্যক্তিগত সিভি ফাইল পড়ে ও সংরক্ষণ করে। আলাদা Judge0 সার্ভারটি Python অনুশীলনের জন্য ঐচ্ছিক এবং ডিফল্টভাবে বন্ধ।',
+      diagramDescription: 'ব্রাউজারের React অ্যাপ Nginx দিয়ে Spring Boot-এ অনুরোধ পাঠায়। Spring Boot PostgreSQL ডেটা ও ব্যক্তিগত সিভি ফাইল পড়ে ও সংরক্ষণ করে। আলাদা Judge0 সার্ভারটি কোডিং অনুশীলনের জন্য ঐচ্ছিক এবং ডিফল্টভাবে বন্ধ।',
       diagramExample: 'প্রোফাইল সংরক্ষণ করলে React সেটি Nginx-এর মাধ্যমে পাঠায়। Spring Boot তথ্য যাচাই করে PostgreSQL-এ সংরক্ষণ করে।',
       diagramNodes: {
         browser: { title: 'আপনার ব্রাউজার', detail: 'React অ্যাপ' },
@@ -249,7 +249,7 @@ export const docsContent: Record<Language, DocsSectionContent> = {
         api: { title: 'Spring Boot API', detail: 'পাঠ, পরীক্ষা, চাকরি ও ম্যাচিং' },
         database: { title: 'PostgreSQL', detail: 'প্রোফাইল, অগ্রগতি ও চাকরি' },
         cv: { title: 'ব্যক্তিগত সিভি স্টোরেজ', detail: 'API দিয়ে PDF দেওয়া হয়' },
-        judge: { title: 'আলাদা Judge0 সার্ভার', detail: 'ঐচ্ছিক Python রানার · ডিফল্টে বন্ধ' },
+        judge: { title: 'আলাদা Judge0 সার্ভার', detail: 'ঐচ্ছিক কোডিং অনুশীলন · ডিফল্টে বন্ধ' },
       },
       stack: [
         { name: 'ফ্রন্টএন্ড', value: 'React 19 · TypeScript · Vite · Tailwind CSS v4', note: 'Strict TS, টাইপড এপিআই ক্লায়েন্ট, Vitest ও Playwright' },
@@ -330,9 +330,9 @@ export const docsContent: Record<Language, DocsSectionContent> = {
       items: [
         {
           tag: 'কোড স্যান্ডবক্স',
-          title: 'আইসোলেটেড মাল্টি-ল্যাঙ্গুয়েজ কোড জাজ',
+          title: 'সময়-নির্ধারিত টেস্টে কোডিং',
           description:
-            'আলাদা ডিসপোজেবল হোস্টে নেটওয়ার্ক-বিচ্ছিন্ন ও প্যাচড Judge0 CE চালিয়ে Python 3, Java এবং C++ কোড নিরাপদ CPU, মেমোরি ও সময়সীমায় চালানো।',
+            'কোডিং অনুশীলনের আলাদা জাজটি সময়-নির্ধারিত টেস্টে যুক্ত করা, যেখানে সময়সীমা ও মূল্যায়ন সার্ভার নিয়ন্ত্রণ করবে।',
         },
         {
           tag: 'ডেটাবেস ল্যাব',

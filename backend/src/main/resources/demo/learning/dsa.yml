@@ -2224,6 +2224,18 @@ practice:
       which does not guarantee a shortest path.
   - slug: dsa-c-balanced-brackets
     kind: CODING
+    referenceSolution: |
+      opening = set("([{")
+      matching = {")": "(", "]": "[", "}": "{"}
+      stack = []
+      for bracket in input().strip():
+          if bracket in opening:
+              stack.append(bracket)
+          elif not stack or stack.pop() != matching[bracket]:
+              print("NO")
+              break
+      else:
+          print("NO" if stack else "YES")
     difficulty: EASY
     points: 10
     language: python3
@@ -2276,6 +2288,18 @@ practice:
         weight: 1
   - slug: dsa-c-first-occurrence
     kind: CODING
+    referenceSolution: |
+      from bisect import bisect_left
+
+      n = int(input())
+      values = list(map(int, input().split()))
+      q = int(input())
+      queries = list(map(int, input().split()))
+      answers = []
+      for query in queries[:q]:
+          index = bisect_left(values, query)
+          answers.append(index if index < n and values[index] == query else -1)
+      print(" ".join(map(str, answers)))
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -2324,6 +2348,27 @@ practice:
         weight: 2
   - slug: dsa-c-grid-shortest-path
     kind: CODING
+    referenceSolution: |
+      from collections import deque
+
+      rows, columns = map(int, input().split())
+      grid = [input().strip() for _ in range(rows)]
+      start = next((r, row.index("S")) for r, row in enumerate(grid) if "S" in row)
+      queue = deque([(*start, 0)])
+      seen = {start}
+      while queue:
+          row, col, distance = queue.popleft()
+          if grid[row][col] == "E":
+              print(distance)
+              break
+          for next_row, next_col in ((row + 1, col), (row - 1, col), (row, col + 1), (row, col - 1)):
+              if 0 <= next_row < rows and 0 <= next_col < columns:
+                  cell = (next_row, next_col)
+                  if cell not in seen and grid[next_row][next_col] != "#":
+                      seen.add(cell)
+                      queue.append((*cell, distance + 1))
+      else:
+          print(-1)
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3106,6 +3151,18 @@ practice:
       Backtracking would explore subsets, which are not even required to be consecutive.
   - slug: dsa-c-range-sum-queries
     kind: CODING
+    referenceSolution: |
+      from itertools import accumulate
+      from sys import stdin
+
+      n = int(stdin.readline())
+      values = list(map(int, stdin.readline().split()))
+      prefix = [0, *accumulate(values[:n])]
+      answers = []
+      for _ in range(int(stdin.readline())):
+          left, right = map(int, stdin.readline().split())
+          answers.append(str(prefix[right] - prefix[left - 1]))
+      print("\n".join(answers))
     difficulty: EASY
     points: 10
     language: python3
@@ -3165,6 +3222,16 @@ practice:
         weight: 1
   - slug: dsa-c-pair-sum-count
     kind: CODING
+    referenceSolution: |
+      from collections import Counter
+
+      n, target = map(int, input().split())
+      seen = Counter()
+      pairs = 0
+      for value in list(map(int, input().split()))[:n]:
+          pairs += seen[target - value]
+          seen[value] += 1
+      print(pairs)
     difficulty: EASY
     points: 10
     language: python3
@@ -3223,6 +3290,18 @@ practice:
         weight: 2
   - slug: dsa-c-shortest-window-sum
     kind: CODING
+    referenceSolution: |
+      n, target = map(int, input().split())
+      values = list(map(int, input().split()))
+      left = running_sum = 0
+      shortest = n + 1
+      for right, value in enumerate(values):
+          running_sum += value
+          while running_sum >= target:
+              shortest = min(shortest, right - left + 1)
+              running_sum -= values[left]
+              left += 1
+      print(0 if shortest == n + 1 else shortest)
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3281,6 +3360,17 @@ practice:
         weight: 1
   - slug: dsa-c-next-higher-price
     kind: CODING
+    referenceSolution: |
+      n = int(input())
+      prices = list(map(int, input().split()))
+      waits = [0] * n
+      pending = []
+      for day, price in enumerate(prices):
+          while pending and prices[pending[-1]] < price:
+              earlier_day = pending.pop()
+              waits[earlier_day] = day - earlier_day
+          pending.append(day)
+      print(" ".join(map(str, waits)))
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3337,6 +3427,29 @@ practice:
         weight: 1
   - slug: dsa-c-course-order
     kind: CODING
+    referenceSolution: |
+      from heapq import heapify, heappop, heappush
+      from sys import stdin
+
+      n, m = map(int, stdin.readline().split())
+      dependents = [[] for _ in range(n + 1)]
+      remaining = [0] * (n + 1)
+      for _ in range(m):
+          prerequisite, course = map(int, stdin.readline().split())
+          dependents[prerequisite].append(course)
+          remaining[course] += 1
+
+      available = [course for course in range(1, n + 1) if remaining[course] == 0]
+      heapify(available)
+      order = []
+      while available:
+          course = heappop(available)
+          order.append(course)
+          for dependent in dependents[course]:
+              remaining[dependent] -= 1
+              if remaining[dependent] == 0:
+                  heappush(available, dependent)
+      print(" ".join(map(str, order)) if len(order) == n else "IMPOSSIBLE")
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3398,6 +3511,35 @@ practice:
         weight: 1
   - slug: dsa-c-bus-travel-time
     kind: CODING
+    referenceSolution: |
+      from heapq import heappop, heappush
+      from sys import stdin
+
+      n, m = map(int, stdin.readline().split())
+      roads = [[] for _ in range(n + 1)]
+      for _ in range(m):
+          left, right, minutes = map(int, stdin.readline().split())
+          roads[left].append((right, minutes))
+          roads[right].append((left, minutes))
+
+      start, destination = map(int, stdin.readline().split())
+      best = [float("inf")] * (n + 1)
+      best[start] = 0
+      pending = [(0, start)]
+      while pending:
+          minutes, stop = heappop(pending)
+          if minutes != best[stop]:
+              continue
+          if stop == destination:
+              print(minutes)
+              break
+          for next_stop, cost in roads[stop]:
+              candidate = minutes + cost
+              if candidate < best[next_stop]:
+                  best[next_stop] = candidate
+                  heappush(pending, (candidate, next_stop))
+      else:
+          print(-1)
     difficulty: HARD
     points: 10
     language: python3
@@ -3456,6 +3598,16 @@ practice:
         weight: 2
   - slug: dsa-c-coin-change-taka
     kind: CODING
+    referenceSolution: |
+      k = int(input())
+      coins = sorted(set(map(int, input().split())))
+      target = int(input())
+      unreachable = target + 1
+      fewest = [0] + [unreachable] * target
+      for coin in coins:
+          for amount in range(coin, target + 1):
+              fewest[amount] = min(fewest[amount], fewest[amount - coin] + 1)
+      print(-1 if fewest[target] == unreachable else fewest[target])
     difficulty: MEDIUM
     points: 10
     language: python3

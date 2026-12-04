@@ -158,6 +158,7 @@ class ContentFixturesTest {
             }
             case "CODING" -> {
                 assertThat(q.get("language")).as(where).isEqualTo("python3");
+                assertThat(string(q, "referenceSolution", where)).as(where).isNotBlank();
                 List<Map<String, Object>> cases = list(q.get("cases"), where + " cases");
                 assertThat(cases).as(where).hasSizeBetween(2, 10);
                 for (Map<String, Object> c : cases) {

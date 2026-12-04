@@ -17,7 +17,7 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
 | Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
-| Code judge | Optional Python 3 practice adapter. Live execution defaults to off and needs a verified private Judge0 host | Sojib, Akram |
+| Code judge | Python 3, Java and JavaScript practice through optional private Judge0. Live execution defaults to off | Sojib, Akram |
 
 **Content:** 7 skills, 7 tracks, 72 lessons and 251 questions (145 practice, 106 in 13 platform tests), plus 8 demo jobs. Programming, DSA and SQL are full zero-to-job-ready tracks (20–22 lessons each, from first steps to interview preparation and working on a team) with platform tests for levels 1, 2 and 3. The other four tracks have 2 lessons and a level-1 test. Every test has a pass mark of 70%.
 
@@ -41,11 +41,36 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 
 The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the team decides on [loading content without the demo seed](proposals/content-without-demo-seed.md) (proposed by Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
-For Python practice, verify the private judge host, then run the sample, custom and official-case checks against that instance. [Judge setup](ARCHITECTURE.md#enable-a-private-practice-judge)
+For coding practice, verify the private judge host, then run sample, custom and official-case checks in each runtime against that instance. [Judge setup](ARCHITECTURE.md#enable-a-private-practice-judge)
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-05 · Coding practice demo seed.** Restored the regular Java and Python editor labels. V6 stores 20 private Python references and 99 fixture outputs. Existing questions and cases keep their IDs. The practice page labels the 40 public outputs as seeded examples.
+  - Ran each authored reference offline against every case with zero output mismatches. Maven passed 116 tests, Vitest passed 89, and Playwright passed 12. Lint, Compose builds and OpenAPI parsing passed.
+  - Applied V6 to the existing local PostgreSQL database. The importer reported zero failed files and zero new questions. The database retained nine users and one attempt. Chrome verified the labeled Digit sum chain output and checked all 20 coding question payloads for the 40 public results.
+
+- **2026-12-05 · Coding practice availability labels.** The workspace flags Java and Python execution as coming soon when those runtimes are absent. The disconnected message points to the private judge requirement and the manual output check.
+  - The gateway build, lint, 89 Vitest tests and three practice Playwright tests passed. Browser fixtures covered a JavaScript-only judge, with Java and Python flagged and JavaScript routed to the code-run endpoint. The live local API still has no judge URL or token.
+
+- **2026-12-05 · Hackathon walkthrough without a judge.** Added the rehearsal path in `docs/DEMO.md`. Chrome verified manual comparison on local Compose. On a separate seeded Compose stack, a fresh synthetic student earned Verified SQL Level 1 from a real timed assessment, and the Junior Backend Engineer job match moved from 0% to 20%. Live code execution remains unavailable on the demo machine.
+
+- **2026-12-05 · Phase 4 coding practice languages.** Added Python 3, Java and JavaScript to practice at the user's request. Monaco uses separate starters and browser drafts per language. Each language uses the same case set through the existing private Judge0 adapter, which checks the advertised runtimes and resource caps. The API retains the existing default when a caller omits the language.
+  - `mvnw.cmd --batch-mode test` passed 115 tests, including PostgreSQL integration and Judge0 HTTP fixtures. Frontend lint, the Compose builds, 89 Vitest tests, 12 Playwright tests and OpenAPI parsing passed. The local stack still has no configured private judge, so live execution in all three languages remains unverified.
+
+- **2026-12-04 · Phase 4 manual practice output check.** When the judge is unavailable, students can compare pasted output with the expected text from a public sample or a custom case. The comparison stays in the browser and follows the judge's whitespace rules. Live code execution still requires a verified private Judge0 host.
+  - Frontend lint, the Compose production build, 89 Vitest tests and 12 Playwright tests passed. Browser checks covered matching and differing output, custom cases and the manual option after an infrastructure error. Manual checks sent zero judge requests.
+
+- **2026-12-04 · Phase 5 CampusBridge branding.** The navbar, footer, sign-in panel, browser tab, and home-screen icon use `frontend/public/logo.png`. The landing-page shield shows the PNG on both rotating faces.
+  - Frontend lint, production build, 87 Vitest tests, and the Playwright landing smoke test passed. Chrome confirmed both shield faces on desktop, shared branding, and reduced motion on mobile in dark mode.
+
+- **2026-12-04 · Phase 5 practice and result screens.** The coding workspace places the problem and editor side by side on desktop. The result page separates the score and pass mark from the actions for evidence, retakes and company tests. Both screens stack on phones.
+  - Frontend lint and production build passed, with 87 Vitest tests and 12 Playwright tests in Chrome against isolated Compose. Checked the coding workspace and real passed and failed platform results at 1360 px in light mode and 390 px in dark mode, including the Bangla result labels.
+
+- **2026-12-04 · Phase 6 local demo seed.** Enabled `DEMO_SEED_ENABLED=true` in the local `.env` and ran `docker compose up -d --no-deps --no-build --wait --wait-timeout 90 api` against the existing PostgreSQL volume.
+  - Startup reported 7 files and zero failures. PostgreSQL confirmed 7 published tracks, 72 lessons, 145 practice questions, 106 questions in 13 platform tests, 8 open demo jobs, 7 demo accounts and 3 synthetic CVs. The two existing accounts were present after the import.
+  - Local API checks confirmed student and recruiter sign-in, lesson access, the synthetic PDF download and the seeded listings. Live coding remains disabled in this local configuration.
 
 - **2026-12-04 · `/docs` architecture diagram.** A localized flowchart now leads the Docs page and follows a browser request through Nginx and Spring Boot to PostgreSQL and private CV storage. It marks the optional Judge0 host and uses saving a profile to explain a typical request.
   - Frontend lint, build, and all 87 Vitest tests passed. Verified the live local Compose route in Chromium on desktop and at 390 px, including Bangla and dark mode.

@@ -68,11 +68,11 @@ Platform practice questions only. Assessment and company questions return 404. C
 | Method | Path | Rule |
 | --- | --- | --- |
 | GET | `/api/v1/practice/questions?skill=&page=&size=` | Student only. No answer keys, explanations or hidden cases. Paginated |
-| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options or public coding samples. `judgeAvailable` indicates whether the Python 3 question can run |
+| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options or public coding samples. Public samples may include `demoOutput`, a seeded reference output. For coding questions, `language` is the default, `judgeAvailable` describes the default and `availableLanguages` lists runtimes that the judge currently offers. |
 | POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
-| POST | `/api/v1/practice/questions/{questionId}/code-runs` | Student only, CSRF required. Runs Python 3 in `SAMPLES`, `CUSTOM` or `GRADE` mode. Returns visible case results and, for `GRADE`, an overall pass/fail. `429 JUDGE_BUSY`, `503 JUDGE_DISABLED` or `503 JUDGE_UNAVAILABLE` |
+| POST | `/api/v1/practice/questions/{questionId}/code-runs` | Student only, CSRF required. Runs the selected language in `SAMPLES`, `CUSTOM` or `GRADE` mode. Returns visible case results and, for `GRADE`, an overall pass/fail. `400 UNSUPPORTED_LANGUAGE`, `429 JUDGE_BUSY`, `503 JUDGE_DISABLED`, `503 JUDGE_UNAVAILABLE` or `503 JUDGE_LANGUAGE_UNAVAILABLE`. |
 
-Send `source` and `mode`. In `CUSTOM` mode, send one to ten `cases` with `input` and optional `expected`. Omit `expected` or send `null` to view output without comparison. Send `""` to require empty output. In `GRADE` mode, CampusBridge uses the question's official cases and returns details for public samples only. Output comparison normalizes line endings, trailing whitespace on each line and trailing blank lines.
+Send `source`, `mode`, and optionally `language` (`python3`, `java`, `javascript`). Omit `language` to use the question's default. Java expects a `Main` class and JavaScript runs under Node.js. In `CUSTOM` mode, send one to ten `cases` with `input` and optional `expected`. Omit `expected` or send `null` to view output without comparison. Send `""` to require empty output. In `GRADE` mode, CampusBridge uses the question's official cases and returns details for public samples only. Output comparison normalizes line endings, trailing whitespace on each line and trailing blank lines.
 
 ## Assessments
 

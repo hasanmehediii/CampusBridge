@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /** Default adapter for installations without a verified isolated judge. */
 @Component
@@ -13,12 +14,12 @@ import java.util.List;
 public class DisabledJudge implements JudgePort {
 
     @Override
-    public boolean available() {
-        return false;
+    public Set<Language> availableLanguages() {
+        return Set.of();
     }
 
     @Override
-    public List<Result> runPython(String source, List<String> inputs) {
+    public List<Result> run(Language language, String source, List<String> inputs) {
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_DISABLED", "Code execution is turned off");
     }
 }

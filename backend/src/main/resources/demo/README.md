@@ -41,7 +41,9 @@ assessments:
 A question has a globally unique `slug`, `kind`, `difficulty` (`EASY`, `MEDIUM`, `HARD`), `points`, `prompt` (Markdown) and `explanation` (Markdown).
 
 - `MCQ`: `options` (list of `key` and `label`) and `answer` (one option key). Optional `label` marks theory variants, such as SQL output prediction.
-- `CODING`: `language` (`python3`), `cases` (list of `input`, `expected`, `hidden`, `weight`). At least one sample (`hidden: false`) and one hidden case, at most 10 cases.
+- `CODING`: `language` (the default editor language, `python3` in the seed), `cases` (list of `input`, `expected`, `hidden`, `weight`) and `referenceSolution` (server-side Python 3 source for the demo). Practice cases can be used with Python 3, Java and JavaScript. At least one sample (`hidden: false`) and one hidden case, at most 10 cases.
+
+The importer stores reference source and canonical fixture outputs in `demo_coding_references` and `demo_coding_case_results`. It backfills existing questions when their stored cases match the bundled seed. The practice page labels seeded outputs and displays them for public samples. The reference source and hidden cases stay on the server. Apply the migration and enable demo seeding when reproducing this data on another instance.
 
 Each platform test is inserted once by slug and never changed afterwards, like questions: to change a test, give it a new slug. Its questions must be listed under that test in the same file. Programming, DSA and SQL have a test for each of levels 1, 2 and 3; the other tracks have level 1.
 
@@ -50,5 +52,5 @@ Answer keys, explanations for assessment questions and hidden cases are server-o
 ## Verification
 
 - `ContentFixturesTest` checks structure, unique slugs, answer keys, case rules and counts.
-- Coding case outputs were generated from reference solutions. SQL output-prediction answers were checked against the same fixture tables in SQLite. The SQL is never executed by the app.
+- The authored Python references were checked offline against the fixture outputs. SQL output-prediction answers were checked against the same fixture tables in SQLite. The SQL is never executed by the app.
 - Coding outputs follow the default judge rule: line endings become `\n`, and trailing whitespace and trailing blank lines are ignored.

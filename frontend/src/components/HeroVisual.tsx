@@ -1,6 +1,8 @@
 import { useLanguage } from '../lib/i18n';
+import { BrandLogo } from './BrandLogo';
 
 const EXTRUSION_DEPTHS = [-7, -5, -3, -1, 1, 3, 5, 7] as const;
+const shieldLogoClass = 'pointer-events-none absolute top-[47%] left-1/2 size-[42%] -translate-x-1/2 -translate-y-1/2 drop-shadow-lg';
 
 export function HeroVisual() {
   const { t } = useLanguage();
@@ -92,6 +94,7 @@ export function HeroVisual() {
                 style={{ transform: 'translateZ(8.5px)', backfaceVisibility: 'hidden' }}
               >
                 <ShieldFront />
+                <BrandLogo className={shieldLogoClass} />
               </div>
 
               {/* BACK FACE (rotateY 180deg, translateZ +8.5px) */}
@@ -100,6 +103,7 @@ export function HeroVisual() {
                 style={{ transform: 'rotateY(180deg) translateZ(8.5px)', backfaceVisibility: 'hidden' }}
               >
                 <ShieldBack />
+                <BrandLogo className={shieldLogoClass} />
               </div>
             </div>
           </div>
@@ -195,38 +199,6 @@ function ShieldFront() {
       <g clipPath="url(#cb-shield-clip-f)">
         <rect x="10" y="15" width="180" height="110" fill="url(#cb-shield-sheen)" className="animate-cb-sheen" />
       </g>
-
-      {/* Graduation Cap Crown */}
-      <path d="M100 48L134 62L100 76L66 62L100 48Z" fill="#14b8a6" stroke="#ccfbf1" strokeWidth="1.8" />
-      <path d="M126 66V82" stroke="#fbbf24" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="126" cy="84" r="3.2" fill="#fbbf24" />
-
-      {/* Code Brackets + Verified Checkmark */}
-      <path
-        d="M72 102L56 118L72 134"
-        stroke="#5eead4"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M128 102L144 118L128 134"
-        stroke="#5eead4"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M84 120L96 132L118 106"
-        stroke="#a7f3d0"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Verified Tier Dots */}
-      <circle cx="84" cy="158" r="3" fill="#34d399" />
-      <circle cx="100" cy="158" r="3" fill="#5eead4" />
-      <circle cx="116" cy="158" r="3" fill="#34d399" />
     </svg>
   );
 }
@@ -257,29 +229,6 @@ function ShieldBack() {
         d="M100 28L162 52V106C162 148 134 180 100 194C66 180 38 148 38 106V52L100 28Z"
         fill="url(#cb-shield-core-b)"
       />
-
-      {/* CampusBridge Bridge Arch Emblem on Reverse */}
-      <circle cx="100" cy="108" r="36" stroke="#5eead4" strokeWidth="2.5" strokeOpacity="0.45" />
-      <path
-        d="M68 122C75 98 87 88 100 88C113 88 125 98 132 122"
-        stroke="#ecfdf5"
-        strokeWidth="4.5"
-        strokeLinecap="round"
-      />
-      <path d="M64 122H136" stroke="#ecfdf5" strokeWidth="4.5" strokeLinecap="round" />
-      <circle cx="100" cy="76" r="4" fill="#fbbf24" />
-      <path d="M84 122V104M116 122V104" stroke="#a7f3d0" strokeWidth="3.5" strokeLinecap="round" />
-      <text
-        x="100"
-        y="152"
-        textAnchor="middle"
-        fill="#a7f3d0"
-        fontSize="11"
-        fontWeight="700"
-        letterSpacing="2"
-      >
-        VERIFIED
-      </text>
     </svg>
   );
 }

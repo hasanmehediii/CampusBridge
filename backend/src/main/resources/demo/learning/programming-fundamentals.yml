@@ -2573,6 +2573,10 @@ practice:
       gives back `None`, so `print` shows `None`.
   - slug: prog-c-even-sum
     kind: CODING
+    referenceSolution: |
+      n = int(input())
+      values = list(map(int, input().split()))
+      print(sum(value for value in values[:n] if value % 2 == 0))
     difficulty: EASY
     points: 10
     language: python3
@@ -2622,6 +2626,16 @@ practice:
         weight: 1
   - slug: prog-c-taka-change
     kind: CODING
+    referenceSolution: |
+      amount = int(input())
+      change = []
+      for denomination in (1000, 500, 200, 100, 50, 20, 10, 5, 2, 1):
+          count, amount = divmod(amount, denomination)
+          if count:
+              change.append((denomination, count))
+      print(sum(count for _, count in change))
+      for denomination, count in change:
+          print(f"{denomination} x {count}")
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3505,6 +3519,20 @@ practice:
       wanted to avoid.
   - slug: prog-c-grade-counter
     kind: CODING
+    referenceSolution: |
+      n = int(input())
+      counts = dict.fromkeys("ABCF", 0)
+      for mark in list(map(int, input().split()))[:n]:
+          if mark >= 80:
+              counts["A"] += 1
+          elif mark >= 60:
+              counts["B"] += 1
+          elif mark >= 40:
+              counts["C"] += 1
+          else:
+              counts["F"] += 1
+      for grade, count in counts.items():
+          print(f"{grade}: {count}")
     difficulty: EASY
     points: 10
     language: python3
@@ -3559,6 +3587,11 @@ practice:
         weight: 1
   - slug: prog-c-initials
     kind: CODING
+    referenceSolution: |
+      *given_names, last_name = input().split()
+      parts = [f"{name[0].upper()}." for name in given_names]
+      parts.append(last_name.capitalize())
+      print(" ".join(parts))
     difficulty: EASY
     points: 10
     language: python3
@@ -3605,6 +3638,11 @@ practice:
         weight: 1
   - slug: prog-c-unique-ids
     kind: CODING
+    referenceSolution: |
+      n = int(input())
+      unique_ids = dict.fromkeys(input().split()[:n])
+      print(len(unique_ids))
+      print(*unique_ids)
     difficulty: EASY
     points: 10
     language: python3
@@ -3653,6 +3691,15 @@ practice:
         weight: 1
   - slug: prog-c-word-frequency
     kind: CODING
+    referenceSolution: |
+      from collections import Counter
+
+      k = int(input())
+      words = (word.strip(".,!?").lower() for word in input().split())
+      counts = Counter(word for word in words if word)
+      ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+      for word, count in ranked[:k]:
+          print(word, count)
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3707,6 +3754,13 @@ practice:
         weight: 1
   - slug: prog-c-digital-root
     kind: CODING
+    referenceSolution: |
+      number = input().strip()
+      chain = [number]
+      while len(number) > 1:
+          number = str(sum(map(int, number)))
+          chain.append(number)
+      print(" -> ".join(chain))
     difficulty: EASY
     points: 10
     language: python3
@@ -3757,6 +3811,23 @@ practice:
         weight: 1
   - slug: prog-c-clean-amounts
     kind: CODING
+    referenceSolution: |
+      n = int(input())
+      valid = total = 0
+      for _ in range(n):
+          parts = input().split(",")
+          if len(parts) != 2:
+              continue
+          try:
+              amount = int(parts[1])
+          except ValueError:
+              continue
+          if amount > 0:
+              valid += 1
+              total += amount
+      print(f"valid: {valid}")
+      print(f"invalid: {n - valid}")
+      print(f"total: {total}")
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3810,6 +3881,21 @@ practice:
         weight: 1
   - slug: prog-c-wallet-commands
     kind: CODING
+    referenceSolution: |
+      balance = int(input())
+      for _ in range(int(input())):
+          command, *args = input().split()
+          if command == "balance":
+              print(balance)
+          else:
+              amount = int(args[0])
+              if command == "deposit":
+                  balance += amount
+              elif amount <= balance:
+                  balance -= amount
+              else:
+                  print("DECLINED")
+      print("final", balance)
     difficulty: MEDIUM
     points: 10
     language: python3
@@ -3870,6 +3956,21 @@ practice:
         weight: 1
   - slug: prog-c-expense-report
     kind: CODING
+    referenceSolution: |
+      from collections import defaultdict
+
+      month = input().strip()
+      totals = defaultdict(int)
+      for _ in range(int(input())):
+          date, category, amount = input().split()
+          if date[:7] == month:
+              totals[category.lower()] += int(amount)
+      if not totals:
+          print("no expenses")
+      else:
+          for category, amount in sorted(totals.items(), key=lambda item: (-item[1], item[0])):
+              print(category, amount)
+          print("total", sum(totals.values()))
     difficulty: MEDIUM
     points: 10
     language: python3

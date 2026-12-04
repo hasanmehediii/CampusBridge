@@ -1,8 +1,13 @@
+# 🎓 CampusBridge – Learn. Prove. Get hired.
+
+<p align="center">
+  <img src="./frontend/public/logo.png" alt="CampusBridge Logo" width="150" height="150"/>
+  <br>
+  <strong>CampusBridge – Learn. Prove. Get hired.</strong>
+</p>
+
+
 <div align="center">
-
-# CampusBridge
-
-**Learn. Prove. Get hired.**
 
 A bridge from campus to career for CSE students in Bangladesh, built by **Team Setu** (*setu* / সেতু means "bridge").
 
@@ -15,19 +20,6 @@ A bridge from campus to career for CSE students in Bangladesh, built by **Team S
 </div>
 
 ---
-
-## Contents
-
-- [About](#about)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [How to run](#how-to-run)
-- [Demo accounts](#demo-accounts)
-- [Development checks](#development-checks)
-- [Future scope](#future-scope)
-- [Team](#team)
-- [Documentation](#documentation)
 
 ## About
 
@@ -42,6 +34,17 @@ CampusBridge connects learning, skill tests and hiring in one product:
 Recruiters from admin-approved organizations publish jobs, review applicants and decide. The match is advice only; people make every hiring decision.
 
 It is a 48-hour hackathon MVP, not a production service. The UI is in English and Bangla, with light and dark themes. It needs no paid APIs and runs fully on one machine.
+
+## Architecture
+
+![CampusBridge architecture](docs/images/architecture.svg)
+
+- **One modular monolith and one database.** Feature packages call each other only through services, which keeps transactions and local startup simple. There are no microservices, brokers or caches.
+- **One origin.** The Nginx gateway serves the React build and proxies `/api`. Sign-in uses a session cookie with CSRF protection; no token is kept in browser storage.
+- **Private by default.** PostgreSQL and the CV volume sit on private Docker networks. Only the gateway is published, on loopback.
+- **Code judge.** `JudgePort` keeps code execution behind a separate, isolated host. It stays disabled until that host is verified safe.
+
+The diagram source is [architecture.mmd](docs/images/architecture.mmd). [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the data model, domain rules and security design.
 
 ## Features
 
@@ -64,18 +67,7 @@ It is a 48-hour hackathon MVP, not a production service. The UI is in English an
 
 **Matching:** `score = 100 × Σ(weight × min(verified ÷ needed, 1)) ÷ Σ weight`, with required skills weighted 2 and preferred skills 1. It never uses CGPA, university name or demographics.
 
-**Coding practice:** write Python 3 in Monaco, run samples or your own inputs, and submit against official cases. Live runs require a verified private Judge0 CE instance. [Enable the practice judge](docs/ARCHITECTURE.md#enable-a-private-practice-judge)
-
-## Architecture
-
-![CampusBridge architecture](docs/images/architecture.svg)
-
-- **One modular monolith and one database.** Feature packages call each other only through services, which keeps transactions and local startup simple. There are no microservices, brokers or caches.
-- **One origin.** The Nginx gateway serves the React build and proxies `/api`. Sign-in uses a session cookie with CSRF protection; no token is kept in browser storage.
-- **Private by default.** PostgreSQL and the CV volume sit on private Docker networks. Only the gateway is published, on loopback.
-- **Code judge.** `JudgePort` keeps code execution behind a separate, isolated host. It stays disabled until that host is verified safe.
-
-The diagram source is [architecture.mmd](docs/images/architecture.mmd). [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the data model, domain rules and security design.
+**Coding practice:** choose Python 3, Java or JavaScript in Monaco, run samples or your own inputs, and submit against official cases. The demo seed includes stored reference output for public samples. When the judge is unavailable, use **Compare output** to check pasted output against a sample or custom case. Live runs require a verified private Judge0 CE instance. [Enable the practice judge](docs/ARCHITECTURE.md#enable-a-private-practice-judge)
 
 ## Tech stack
 

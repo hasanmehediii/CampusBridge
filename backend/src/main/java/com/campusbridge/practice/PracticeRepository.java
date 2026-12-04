@@ -2,6 +2,7 @@ package com.campusbridge.practice;
 
 import com.campusbridge.learning.dto.LearningDtos.SkillRef;
 import com.campusbridge.practice.dto.PracticeDtos.OptionResponse;
+import com.campusbridge.practice.dto.PracticeDtos.SampleCase;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -78,6 +79,15 @@ public class PracticeRepository {
     public List<OptionResponse> findOptions(UUID questionId) {
         return jdbc.query("SELECT option_key, label FROM question_options WHERE question_id = ? ORDER BY position",
                 (rs, i) -> new OptionResponse(rs.getString("option_key"), rs.getString("label")), questionId);
+    }
+
+    List<SampleCase> findSampleCases(UUID questionId) {
+        return jdbc.query("""
+                SELECT c.input, c.expected, r.stdout FROM coding_cases c
+                LEFT JOIN demo_coding_case_results r ON r.case_id = c.id
+                WHERE c.question_id = ? AND NOT c.hidden ORDER BY c.position
+                """, (rs, i) -> new SampleCase(rs.getString("input"), rs.getString("expected"), rs.getString("stdout")),
+                questionId);
     }
 
     /** The grade operation is the only caller allowed to include hidden cases. */

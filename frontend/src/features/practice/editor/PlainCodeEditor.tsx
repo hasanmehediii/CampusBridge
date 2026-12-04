@@ -8,7 +8,7 @@ export default function PlainCodeEditor({ value, onChange, ariaLabel }: CodeEdit
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
       spellCheck={false}
-      className="block h-80 w-full resize-y bg-slate-950 p-3 font-mono text-sm text-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-600"
+      className="block h-72 w-full resize-y bg-white p-4 font-mono text-sm text-slate-950 focus-visible:outline-2 focus-visible:outline-emerald-600 sm:h-80 dark:bg-slate-950 dark:text-emerald-100"
     />
   );
 }

@@ -19,8 +19,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
@@ -30,7 +32,10 @@ import java.util.regex.Pattern;
 @ConditionalOnProperty(name = "campusbridge.judge.enabled", havingValue = "true")
 public class Judge0PracticeAdapter implements JudgePort {
 
-    private static final int PYTHON_ID = 71;
+    private static final Map<Language, ExecutionProfile> PROFILES = Map.of(
+            Language.PYTHON3, new ExecutionProfile(71, "Python (3.", 128000, 1),
+            Language.JAVA, new ExecutionProfile(62, "Java (", 256000, 64),
+            Language.JAVASCRIPT, new ExecutionProfile(63, "JavaScript (", 256000, 16));
     private static final int OUTPUT_BYTES = 16 * 1024;
     private static final int RESPONSE_BYTES = 96 * 1024;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);
@@ -42,7 +47,7 @@ public class Judge0PracticeAdapter implements JudgePort {
     private final RestClient client;
     private final ObjectMapper mapper;
     private final Semaphore slots = new Semaphore(2);
-    private boolean ready;
+    private Set<Language> ready = Set.of();
     private long checkedAt;
     private boolean checked;
 
@@ -80,7 +85,7 @@ public class Judge0PracticeAdapter implements JudgePort {
     }
 
     @Override
-    public synchronized boolean available() {
+    public synchronized Set<Language> availableLanguages() {
         if (!checked || System.nanoTime() - checkedAt >= READINESS_TTL.toNanos()) {
             ready = checkHost();
             checkedAt = System.nanoTime();
@@ -90,19 +95,25 @@ public class Judge0PracticeAdapter implements JudgePort {
     }
 
     @Override
-    public List<Result> runPython(String source, List<String> inputs) {
+    public List<Result> run(Language language, String source, List<String> inputs) {
         if (!slots.tryAcquire()) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "JUDGE_BUSY", "The code judge is busy. Try again shortly");
         }
         try {
-            if (!available()) {
+            Set<Language> languages = availableLanguages();
+            if (languages.isEmpty()) {
                 throw unavailable();
             }
+            if (!languages.contains(language)) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_LANGUAGE_UNAVAILABLE",
+                        "The code judge does not offer the selected language");
+            }
+            ExecutionProfile profile = PROFILES.get(language);
             long deadline = System.nanoTime() + RUN_TIMEOUT.toNanos();
             String encodedSource = encode(source);
             List<Result> results = new ArrayList<>(inputs.size());
             for (String input : inputs) {
-                results.add(runCase(encodedSource, input, deadline));
+                results.add(runCase(profile, encodedSource, input, deadline));
             }
             return results;
         } catch (RestClientException | IllegalArgumentException e) {
@@ -115,35 +126,55 @@ public class Judge0PracticeAdapter implements JudgePort {
         }
     }
 
-    private boolean checkHost() {
+    private Set<Language> checkHost() {
         if (client == null) {
-            return false;
+            return Set.of();
         }
         try {
             String version = json(client.get().uri("/about")).path("version").asText();
             if (!patchedVersion(version)) {
-                return false;
+                return Set.of();
             }
             JsonNode config = json(client.get().uri("/config_info"));
-            return List.of("maintenance_mode", "allow_enable_network", "enable_network", "enable_callbacks",
+            boolean safe = List.of("maintenance_mode", "allow_enable_network", "enable_network", "enable_callbacks",
                             "enable_additional_files", "enable_compiler_options", "enable_command_line_arguments")
                     .stream().allMatch(key -> config.path(key).isBoolean() && !config.path(key).booleanValue());
+            if (!safe) {
+                return Set.of();
+            }
+
+            JsonNode catalog = json(client.get().uri("/languages"));
+            if (!catalog.isArray()) {
+                return Set.of();
+            }
+            int maxMemory = config.path("max_memory_limit").asInt();
+            int maxProcesses = config.path("max_max_processes_and_or_threads").asInt();
+            Set<Language> languages = EnumSet.noneOf(Language.class);
+            for (JsonNode entry : catalog) {
+                PROFILES.forEach((language, profile) -> {
+                    if (entry.path("id").asInt() == profile.id() && entry.path("name").asText().startsWith(profile.namePrefix())
+                            && maxMemory >= profile.memoryKb() && maxProcesses >= profile.processes()) {
+                        languages.add(language);
+                    }
+                });
+            }
+            return Set.copyOf(languages);
         } catch (RestClientException | ApiException e) {
-            return false;
+            return Set.of();
         }
     }
 
-    private Result runCase(String source, String input, long runDeadline) throws InterruptedException {
+    private Result runCase(ExecutionProfile profile, String source, String input, long runDeadline) throws InterruptedException {
         long caseDeadline = System.nanoTime() + CASE_TIMEOUT.toNanos();
         checkDeadline(runDeadline, caseDeadline);
         JsonNode submission = json(client.post().uri("/submissions?base64_encoded=true&wait=false")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.ofEntries(
-                        Map.entry("language_id", PYTHON_ID), Map.entry("source_code", source),
+                        Map.entry("language_id", profile.id()), Map.entry("source_code", source),
                         Map.entry("stdin", encode(input)), Map.entry("number_of_runs", 1),
                         Map.entry("cpu_time_limit", 2), Map.entry("cpu_extra_time", 0),
-                        Map.entry("wall_time_limit", 5), Map.entry("memory_limit", 128000),
-                        Map.entry("max_processes_and_or_threads", 1), Map.entry("max_file_size", 16),
+                        Map.entry("wall_time_limit", 5), Map.entry("memory_limit", profile.memoryKb()),
+                        Map.entry("max_processes_and_or_threads", profile.processes()), Map.entry("max_file_size", 16),
                         Map.entry("enable_per_process_and_thread_time_limit", false),
                         Map.entry("enable_per_process_and_thread_memory_limit", false),
                         Map.entry("redirect_stderr_to_stdout", false), Map.entry("enable_network", false))));
@@ -171,11 +202,14 @@ public class Judge0PracticeAdapter implements JudgePort {
                 throw unavailable();
             }
             JsonNode json = mapper.readTree(body);
-            if (json == null || !json.isObject()) {
+            if (json == null || !json.isContainerNode()) {
                 throw unavailable();
             }
             return json;
         });
+    }
+
+    private record ExecutionProfile(int id, String namePrefix, int memoryKb, int processes) {
     }
 
     private static boolean patchedVersion(String version) {
