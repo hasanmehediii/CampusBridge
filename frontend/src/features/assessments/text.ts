@@ -43,6 +43,22 @@ const en = {
     evidenceItem: '{skill} · Level {level} · {score}',
     reviewTrack: 'Review the track',
   },
+  invites: {
+    heading: 'Company test invitations',
+    intro:
+      'Tests from companies you applied to. Your score goes only to you and that company, and does not change your verified skills.',
+    loading: 'Loading invitations…',
+    forJob: '{org} · {job}',
+    startBy: 'Start by {date}',
+    expired: 'Expired on {date} before it was started.',
+    grading: 'Your answers are being graded.',
+    score: 'Your score: {score}',
+    passed: 'Passed',
+    failed: 'Below the pass mark',
+    inProgress: 'In progress',
+    beforeOnce: 'You get one attempt. It cannot be retaken.',
+    start: 'Start test',
+  },
   attempt: {
     loading: 'Loading your test…',
     timeLeft: 'Time left',
@@ -98,6 +114,10 @@ const en = {
     backToSkills: 'Back to skills',
     inProgress: 'This attempt is still running.',
     resume: 'Resume test',
+    companyBody:
+      'Your score is shared only with the company that invited you. Company tests do not change your verified skills and cannot be retaken.',
+    backToInvitations: 'Back to invitations',
+    myApplications: 'My applications',
   },
 };
 
@@ -142,6 +162,22 @@ const bn: AssessmentText = {
     evidenceEmpty: 'এখনো কোনো যাচাই করা প্রমাণ নেই। প্রথমটি পেতে ওপরের একটি টেস্টে পাস করুন।',
     evidenceItem: '{skill} · লেভেল {level} · {score}',
     reviewTrack: 'ট্র্যাকটি আবার দেখুন',
+  },
+  invites: {
+    heading: 'কোম্পানির টেস্টের আমন্ত্রণ',
+    intro:
+      'যে কোম্পানিতে আবেদন করেছেন তাদের টেস্ট। আপনার স্কোর শুধু আপনি ও সেই কোম্পানি দেখতে পায়, আর এটি আপনার যাচাই করা দক্ষতা বদলায় না।',
+    loading: 'আমন্ত্রণ লোড হচ্ছে…',
+    forJob: '{org} · {job}',
+    startBy: '{date}-এর মধ্যে শুরু করুন',
+    expired: 'শুরু করার আগেই {date}-এ মেয়াদ শেষ হয়েছে।',
+    grading: 'আপনার উত্তর মূল্যায়ন করা হচ্ছে।',
+    score: 'আপনার স্কোর: {score}',
+    passed: 'পাস',
+    failed: 'পাস মার্কের নিচে',
+    inProgress: 'চলছে',
+    beforeOnce: 'একবারই দেওয়া যাবে। আবার দেওয়া যাবে না।',
+    start: 'টেস্ট শুরু করুন',
   },
   attempt: {
     loading: 'আপনার টেস্ট লোড হচ্ছে…',
@@ -198,6 +234,10 @@ const bn: AssessmentText = {
     backToSkills: 'দক্ষতায় ফিরে যান',
     inProgress: 'এই অ্যাটেম্পট এখনো চলছে।',
     resume: 'টেস্টে ফিরে যান',
+    companyBody:
+      'আপনার স্কোর শুধু যে কোম্পানি আমন্ত্রণ জানিয়েছে তাদের সাথে শেয়ার করা হয়। কোম্পানির টেস্ট আপনার যাচাই করা দক্ষতা বদলায় না এবং আবার দেওয়া যায় না।',
+    backToInvitations: 'আমন্ত্রণে ফিরে যান',
+    myApplications: 'আমার আবেদন',
   },
 };
 

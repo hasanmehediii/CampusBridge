@@ -16,7 +16,7 @@ Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contribut
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
-| Company tests, invitations, results | Backend and API done on `feature/company-tests`; screens **next** | Sojib, Mim |
+| Company tests, invitations, results | Backend (PR #28) and screens (`feature/company-tests-ui`) done; invite button on the applicant page **next** | Sojib, Mim |
 | Code judge | Disabled by decision; `JudgePort` with a disabled adapter | Sojib, Akram |
 
 **Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a published level-1 platform test (5 or 6 MCQs, 15 minutes, pass mark 70%).
@@ -31,18 +31,24 @@ Updated 2026-12-04. `dev` is at `1e4c86a` (PR #27, README). Agents and contribut
 - Only level-1 platform tests exist, so verified levels go up to 1. A job asking for level 2 or 3 stays a gap.
 - Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
 - Results show the score only, by design. Retakes keep the same question order.
-- Company tests are multiple choice only. The invitation API is built, but the recruiter test builder, the results page and the student's invitation list have no screens yet.
+- Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
 - Coding questions cannot run (judge disabled) and SQL is theory-only. Both are labelled in the UI.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
 
 ## Next
 
-Company test screens: the recruiter test builder and results (Sojib), the student's invited tests (Sojib) and the invite entry point on the applicant page (Mim, API ready). The full list is in [PLAN.md](PLAN.md#remaining-work).
+The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the coding workspace with Monaco (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-04 · `feature/company-tests-ui` (Sojib).**
+  - Recruiter: `/recruiter/tests` list, a test builder (settings, multiple-choice questions with the correct option, reorder, publish and freeze), a read-only published view with the key, and `/recruiter/tests/:testId/results`. A "Tests" link in the recruiter navbar.
+  - Student: a "Company test invitations" section on `/skills` (start before expiry, one attempt, own score), and a company result page without evidence or retake text. Grading also refreshes the student's applications.
+  - Hooks for Mim: `useInviteToTest` and `useApplicationInvitations` in `features/recruiter/tests/api.ts`.
+  - Verified: frontend lint, 81 Vitest tests (8 new) and the build passed. Compose (isolated project with the demo seed and an admin) and Playwright 10/10 passed, including the new `company-test.spec.ts`: build and publish a test, apply, invite (through the API until the invite button lands), take it, see the result on both sides, and a rival organization gets 404.
 
 - **2026-12-04 · `feature/company-tests` (Sojib).**
   - Company tests backend: draft, multiple-choice questions, publish and freeze, invitations tied to applications, one attempt per invitation with expiry, and results for the owning organization only. Grading an invited attempt marks the invitation GRADED and moves the application to ASSESSED; it never creates evidence.

@@ -48,6 +48,7 @@ function ResultView({ result }: { result: AttemptResult }) {
   const track = tracks.data?.items.find((t) => t.skill.slug === result.assessment.skill.slug);
   const passed = result.outcome === 'PASSED';
   const pending = result.status === 'PENDING';
+  const company = result.assessment.type === 'COMPANY';
   const percent = Math.max(0, Math.min(100, result.percent));
   const passMark = result.assessment.passPercent;
 
@@ -110,7 +111,19 @@ function ResultView({ result }: { result: AttemptResult }) {
         </div>
       </section>
 
-      {result.evidence ? (
+      {company ? (
+        <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-slate-700 dark:text-slate-300">{text.result.companyBody}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/skills#invitations" className={primaryLink}>
+              {text.result.backToInvitations}
+            </Link>
+            <Link to="/applications" className={secondaryLink}>
+              {text.result.myApplications}
+            </Link>
+          </div>
+        </section>
+      ) : result.evidence ? (
         <section className="mt-6 rounded-3xl border border-emerald-300 bg-white p-6 shadow-xs dark:border-emerald-700 dark:bg-slate-900">
           <div className="flex items-start gap-4">
             <span
@@ -164,7 +177,7 @@ function ResultView({ result }: { result: AttemptResult }) {
         )
       )}
 
-      <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">{text.result.fairness}</p>
+      {!company && <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">{text.result.fairness}</p>}
     </article>
   );
 }

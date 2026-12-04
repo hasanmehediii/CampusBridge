@@ -104,3 +104,25 @@ export interface EvidenceItem {
   attemptId: string;
   createdAt: string;
 }
+
+export type InvitationStatus = 'INVITED' | 'STARTED' | 'SUBMITTED' | 'EXPIRED' | 'GRADED';
+
+/** A company test the signed-in student was invited to. Never carries answer keys. */
+export interface StudentInvitation {
+  id: string;
+  assessmentId: string;
+  title: string;
+  skill: SkillRef;
+  organizationName: string;
+  jobTitle: string | null;
+  durationSeconds: number;
+  passPercent: number;
+  questionCount: number;
+  status: InvitationStatus;
+  invitedAt: string;
+  expiresAt: string | null;
+  attemptId: string | null;
+  attemptStatus: AttemptStatus | null;
+  outcome: AttemptOutcome | null;
+  percent: number | null;
+}

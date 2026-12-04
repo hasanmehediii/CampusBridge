@@ -68,8 +68,8 @@ Who owns what, how the team works, what is left and which proposals are still op
    - ~~Backend: question authoring, publish and freeze, the invitation API (calling Mim's hooks) and restricted results.~~ Done on `feature/company-tests`.
    - ~~Tests for another organization's test.~~ Done.
    - ~~`JudgePort` with a disabled adapter, replacing the `JUDGE_AVAILABLE` constant.~~ Done.
-   - **Next:** screens: the recruiter test builder, the company results page and the student's invited tests.
-4. The coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.
+   - ~~Screens: the recruiter test builder, the company results page and the student's invited tests.~~ Done on `feature/company-tests-ui`.
+4. **Next:** the coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.
 5. A cleanup PR. It changes no behaviour.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.

@@ -17,6 +17,9 @@ import { EditJobPage, NewJobPage } from '../features/recruiter/jobs/JobEditorPag
 import { RecruiterJobDetailPage } from '../features/recruiter/jobs/RecruiterJobDetailPage';
 import { RecruiterJobsPage } from '../features/recruiter/jobs/RecruiterJobsPage';
 import { RecruiterHomePage } from '../features/recruiter/RecruiterHomePage';
+import { CompanyTestPage, NewCompanyTestPage } from '../features/recruiter/tests/CompanyTestEditorPage';
+import { CompanyTestResultsPage } from '../features/recruiter/tests/CompanyTestResultsPage';
+import { CompanyTestsPage } from '../features/recruiter/tests/CompanyTestsPage';
 import { AppLayout, NotFoundPage } from './AppLayout';
 import { HomePage } from './HomePage';
 
@@ -84,6 +87,10 @@ export const router = createBrowserRouter([
           { path: '/recruiter/jobs/:jobId', Component: RecruiterJobDetailPage },
           { path: '/recruiter/jobs/:jobId/edit', Component: EditJobPage },
           { path: '/recruiter/applications/:applicationId', Component: ApplicantPage },
+          { path: '/recruiter/tests', Component: CompanyTestsPage },
+          { path: '/recruiter/tests/new', Component: NewCompanyTestPage },
+          { path: '/recruiter/tests/:testId', Component: CompanyTestPage },
+          { path: '/recruiter/tests/:testId/results', Component: CompanyTestResultsPage },
         ],
       },
       {
