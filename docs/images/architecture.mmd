@@ -1,0 +1,47 @@
+%% Source for architecture.svg. Regenerate: see docs/images/README.md
+flowchart LR
+  subgraph Users[" "]
+    direction TB
+    S([Student])
+    R([Recruiter])
+    A([Admin])
+  end
+
+  subgraph Compose["Docker Compose · runs on one machine"]
+    direction LR
+    G["<b>Nginx gateway</b><br/>React build + /api proxy<br/>same origin · session cookie · CSRF"]
+
+    subgraph API["Spring Boot 3.5 modular monolith · Java 21"]
+      direction TB
+      M1["<b>identity · profile · organization · admin</b><br/>sessions, roles, approval, private CVs"]
+      M2["<b>learning · practice</b><br/>7 tracks, lessons, labs, MCQ feedback"]
+      M3["<b>assessment · judge</b><br/>timed server-graded tests, verified evidence"]
+      M4["<b>recruitment · matching</b><br/>jobs, weighted match, applications"]
+      C["common · errors, audit, StoragePort"]
+    end
+
+    DB[("<b>PostgreSQL 17</b><br/>Flyway migrations")]
+    CV[("<b>Private CV volume</b><br/>authorised download only")]
+  end
+
+  J["Isolated Judge0 host<br/>(disabled by design)"]
+
+  S & R & A -->|browser| G
+  G --> API
+  API --> DB
+  API --> CV
+  M3 -. JudgePort .-> J
+
+  classDef user fill:#ecfdf5,stroke:#059669,color:#064e3b
+  classDef gate fill:#0f766e,stroke:#0f766e,color:#ffffff
+  classDef mod fill:#f0fdfa,stroke:#14b8a6,color:#134e4a
+  classDef store fill:#1e293b,stroke:#1e293b,color:#ffffff
+  classDef off fill:#f8fafc,stroke:#94a3b8,color:#64748b,stroke-dasharray:5 5
+  class S,R,A user
+  class G gate
+  class M1,M2,M3,M4,C mod
+  class DB,CV store
+  class J off
+  style Users fill:transparent,stroke:transparent
+  style Compose fill:#f8fafc,stroke:#64748b,stroke-dasharray:6 4
+  style API fill:#ccfbf1,stroke:#0d9488
