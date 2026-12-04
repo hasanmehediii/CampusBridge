@@ -118,7 +118,7 @@ Flyway is the schema source of truth (`ddl-auto` is `validate`). An applied migr
 | V5 judge **(planned)** | Sojib | `submissions`, `judge_jobs` (lease, retries, state) |
 
 **Ordering notes:**
-- V4 was applied before V3, so Flyway runs with `out-of-order: true`: a database created in between applies V3 after V4. V3 does not reference `applications`; `assessment_invitations.application_id` stays a plain nullable UUID until V5 or later adds its foreign key.
+- V4 was applied before V3, so Flyway runs with `out-of-order: true`: a database created in between applies V3 after V4. V3 does not reference `applications`; V5 then adds the `assessment_invitations.application_id` foreign key; the column stays nullable.
 
 **Conventions:** UUID primary keys, `Instant` in UTC, explicit constraints and indexes, and no destructive cascades on application history.
 
@@ -479,7 +479,7 @@ erDiagram
 
 ## 6. Assessments and evidence (V3)
 
-Platform tests are built. Company tests, invitations and coding questions in tests are still planned.
+Platform tests, company tests (multiple choice) and invitations are built. Coding questions in tests wait for the judge.
 
 **Types:**
 - **Practice:** immediate feedback, no evidence.

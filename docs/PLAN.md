@@ -64,11 +64,11 @@ Who owns what, how the team works, what is left and which proposals are still op
 **Sojib: assessments**
 1. ~~V3 migration and the platform tests from the YAML files.~~ Done.
 2. ~~Platform tests: start, save, submit, expiry, grading, evidence, the workspace, the result page and `/skills`.~~ Done, with tests for saving after the deadline, a repeated start and submit, another student's attempt, missing CSRF and no answer keys in any payload.
-3. **Next:** company tests and `JudgePort`.
-   - Backend: question authoring, publish and freeze, the invitation API (calling Mim's hooks) and restricted results. The V3 tables are already there.
-   - Screens: the recruiter test builder, the company results page and the student's invited test.
-   - Tests for another organization's test.
-   - `JudgePort` with a disabled adapter, replacing the `JUDGE_AVAILABLE` constant.
+3. Company tests and `JudgePort`.
+   - ~~Backend: question authoring, publish and freeze, the invitation API (calling Mim's hooks) and restricted results.~~ Done on `feature/company-tests`.
+   - ~~Tests for another organization's test.~~ Done.
+   - ~~`JudgePort` with a disabled adapter, replacing the `JUDGE_AVAILABLE` constant.~~ Done.
+   - **Next:** screens: the recruiter test builder, the company results page and the student's invited tests.
 4. The coding workspace with a lazy-loaded Monaco. Run and submit stay disabled, with the reason shown.
 5. A cleanup PR. It changes no behaviour.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
@@ -76,7 +76,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 6. Propose whether learning content and platform tests load without the demo seed (see Open proposals), for the team to decide.
 
 **Mim**
-- The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. They call Sojib's invitation API once it lands. The application hooks are ready.
+- The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. The invitation API is ready: `GET /organizations/{orgId}/assessments` for the published tests, `POST …/assessments/{testId}/invitations` to invite, and `GET /organizations/{orgId}/applications/{applicationId}/invitations` for the applicant page (see API.md, Company tests).
   - Split agreed on 2026-12-04: Sojib builds the test builder, the company results page and the student's test. Mim builds the invite entry point on the applicant page and the timeline.
 - Issue #20: job search considers only the newest 500 candidates (`PublicJobQueries.MAX_CANDIDATES`). Filter, sort and count over all eligible jobs.
 - Point match-gap links at the matching track. `GET /tracks` now returns each track's id and slug, and the track slug equals the skill slug. Today the links go to `/learn`.

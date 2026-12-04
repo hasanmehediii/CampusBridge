@@ -7,6 +7,7 @@ import com.campusbridge.assessment.dto.AssessmentDtos.AttemptView;
 import com.campusbridge.assessment.dto.AssessmentDtos.EvidenceItem;
 import com.campusbridge.assessment.dto.AssessmentDtos.SaveAnswerRequest;
 import com.campusbridge.assessment.dto.AssessmentDtos.SavedAnswer;
+import com.campusbridge.assessment.dto.CompanyTestDtos.StudentInvitation;
 import com.campusbridge.identity.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/** Student platform tests, attempts and verified evidence. The service rejects other roles. */
+/** Student tests, company invitations, attempts and verified evidence. The service rejects other roles. */
 @RestController
 @RequestMapping("/api/v1")
 public class AssessmentController {
@@ -73,5 +74,11 @@ public class AssessmentController {
     @GetMapping("/students/me/evidence")
     List<EvidenceItem> evidence(@AuthenticationPrincipal AuthenticatedUser principal) {
         return service.evidence(principal.currentUser());
+    }
+
+    /** Company tests this student was invited to. Start one with {@code POST /assessments/{assessmentId}/attempts}. */
+    @GetMapping("/students/me/invitations")
+    List<StudentInvitation> invitations(@AuthenticationPrincipal AuthenticatedUser principal) {
+        return service.invitations(principal.currentUser());
     }
 }

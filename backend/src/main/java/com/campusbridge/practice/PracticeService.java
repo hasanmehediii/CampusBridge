@@ -4,6 +4,7 @@ import com.campusbridge.common.ApiException;
 import com.campusbridge.common.PageResponse;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
+import com.campusbridge.judge.JudgePort;
 import com.campusbridge.practice.PracticeRepository.AnswerRow;
 import com.campusbridge.practice.PracticeRepository.QuestionRow;
 import com.campusbridge.practice.dto.PracticeDtos.OptionResponse;
@@ -21,21 +22,20 @@ import java.util.regex.Pattern;
 /**
  * Platform practice for students. Answers are checked immediately and returned with the explanation. Practice is
  * stateless: nothing is stored and it never creates verified skill evidence. Coding questions show the prompt and
- * sample cases; running code needs the judge, which is not wired yet.
+ * sample cases; running code needs the {@link JudgePort}, which is disabled in this build.
  */
 @Service
 public class PracticeService {
-
-    /** No JudgePort adapter exists yet, so code execution is unavailable in every build. */
-    static final boolean JUDGE_AVAILABLE = false;
 
     private static final int PREVIEW_LENGTH = 140;
     private static final Pattern MARKDOWN_MARKS = Pattern.compile("[`*_#>]+");
 
     private final PracticeRepository repository;
+    private final JudgePort judge;
 
-    public PracticeService(PracticeRepository repository) {
+    public PracticeService(PracticeRepository repository, JudgePort judge) {
         this.repository = repository;
+        this.judge = judge;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +60,7 @@ public class PracticeService {
         List<OptionResponse> options = mcq ? repository.findOptions(q.id()) : List.of();
         List<SampleCase> samples = mcq ? List.of() : repository.findSampleCases(q.id());
         return new PracticeQuestionDetail(q.id(), q.kind(), q.label(), q.difficulty(), q.points(), q.skill(),
-                q.prompt(), options, q.language(), samples, JUDGE_AVAILABLE);
+                q.prompt(), options, q.language(), samples, judge.available());
     }
 
     @Transactional(readOnly = true)
