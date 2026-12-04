@@ -3,11 +3,120 @@ track:
   skill: programming-fundamentals
   title: Programming Fundamentals
   summary: >-
-    Variables, conditions, loops and functions in Python, plus a repeatable way to debug
-    your own code. The base every other track builds on.
+    From your first line of Python to job-ready habits: variables, loops and functions; strings,
+    lists and dictionaries; exceptions and files; classes; then Git, testing, debugging, clean code
+    and a portfolio project, ending with interview practice. The base every other track builds on.
   modules:
     - title: Core building blocks
       lessons:
+        - slug: python-first-program
+          title: How a Python program runs
+          minutes: 14
+          body: |
+            # How a Python program runs
+
+            You have never programmed before? Start here. By the end of this lesson you can write a small
+            Python file, run it, read its output and fix the first kind of error everyone meets.
+
+            ## Source code, interpreter, output
+
+            A **program** is a list of instructions saved in a plain text file. For Python the file ends in
+            `.py`, for example `hello.py`. That text is called **source code**.
+
+            The **Python interpreter** is the program that reads your file **from top to bottom** and carries
+            out one statement at a time. Whatever your code prints appears in the terminal as **output**.
+
+            ```text
+            hello.py  ->  python3 interpreter  ->  output in the terminal
+            ```
+
+            ## Your first program
+
+            Create a file `hello.py` in a code editor and type:
+
+            ```python
+            name = "Rafi"
+            semester = 3
+            print("Hello,", name)
+            print("Semester", semester, sep=": ")
+            print("Loading", end="...")
+            print("done")
+            ```
+
+            Run it from a terminal in the same folder with `python3 hello.py` (on Windows: `py hello.py`).
+
+            Output:
+
+            ```text
+            Hello, Rafi
+            Semester: 3
+            Loading...done
+            ```
+
+            - `print` puts a space between its arguments. Change that with `sep=`.
+            - `print` ends with a new line. Change that with `end=`, which is why `done` stayed on the same line.
+
+            ## The REPL: try one line at a time
+
+            Type `python3` alone in a terminal and you get the **REPL** (read, evaluate, print, loop) with a
+            `>>>` prompt. It runs each line immediately and shows the value. It is perfect for quick
+            experiments such as `>>> 7 // 2` (shows `3`) or `>>> "bridge".upper()`. Type `exit()` to leave.
+            Real programs live in `.py` files so you can save, rerun and share them.
+
+            ## Reading input
+
+            `input()` waits for the user to type a line and returns it as **text** (a `str`), even if they
+            type digits. Convert it when you need a number:
+
+            ```python
+            taka = int(input("Amount in taka: "))
+            print("After 10% discount:", taka * 0.9)
+            ```
+
+            If the user types `500`, the program prints `After 10% discount: 450.0`.
+            If they type `five hundred`, `int()` raises a `ValueError`; you will learn to handle that in the
+            module on robust programs.
+
+            ## Indentation and comments
+
+            Python uses **indentation** (four spaces) to group lines into blocks, and `#` starts a comment
+            that the interpreter ignores.
+
+            ```python
+            mark = 72
+            if mark >= 40:
+                print("Pass")       # inside the if block
+            print("Checked")        # always runs
+            ```
+
+            Output:
+
+            ```text
+            Pass
+            Checked
+            ```
+
+            ## Two kinds of errors
+
+            | Kind | When you see it | Example |
+            | --- | --- | --- |
+            | Syntax error | Before anything runs; the file is not valid Python | Missing `:` after `if mark >= 40` |
+            | Runtime error | While running, at the line that fails | `int("abc")` raises `ValueError` |
+
+            A syntax error means **no line of your program ran**, not even the first `print`. A runtime error
+            means every line above the failing one already ran.
+
+            ## Common mistakes
+
+            - Saving the file as `hello.py.txt` or running the command from a different folder.
+            - Mixing tabs and spaces for indentation. Let your editor insert four spaces.
+            - Writing `Print` instead of `print`. Python is case-sensitive.
+
+            ## At work
+
+            Developers run code constantly: a few lines in the REPL to check an idea, the full script to
+            check behaviour, and automated tests before sharing. Get used to running your code after every
+            small change instead of writing fifty lines and hoping.
         - slug: variables-conditions-loops
           title: Variables, conditions and loops
           minutes: 12
@@ -159,6 +268,2229 @@ track:
             line in your own file.
 
             **Try it:** the practice problem *Taka change* is easiest with one small function per step.
+    - title: Working with data
+      lessons:
+        - slug: python-strings-in-depth
+          title: Strings in depth
+          minutes: 16
+          body: |
+            # Strings in depth
+
+            Names, student IDs, course codes, messages, CSV lines: most data you touch at work arrives as
+            text. A Python string (`str`) is an **ordered, immutable** sequence of characters, and Unicode
+            works out of the box, so a Bangla name is just another string.
+
+            ## Indexing and slicing
+
+            Each character has a position starting at 0. Negative indexes count from the end.
+
+            ```python
+            code = "CSE-2201"
+            print(code[0], code[-1])
+            print(code[0:3])
+            print(code[4:])
+            print(code[::-1])
+            print(len(code))
+            ```
+
+            Output:
+
+            ```text
+            C 1
+            CSE
+            2201
+            1022-ESC
+            8
+            ```
+
+            A slice `s[start:stop:step]` includes `start` and **excludes** `stop`, just like `range`.
+            Missing values mean "from the beginning" or "to the end". A step of `-1` walks backwards.
+            Slicing never raises `IndexError`: `code[5:100]` simply gives `"201"`.
+
+            ## Strings are immutable
+
+            You cannot change a string in place. Methods return a **new** string, so keep the result:
+
+            ```python
+            name = "  nusrat jahan  "
+            name.strip()                 # result thrown away
+            print(repr(name))
+            name = name.strip().title()  # keep it
+            print(name)
+            ```
+
+            Output:
+
+            ```text
+            '  nusrat jahan  '
+            Nusrat Jahan
+            ```
+
+            `code[0] = "E"` raises `TypeError: 'str' object does not support item assignment`.
+
+            ## Methods you will use every week
+
+            ```python
+            line = "Dhaka, Chattogram, Khulna"
+            cities = line.split(", ")
+            print(cities)
+            print(" | ".join(cities))
+            print(line.lower().count("a"))
+            print(line.replace("Khulna", "Sylhet"))
+            print("CSE-2201".startswith("CSE"), "khulna" in line.lower())
+            print(line.find("Rajshahi"))
+            ```
+
+            Output:
+
+            ```text
+            ['Dhaka', 'Chattogram', 'Khulna']
+            Dhaka | Chattogram | Khulna
+            5
+            Dhaka, Chattogram, Sylhet
+            True True
+            -1
+            ```
+
+            `split()` with no argument splits on any run of spaces and drops empty pieces, which is what you
+            want for input like `"10   20 30"`. `find` returns `-1` when the text is missing; `index` raises
+            `ValueError` instead.
+
+            ## f-strings for formatting
+
+            Put `f` before the quotes and expressions inside `{}`. A format spec after `:` controls width,
+            alignment and decimals.
+
+            ```python
+            name = "Tanvir"
+            cgpa = 3.456
+            fee = 1250000
+            print(f"{name} has CGPA {cgpa:.2f}")
+            print(f"Fee: {fee:,} taka")
+            print(f"[{name:>8}] [{name:<8}] [{'ok':^6}]")
+            print(f"{cgpa * 2 = }")
+            ```
+
+            Output:
+
+            ```text
+            Tanvir has CGPA 3.46
+            Fee: 1,250,000 taka
+            [  Tanvir] [Tanvir  ] [  ok  ]
+            cgpa * 2 = 6.912
+            ```
+
+            ## Common mistakes
+
+            - Calling `s.upper()` and expecting `s` itself to change. Assign the result.
+            - Building long strings with `+` inside a loop. Collect pieces in a list and `"".join(pieces)` once.
+            - Comparing user input without cleaning it: `"Yes " == "yes"` is `False`. Use `.strip().lower()`.
+
+            ## At work
+
+            Cleaning text input (strip, lower, split) is the first line of almost every import script.
+            f-strings are the standard way to build log messages and reports.
+        - slug: python-lists-and-tuples
+          title: Lists and tuples
+          minutes: 16
+          body: |
+            # Lists and tuples
+
+            ## Lists: ordered and changeable
+
+            A list holds items in order and can grow, shrink and change.
+
+            ```python
+            marks = [72, 55, 90]
+            marks.append(64)          # add at the end
+            marks.insert(0, 81)       # add at index 0
+            last = marks.pop()        # remove and return the last item
+            marks.remove(55)          # remove the first 55
+            print(marks, last)
+            print(marks[1:], len(marks))
+            print(max(marks), min(marks), sum(marks))
+            ```
+
+            Output:
+
+            ```text
+            [81, 72, 90] 64
+            [72, 90] 3
+            90 72 243
+            ```
+
+            `append(x)` adds one item; `extend(other)` adds every item of another list.
+            `marks.append([1, 2])` adds a single nested list, which is usually a bug.
+
+            ## Sorting: sort() versus sorted()
+
+            ```python
+            marks = [72, 55, 90]
+            result = marks.sort()
+            print(result, marks)
+            ranked = sorted(marks, reverse=True)
+            print(ranked, marks)
+            ```
+
+            Output:
+
+            ```text
+            None [55, 72, 90]
+            [90, 72, 55] [55, 72, 90]
+            ```
+
+            `list.sort()` changes the list **in place** and returns `None`. `sorted()` returns a **new**
+            list and leaves the original alone. Writing `marks = marks.sort()` throws your data away.
+
+            ## Two names, one list
+
+            Assignment never copies a list. It gives the same list a second name.
+
+            ```python
+            a = [1, 2, 3]
+            b = a           # same list
+            c = a.copy()    # new list
+            b.append(4)
+            print(a, b, c)
+            print(a is b, a is c, a == c)
+            ```
+
+            Output:
+
+            ```text
+            [1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3]
+            True False False
+            ```
+
+            `is` asks "same object?"; `==` asks "same value?". `copy()` (or `a[:]`) is a **shallow** copy: a
+            list of lists still shares the inner lists. Use `copy.deepcopy` when you need independent inner
+            lists.
+
+            ## Looping with enumerate and zip
+
+            ```python
+            names = ["Arif", "Mim", "Sadia"]
+            scores = [78, 91, 66]
+            for i, name in enumerate(names, start=1):
+                print(i, name)
+            for name, score in zip(names, scores):
+                print(f"{name}: {score}")
+            ```
+
+            Output:
+
+            ```text
+            1 Arif
+            2 Mim
+            3 Sadia
+            Arif: 78
+            Mim: 91
+            Sadia: 66
+            ```
+
+            Avoid `for i in range(len(names))` when you only need the items; `enumerate` gives both the
+            position and the item.
+
+            ## Tuples: fixed records
+
+            A tuple looks like a list with round brackets but **cannot change** after creation. Use it for a
+            small fixed group of values, such as a coordinate or a function that returns two things.
+
+            ```python
+            point = (23.81, 90.41)
+            lat, lon = point              # unpacking
+            student = ("2021-1-60-045", "Rakib", 3.62)
+            sid, name, cgpa = student
+            print(name, cgpa)
+            a, b = 5, 9
+            a, b = b, a                   # swap without a temporary variable
+            print(a, b)
+            ```
+
+            Output:
+
+            ```text
+            Rakib 3.62
+            9 5
+            ```
+
+            `point[0] = 0` raises `TypeError`. A tuple with one item needs a comma: `(5,)`.
+
+            ## Common mistakes
+
+            | Mistake | Effect | Fix |
+            | --- | --- | --- |
+            | `x = lst.sort()` | `x` is `None` | `lst.sort()` or `x = sorted(lst)` |
+            | `b = a` and then changing `b` | `a` changes too | `b = a.copy()` |
+            | Removing items while looping over the same list | Items get skipped | Build a new list instead |
+            | `lst[len(lst)]` | `IndexError` | The last index is `len(lst) - 1`, or use `lst[-1]` |
+        - slug: python-dicts-and-sets
+          title: Dictionaries and sets
+          minutes: 16
+          body: |
+            # Dictionaries and sets
+
+            ## Dictionaries map keys to values
+
+            A dictionary (`dict`) stores **key: value** pairs. Looking up a key is fast, no matter how big the
+            dictionary is.
+
+            ```python
+            cgpa = {"Nusrat": 3.71, "Imran": 3.20}
+            cgpa["Farhana"] = 3.88          # add
+            cgpa["Imran"] = 3.25            # update
+            print(cgpa["Nusrat"])
+            print(cgpa.get("Tahsin"))
+            print(cgpa.get("Tahsin", 0.0))
+            print("Imran" in cgpa, len(cgpa))
+            for name, value in cgpa.items():
+                print(name, value)
+            ```
+
+            Output:
+
+            ```text
+            3.71
+            None
+            0.0
+            True 3
+            Nusrat 3.71
+            Imran 3.25
+            Farhana 3.88
+            ```
+
+            - `d[key]` raises `KeyError` when the key is missing. `d.get(key, default)` does not.
+            - `in` checks **keys**, not values.
+            - Dictionaries keep **insertion order**.
+            - Keys must be immutable (strings, numbers, tuples). A list cannot be a key.
+
+            ## Counting and grouping, the most common pattern
+
+            ```python
+            votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"]
+            counts = {}
+            for v in votes:
+                counts[v] = counts.get(v, 0) + 1
+            print(counts)
+
+            by_dept = {}
+            for name, dept in [("Mim", "CSE"), ("Rafi", "EEE"), ("Sakib", "CSE")]:
+                by_dept.setdefault(dept, []).append(name)
+            print(by_dept)
+            ```
+
+            Output:
+
+            ```text
+            {'tea': 3, 'coffee': 2, 'juice': 1}
+            {'CSE': ['Mim', 'Sakib'], 'EEE': ['Rafi']}
+            ```
+
+            The standard library has helpers for exactly this: `collections.Counter(votes)` counts, and
+            `Counter(votes).most_common(1)` gives `[('tea', 3)]`.
+
+            ## Nested data
+
+            Real data is often a list of dictionaries, the same shape as JSON from a web API:
+
+            ```python
+            jobs = [
+                {"title": "Junior Python Developer", "city": "Dhaka", "skills": ["python", "sql"]},
+                {"title": "QA Intern", "city": "Sylhet", "skills": ["testing"]},
+            ]
+            for job in jobs:
+                if "python" in job["skills"]:
+                    print(job["title"], "-", job["city"])
+            ```
+
+            Output:
+
+            ```text
+            Junior Python Developer - Dhaka
+            ```
+
+            ## Sets: unique items, fast membership
+
+            A set holds **unique** items with **no order**. Use it to remove duplicates or to ask "have I seen
+            this?" quickly.
+
+            ```python
+            attended = {"Mim", "Rafi", "Sakib"}
+            submitted = {"Rafi", "Sakib", "Tania"}
+            print(sorted(attended & submitted))   # in both
+            print(sorted(attended | submitted))   # in either
+            print(sorted(attended - submitted))   # attended, did not submit
+            print(len(set([3, 1, 3, 2, 1])))
+            ```
+
+            Output:
+
+            ```text
+            ['Rafi', 'Sakib']
+            ['Mim', 'Rafi', 'Sakib', 'Tania']
+            ['Mim']
+            3
+            ```
+
+            We print `sorted(...)` because a set's own print order is not something to rely on.
+            An empty set is `set()`; `{}` is an empty **dictionary**.
+
+            ## Common mistakes
+
+            - `if value in d.values()` when you meant to check a key. Checking values is slow and usually wrong.
+            - Using a list for "have I seen this ID?" checks on large data. `x in some_list` checks every item;
+              `x in some_set` is close to instant.
+            - Expecting `set(names)` to keep the original order. To remove duplicates **and** keep order use
+              `list(dict.fromkeys(names))`.
+        - slug: python-comprehensions-and-choosing
+          title: Comprehensions and choosing the right collection
+          minutes: 14
+          body: |
+            # Comprehensions and choosing the right collection
+
+            ## List comprehensions
+
+            A comprehension builds a new collection from an existing one in one readable line.
+
+            ```python
+            marks = [35, 72, 48, 90, 61]
+            passed = [m for m in marks if m >= 40]
+            curved = [m + 5 for m in marks]
+            labels = ["P" if m >= 40 else "F" for m in marks]
+            print(passed)
+            print(curved)
+            print(labels)
+            ```
+
+            Output:
+
+            ```text
+            [72, 48, 90, 61]
+            [40, 77, 53, 95, 66]
+            ['F', 'P', 'P', 'P', 'P']
+            ```
+
+            Read it as: *give me `expression` for each item in the source, keeping only items where the
+            condition is true*. The filter `if` goes at the **end**; a value choice `a if cond else b` goes at
+            the **front**.
+
+            It is the same as this loop:
+
+            ```python
+            passed = []
+            for m in marks:
+                if m >= 40:
+                    passed.append(m)
+            ```
+
+            ## Dictionary and set comprehensions
+
+            ```python
+            names = ["mim", "rafi", "sadia"]
+            lengths = {n: len(n) for n in names}
+            initials = {n[0].upper() for n in names + ["mehedi"]}
+            print(lengths)
+            print(sorted(initials))
+            ```
+
+            Output:
+
+            ```text
+            {'mim': 3, 'rafi': 4, 'sadia': 5}
+            ['M', 'R', 'S']
+            ```
+
+            ## Generator expressions
+
+            Without brackets inside a function call, the comprehension becomes a **generator** that produces
+            items one at a time instead of building a whole list. Good for sums and counts over big data:
+
+            ```python
+            marks = [35, 72, 48, 90, 61]
+            print(sum(m for m in marks if m >= 60))
+            print(any(m < 40 for m in marks), all(m > 0 for m in marks))
+            ```
+
+            Output:
+
+            ```text
+            223
+            True True
+            ```
+
+            ## When not to use one
+
+            If you need more than one condition and one transformation, or the line is longer than your
+            screen, write a normal loop. Comprehensions are for **building** a collection, not for side
+            effects: `[print(m) for m in marks]` works but builds a useless list of `None`.
+
+            ## Choosing the right collection
+
+            | You need | Use | Why |
+            | --- | --- | --- |
+            | An ordered sequence that changes | `list` | Append, sort, index |
+            | A small fixed record, or a dict key made of several values | `tuple` | Immutable, hashable |
+            | Look up a value by a key (ID, name, code) | `dict` | Fast lookup by key |
+            | Unique items or fast "seen before?" checks | `set` | Fast membership, no duplicates |
+            | Counts of things | `collections.Counter` | Counting built in |
+
+            Interviewers love this question in disguise: "find whether a list has duplicates" is a set
+            problem (`len(set(xs)) != len(xs)`), and "find two numbers that add up to a target" is a dict
+            problem (remember each number's index as you go).
+
+            ## At work
+
+            Code reviewers often suggest turning a four-line `append` loop into a comprehension, and just as
+            often suggest turning a clever two-line nested comprehension back into a loop. Clarity wins.
+    - title: Functions done right
+      lessons:
+        - slug: python-parameters-and-defaults
+          title: Parameters, defaults and return values
+          minutes: 16
+          body: |
+            # Parameters, defaults and return values
+
+            You already write small functions. This lesson covers the parameter rules that cause most
+            real bugs and most interview trick questions.
+
+            ## Positional and keyword arguments
+
+            ```python
+            def fee_after_waiver(fee, percent=0, cap=None):
+                waiver = fee * percent / 100
+                if cap is not None:
+                    waiver = min(waiver, cap)
+                return fee - waiver
+
+            print(fee_after_waiver(50000))
+            print(fee_after_waiver(50000, 20))
+            print(fee_after_waiver(50000, percent=50, cap=15000))
+            ```
+
+            Output:
+
+            ```text
+            50000.0
+            40000.0
+            35000
+            ```
+
+            - Parameters with a default (`percent=0`) become optional. They must come **after** the
+              required ones.
+            - Keyword arguments (`cap=15000`) make calls readable and let you skip optional parameters.
+            - Use `is None` / `is not None` to test for "no value given".
+            - The last result is `35000`, not `35000.0`: `min` returned the whole-number cap.
+
+            ## The mutable default trap
+
+            Default values are created **once**, when the `def` line runs, not on every call. A list default
+            is therefore shared between calls:
+
+            ```python
+            def add_course(course, courses=[]):
+                courses.append(course)
+                return courses
+
+            print(add_course("CSE101"))
+            print(add_course("MAT101"))
+            ```
+
+            Output:
+
+            ```text
+            ['CSE101']
+            ['CSE101', 'MAT101']
+            ```
+
+            The second call "remembers" the first. The standard fix is a `None` default:
+
+            ```python
+            def add_course(course, courses=None):
+                if courses is None:
+                    courses = []
+                courses.append(course)
+                return courses
+
+            print(add_course("CSE101"))
+            print(add_course("MAT101"))
+            ```
+
+            Output:
+
+            ```text
+            ['CSE101']
+            ['MAT101']
+            ```
+
+            ## Returning more than one value
+
+            `return a, b` returns a tuple that the caller can unpack.
+
+            ```python
+            def min_max(values):
+                return min(values), max(values)
+
+            low, high = min_max([64, 81, 47])
+            print(low, high)
+            ```
+
+            Output:
+
+            ```text
+            47 81
+            ```
+
+            ## *args and **kwargs
+
+            `*args` collects extra positional arguments into a **tuple**; `**kwargs` collects extra keyword
+            arguments into a **dict**.
+
+            ```python
+            def total(*amounts):
+                return sum(amounts)
+
+            def describe(name, **details):
+                parts = [f"{k}={v}" for k, v in details.items()]
+                return name + " (" + ", ".join(parts) + ")"
+
+            print(total(120, 80, 45))
+            print(describe("Mim", dept="CSE", semester=6))
+            ```
+
+            Output:
+
+            ```text
+            245
+            Mim (dept=CSE, semester=6)
+            ```
+
+            Use them when a function genuinely accepts a variable number of things. Do not use them to hide
+            what a function needs; explicit parameters are easier to read and to test.
+
+            ## Type hints and docstrings
+
+            `def grade_point(mark: int) -> float:` followed by a `"""docstring"""` line tells readers what
+            goes in and what comes out. Hints do not change how the code runs, but editors and checkers use
+            them to catch mistakes.
+
+            ## Common mistakes
+
+            - Mutable default arguments: never use `[]`, `{}` or `set()` as a default value.
+            - Printing inside a function instead of returning; the caller cannot reuse a printed value.
+        - slug: python-scope-and-pure-functions
+          title: Scope, mutation and pure functions
+          minutes: 15
+          body: |
+            # Scope, mutation and pure functions
+
+            ## Where a name lives: LEGB
+
+            When Python sees a name, it searches in this order: **L**ocal (inside the current function),
+            **E**nclosing (an outer function), **G**lobal (the module), **B**uilt-in (`len`, `print`).
+
+            ```python
+            rate = 5                     # global
+
+            def with_vat(price):
+                rate = 15                # a new local, the global is untouched
+                return price + price * rate / 100
+
+            print(with_vat(200), rate)
+            ```
+
+            Output:
+
+            ```text
+            230.0 5
+            ```
+
+            If a function **assigns** to a name anywhere in its body, that name is local for the whole
+            function. Reading it before the assignment raises `UnboundLocalError`:
+
+            ```python
+            count = 0
+            def increment():
+                count = count + 1    # UnboundLocalError
+            ```
+
+            `global count` would make it work, but it is a design smell. Pass the value in and return the new
+            value instead.
+
+            ## Arguments are references to objects
+
+            Python passes a reference to the same object. Rebinding the parameter does nothing outside, but
+            **mutating** a list or dict changes the caller's object.
+
+            ```python
+            def rebind(items):
+                items = [0]
+
+            def mutate(items):
+                items.append(0)
+
+            data = [1, 2]
+            rebind(data)
+            print(data)
+            mutate(data)
+            print(data)
+            ```
+
+            Output:
+
+            ```text
+            [1, 2]
+            [1, 2, 0]
+            ```
+
+            ## Pure functions
+
+            A **pure** function's result depends only on its arguments, and it changes nothing outside
+            itself: no printing, no global updates, no mutation of its inputs.
+
+            ```python
+            def apply_discount(prices, percent):          # pure: returns a new list
+                return [p * (100 - percent) / 100 for p in prices]
+
+            cart = [200, 450]
+            print(apply_discount(cart, 10), cart)
+            ```
+
+            Output:
+
+            ```text
+            [180.0, 405.0] [200, 450]
+            ```
+
+            Pure functions are easy to test (same input, same output), safe to reuse and easy to reason
+            about. Keep input, output and file access at the edges of your program and the logic in the
+            middle pure.
+
+            ## Functions are values
+
+            You can pass a function to another function. The most common case is a `key` for sorting:
+
+            ```python
+            students = [("Rafi", 3.4), ("Mim", 3.9), ("Arif", 3.4)]
+            by_cgpa = sorted(students, key=lambda s: (-s[1], s[0]))
+            print(by_cgpa)
+            ```
+
+            Output:
+
+            ```text
+            [('Mim', 3.9), ('Arif', 3.4), ('Rafi', 3.4)]
+            ```
+
+            `lambda s: ...` is a tiny unnamed function. The key `(-cgpa, name)` sorts by CGPA high to low and
+            breaks ties by name. If a lambda needs more than one short expression, write a normal `def`.
+
+            ## Common mistakes
+
+            - Using `global` to pass results around between functions.
+            - A function that both changes its input list **and** returns it; callers will not expect both.
+            - Shadowing built-ins: `list = [1, 2]` or `sum = 0` breaks `list()` and `sum()` later in the file.
+        - slug: python-recursion-basics
+          title: Recursion basics
+          minutes: 15
+          body: |
+            # Recursion basics
+
+            A **recursive** function solves a problem by calling itself on a smaller version of the same
+            problem. Every recursive function needs two parts:
+
+            1. A **base case** that answers directly without recursion.
+            2. A **recursive case** that moves closer to the base case.
+
+            ## A first example
+
+            ```python
+            def factorial(n):
+                if n == 0:                     # base case
+                    return 1
+                return n * factorial(n - 1)    # recursive case
+
+            print(factorial(5))
+            ```
+
+            Output:
+
+            ```text
+            120
+            ```
+
+            `factorial(5)` waits for `factorial(4)`, which waits for `factorial(3)`, down to `factorial(0)`,
+            which returns 1. Then the answers multiply back up: 1, 1, 2, 6, 24, 120.
+
+            ## Tracing the call stack
+
+            Each call gets its own local variables, stored on the **call stack**. Printing on the way down
+            and on the way back up makes the order visible:
+
+            ```python
+            def countdown(n):
+                if n == 0:
+                    print("go")
+                    return
+                print("down", n)
+                countdown(n - 1)
+                print("up", n)
+
+            countdown(2)
+            ```
+
+            Output:
+
+            ```text
+            down 2
+            down 1
+            go
+            up 1
+            up 2
+            ```
+
+            ## Recursion on data
+
+            ```python
+            def digit_sum(n):
+                if n < 10:
+                    return n
+                return n % 10 + digit_sum(n // 10)
+
+            def total_size(folder):
+                """folder is a dict: file name -> size, or sub-folder name -> dict."""
+                size = 0
+                for value in folder.values():
+                    size += total_size(value) if isinstance(value, dict) else value
+                return size
+
+            print(digit_sum(2024))
+            print(total_size({"notes.txt": 4, "src": {"main.py": 10, "lib": {"util.py": 6}}}))
+            ```
+
+            Output:
+
+            ```text
+            8
+            20
+            ```
+
+            Nested structures (folders, comment threads, JSON, trees) are where recursion shines, because
+            the data itself is recursive.
+
+            ## When recursion goes wrong
+
+            - **No base case, or a step that never reaches it:** Python stops after about 1000 nested calls
+              with `RecursionError: maximum recursion depth exceeded`.
+            - **Repeated work:** a naive Fibonacci recomputes the same values exponentially often.
+              `functools.lru_cache` remembers results:
+
+            ```python
+            from functools import lru_cache
+
+            @lru_cache(maxsize=None)
+            def fib(n):
+                return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+            print(fib(80))
+            ```
+
+            Output:
+
+            ```text
+            23416728348467685
+            ```
+
+            ## Recursion or a loop?
+
+            Python has no tail-call optimisation, so a simple counting recursion over a 100,000-item list
+            will crash where a loop would not. Use a loop for straight sequences; use recursion when the
+            problem splits into smaller copies of itself (trees, nested folders, divide and conquer).
+            The DSA track builds on this with merge sort and tree traversals.
+    - title: Robust programs
+      lessons:
+        - slug: python-exceptions
+          title: "Exceptions: handling and raising errors"
+          minutes: 16
+          body: |
+            # Exceptions: handling and raising errors
+
+            Real input is messy: a blank line in a CSV, a typo in an amount, a missing file. An **exception**
+            is Python's way of saying "this step cannot continue". Your job is to decide where to handle it.
+
+            ## try and except
+
+            ```python
+            def parse_amount(text):
+                try:
+                    return int(text)
+                except ValueError:
+                    return None
+
+            print(parse_amount("450"), parse_amount("4S0"))
+            ```
+
+            Output:
+
+            ```text
+            450 None
+            ```
+
+            Catch the **specific** exception you expect. A bare `except:` or `except Exception:` also
+            catches your own typos (`NameError`) and hides real bugs.
+
+            ## The full shape: else and finally
+
+            ```python
+            def safe_divide(a, b):
+                try:
+                    result = a / b
+                except ZeroDivisionError:
+                    print("cannot divide by zero")
+                    return None
+                else:
+                    print("ok")              # runs only if no exception happened
+                    return result
+                finally:
+                    print("done")            # always runs, even after return
+
+            print(safe_divide(10, 4))
+            print(safe_divide(1, 0))
+            ```
+
+            Output:
+
+            ```text
+            ok
+            done
+            2.5
+            cannot divide by zero
+            done
+            None
+            ```
+
+            - `else` holds code that should run only when the `try` succeeded. Keep the `try` block small.
+            - `finally` is for cleanup (closing connections, releasing locks). It runs on success, on error
+              and even after `return`.
+
+            ## Several exceptions
+
+            Python checks `except` clauses from top to bottom and uses the **first** match. Put specific
+            exceptions before general ones:
+
+            ```python
+            def lookup(prices, item, qty_text):
+                try:
+                    return prices[item] * int(qty_text)
+                except KeyError:
+                    return f"unknown item {item}"
+                except (ValueError, TypeError):
+                    return "quantity must be a whole number"
+
+            prices = {"tea": 15, "singara": 10}
+            print(lookup(prices, "tea", "3"))
+            print(lookup(prices, "coffee", "1"))
+            print(lookup(prices, "singara", "two"))
+            ```
+
+            Output:
+
+            ```text
+            45
+            unknown item coffee
+            quantity must be a whole number
+            ```
+
+            ## Raising your own exceptions
+
+            When a function receives input it cannot work with, **raise** an exception with a clear message
+            instead of returning a strange value.
+
+            ```python
+            class InsufficientBalance(Exception):
+                """Raised when a wallet cannot cover a payment."""
+
+            def withdraw(balance, amount):
+                if amount <= 0:
+                    raise ValueError(f"amount must be positive, got {amount}")
+                if amount > balance:
+                    raise InsufficientBalance(f"need {amount}, have {balance}")
+                return balance - amount
+
+            try:
+                withdraw(300, 500)
+            except InsufficientBalance as err:
+                print("Payment failed:", err)
+            ```
+
+            Output:
+
+            ```text
+            Payment failed: need 500, have 300
+            ```
+
+            A custom exception class lets callers handle your error separately from Python's own errors.
+
+            ## Where to handle errors
+
+            Handle an exception where you can **do something useful**: retry, ask again, skip a bad line and
+            count it, or show a friendly message. Otherwise let it travel up to a caller that can.
+
+            ## Common mistakes
+
+            | Mistake | Why it hurts |
+            | --- | --- |
+            | `except: pass` | Errors disappear silently; data is quietly wrong |
+            | A huge `try` block around 40 lines | You cannot tell which line failed |
+            | Returning `-1` or `"error"` instead of raising | Callers forget to check and continue with bad data |
+        - slug: python-files-and-csv
+          title: Reading and writing files and CSV
+          minutes: 15
+          body: |
+            # Reading and writing files and CSV
+
+            ## Open files with `with`
+
+            ```python
+            with open("notes.txt", "w", encoding="utf-8") as f:
+                f.write("Lecture 1: variables\n")
+                f.write("Lecture 2: loops\n")
+
+            with open("notes.txt", "a", encoding="utf-8") as f:
+                f.write("Lecture 3: functions\n")
+
+            with open("notes.txt", encoding="utf-8") as f:
+                for line in f:
+                    print(line.strip())
+            ```
+
+            Output:
+
+            ```text
+            Lecture 1: variables
+            Lecture 2: loops
+            Lecture 3: functions
+            ```
+
+            `with` closes the file automatically, even if an exception happens inside the block. Without it,
+            a crash can leave data unwritten.
+
+            | Mode | Meaning |
+            | --- | --- |
+            | `"r"` (default) | Read; `FileNotFoundError` if the file is missing |
+            | `"w"` | Write; **empties the file first** or creates it |
+            | `"a"` | Append to the end; creates the file if needed |
+
+            Always pass `encoding="utf-8"`. Without it, the default encoding depends on the operating system,
+            and a Bangla name written on one laptop can turn into garbage on another.
+
+            ## Reading patterns
+
+            - `f.read()` gives the whole file as one string.
+            - `for line in f:` reads one line at a time, good for big files. Each line keeps its `\n`, so
+              call `.strip()` or `.rstrip("\n")`.
+            - `f.readlines()` gives a list of lines.
+
+            ## CSV files with the csv module
+
+            CSV looks easy until a value contains a comma, such as `"Dhaka, Mirpur"`. The `csv` module
+            handles quoting for you; do not split CSV lines by hand.
+
+            ```python
+            import csv
+
+            rows = [
+                {"date": "2026-03-01", "category": "food", "amount": "120"},
+                {"date": "2026-03-01", "category": "transport, rickshaw", "amount": "60"},
+                {"date": "2026-03-02", "category": "food", "amount": "95"},
+            ]
+            with open("expenses.csv", "w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=["date", "category", "amount"])
+                writer.writeheader()
+                writer.writerows(rows)
+
+            total = 0
+            with open("expenses.csv", newline="", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    total += int(row["amount"])
+                    print(row["category"])
+            print("Total:", total)
+            ```
+
+            Output:
+
+            ```text
+            food
+            transport, rickshaw
+            food
+            Total: 275
+            ```
+
+            `DictReader` uses the header row as keys, so code reads `row["amount"]` instead of a fragile
+            `row[2]`. Every value comes back as a **string**; convert numbers yourself. Pass `newline=""`
+            when opening CSV files, as the module's documentation says, to avoid blank lines on Windows.
+
+            ## JSON for structured data
+
+            ```python
+            import json
+
+            profile = {"name": "Sadia", "skills": ["python", "sql"], "cgpa": 3.67}
+            text = json.dumps(profile)
+            back = json.loads(text)
+            print(text)
+            print(back["skills"][0])
+            ```
+
+            Output:
+
+            ```text
+            {"name": "Sadia", "skills": ["python", "sql"], "cgpa": 3.67}
+            python
+            ```
+
+            Use `json.dump(obj, f)` and `json.load(f)` to write to and read from a file.
+
+            ## Paths
+
+            `pathlib.Path` builds paths that work on every operating system:
+            `Path("data") / "expenses.csv"`. `Path("expenses.csv").exists()` checks before reading.
+
+            ## Common mistakes
+
+            - Opening with `"w"` when you meant `"a"`: yesterday's data is gone.
+            - Forgetting to convert CSV values: `"120" + "60"` is `"12060"`.
+            - Hard-coding `C:\Users\...` paths; use paths relative to the project.
+        - slug: python-modules-packages-venv
+          title: Modules, packages and virtual environments
+          minutes: 15
+          body: |
+            # Modules, packages and virtual environments
+
+            ## Modules: one file, one topic
+
+            Any `.py` file is a **module**. Split a growing script so each file has one topic:
+
+            ```text
+            expense_tracker/
+                main.py          # reads commands, prints results
+                storage.py       # load and save CSV
+                reports.py       # totals and summaries
+            ```
+
+            ```python
+            # main.py
+            import storage
+            from reports import monthly_total
+
+            expenses = storage.load("expenses.csv")
+            print(monthly_total(expenses, "2026-03"))
+            ```
+
+            - `import storage` then `storage.load(...)` keeps it clear where a name comes from.
+            - `from reports import monthly_total` imports one name.
+            - Avoid `from module import *`; nobody can tell where names came from.
+
+            ## `if __name__ == "__main__":`
+
+            When Python runs a file directly, its `__name__` is `"__main__"`. When another file imports it,
+            `__name__` is the module's name. This guard keeps the "run me" code from running on import:
+
+            ```python
+            def monthly_total(expenses, month):
+                return sum(e["amount"] for e in expenses if e["date"].startswith(month))
+
+            if __name__ == "__main__":
+                sample = [{"date": "2026-03-01", "amount": 120}, {"date": "2026-04-02", "amount": 80}]
+                print(monthly_total(sample, "2026-03"))
+            ```
+
+            Output:
+
+            ```text
+            120
+            ```
+
+            Tests can now `import reports` without triggering the demo code.
+
+            ## Packages
+
+            A **package** is a folder of modules, usually with an `__init__.py` file. You import with dots:
+            `from tracker.storage import load`.
+
+            ## The standard library first
+
+            Python ships with many modules. Check them before installing anything:
+
+            ```python
+            import math, random, statistics
+            from datetime import date, timedelta
+            from collections import Counter
+
+            print(math.ceil(7 / 2), statistics.mean([3, 4, 8]))
+            print(date(2026, 3, 30) + timedelta(days=5))
+            print(Counter(["food", "rent", "food", "bus"]).most_common(1))
+            random.seed(1)
+            print(random.randint(1, 6) in range(1, 7))
+            ```
+
+            Output:
+
+            ```text
+            4 5
+            2026-04-04
+            [('food', 2)]
+            True
+            ```
+
+            ## pip and virtual environments
+
+            `pip` installs third-party packages from the public package index. Install them into a
+            **virtual environment**, a private folder of packages for one project, so two projects can use
+            different versions without fighting.
+
+            ```text
+            python3 -m venv .venv            # create it once per project
+            source .venv/bin/activate        # macOS or Linux
+            .venv\Scripts\activate           # Windows
+            python -m pip install pytest     # installs into .venv only
+            python -m pip freeze > requirements.txt
+            deactivate
+            ```
+
+            A teammate recreates the same setup with `python -m pip install -r requirements.txt`.
+
+            - Commit `requirements.txt`. **Do not** commit `.venv`; add it to `.gitignore`.
+            - Prefer `python -m pip` over plain `pip`; it guarantees you install for the Python you run.
+            - If `import x` fails with `ModuleNotFoundError` but you "installed it", you probably installed
+              into a different environment. Check which one is active.
+
+            ## Common mistakes
+
+            - Naming your own file `random.py` or `csv.py`. It hides the standard library module of the same
+              name and imports break in confusing ways.
+            - Installing packages globally with `sudo pip`.
+            - Circular imports: `a.py` imports `b.py`, which imports `a.py`. Move shared code into a third
+              module.
+    - title: Object-oriented programming
+      lessons:
+        - slug: python-classes-and-objects
+          title: Classes and objects
+          minutes: 16
+          body: |
+            # Classes and objects
+
+            So far data and functions have lived apart: a dict for a student, a separate function to update
+            it. A **class** bundles data (attributes) with the functions that work on it (methods). Each
+            **object** (instance) made from the class has its own data.
+
+            ## Defining a class
+
+            ```python
+            class Wallet:
+                def __init__(self, owner, balance=0):
+                    self.owner = owner          # instance attributes
+                    self.balance = balance
+
+                def deposit(self, amount):
+                    if amount <= 0:
+                        raise ValueError("deposit must be positive")
+                    self.balance += amount
+
+                def pay(self, amount):
+                    if amount > self.balance:
+                        return False
+                    self.balance -= amount
+                    return True
+
+            mim = Wallet("Mim", 500)
+            rafi = Wallet("Rafi")
+            mim.deposit(250)
+            print(mim.pay(900), mim.balance)
+            print(mim.pay(300), mim.balance)
+            print(rafi.owner, rafi.balance)
+            ```
+
+            Output:
+
+            ```text
+            False 750
+            True 450
+            Rafi 0
+            ```
+
+            - `__init__` runs automatically when you create an object with `Wallet(...)`. It sets up the
+              starting state.
+            - `self` is the object the method was called on. `mim.pay(300)` is really
+              `Wallet.pay(mim, 300)`. Forgetting `self` as the first parameter gives a `TypeError` about the
+              number of arguments.
+            - Attributes set with `self.x = ...` belong to that one object. `mim` and `rafi` do not share
+              balances.
+
+            ## Methods protect the rules
+
+            The class is the one place that knows the rules: a deposit must be positive, a payment cannot
+            exceed the balance. Code outside should call `deposit` and `pay` instead of editing
+            `wallet.balance` directly. That idea is **encapsulation**.
+
+            Python does not enforce privacy. By convention, a leading underscore (`self._balance`) means
+            "internal, do not touch from outside".
+
+            ## Class attributes versus instance attributes
+
+            A variable written directly in the class body is shared by **all** instances:
+
+            ```python
+            class Course:
+                university = "Fictional University of Technology"   # shared
+                enrolled = []                                        # shared too: a bug
+
+                def __init__(self, code):
+                    self.code = code
+
+            a = Course("CSE101")
+            b = Course("CSE203")
+            a.enrolled.append("Mim")
+            print(b.enrolled, a.university == b.university)
+            ```
+
+            Output:
+
+            ```text
+            ['Mim'] True
+            ```
+
+            Constants can be class attributes. Anything that belongs to one object, especially lists and
+            dicts, must be created in `__init__` with `self.enrolled = []`.
+
+            ## Objects are references
+
+            Like lists, objects are passed and assigned by reference:
+
+            ```python
+            class Counter:
+                def __init__(self):
+                    self.value = 0
+
+            def bump(counter):
+                counter.value += 1
+
+            c = Counter()
+            same = c
+            bump(c)
+            bump(same)
+            print(c.value)
+            ```
+
+            Output:
+
+            ```text
+            2
+            ```
+
+            ## When to write a class
+
+            Write a class when several functions keep passing the same group of data around, or when the data
+            has rules that must always hold (a balance never negative). For a single calculation, a function
+            is simpler. A class with only `__init__` and one method is often just a function in disguise.
+        - slug: python-special-methods
+          title: Special methods and dataclasses
+          minutes: 14
+          body: |
+            # Special methods and dataclasses
+
+            Methods with double underscores on both sides, such as `__init__`, are **special methods** (also
+            called dunder methods). Python calls them for you when you use built-in syntax.
+
+            ## Printing objects: `__str__` and `__repr__`
+
+            By default, printing an object shows its class name and a memory address, which helps nobody.
+
+            ```python
+            class Student:
+                def __init__(self, sid, name, cgpa):
+                    self.sid = sid
+                    self.name = name
+                    self.cgpa = cgpa
+
+                def __str__(self):
+                    return f"{self.name} ({self.sid}), CGPA {self.cgpa:.2f}"
+
+                def __repr__(self):
+                    return f"Student({self.sid!r}, {self.name!r}, {self.cgpa!r})"
+
+            s = Student("21-045", "Rakib", 3.6)
+            print(s)
+            print([s])
+            ```
+
+            Output:
+
+            ```text
+            Rakib (21-045), CGPA 3.60
+            [Student('21-045', 'Rakib', 3.6)]
+            ```
+
+            - `__str__` is the friendly text for users (`print`, `str()`, f-strings).
+            - `__repr__` is the precise text for developers (the REPL, lists, logs). Make it look like the
+              code that creates the object.
+
+            ## Equality: `__eq__`
+
+            Without `__eq__`, `==` on two objects checks whether they are the **same object**, not whether
+            they hold the same data.
+
+            ```python
+            class Money:
+                def __init__(self, taka):
+                    self.taka = taka
+
+            class Price:
+                def __init__(self, taka):
+                    self.taka = taka
+
+                def __eq__(self, other):
+                    return isinstance(other, Price) and self.taka == other.taka
+
+            print(Money(100) == Money(100))
+            print(Price(100) == Price(100))
+            ```
+
+            Output:
+
+            ```text
+            False
+            True
+            ```
+
+            If you define `__eq__` and want objects in sets or as dict keys, also define `__hash__` from the
+            same fields, or use a frozen dataclass.
+
+            ## Sorting and size: `__lt__` and `__len__`
+
+            `sorted()` uses `<`, which calls `__lt__`. `len()` calls `__len__`.
+
+            ```python
+            class Playlist:
+                def __init__(self, name, songs):
+                    self.name = name
+                    self.songs = songs
+
+                def __len__(self):
+                    return len(self.songs)
+
+                def __lt__(self, other):
+                    return len(self) < len(other)
+
+            lists = [Playlist("study", ["a", "b", "c"]), Playlist("gym", ["x"])]
+            print([p.name for p in sorted(lists)], len(lists[0]))
+            ```
+
+            Output:
+
+            ```text
+            ['gym', 'study'] 3
+            ```
+
+            ## Dataclasses: less typing
+
+            For classes that mostly hold data, `@dataclass` writes `__init__`, `__repr__` and `__eq__` for you:
+
+            ```python
+            from dataclasses import dataclass, field
+
+            @dataclass
+            class Expense:
+                category: str
+                amount: int
+                tags: list = field(default_factory=list)
+
+            a = Expense("food", 120)
+            b = Expense("food", 120)
+            print(a)
+            print(a == b)
+            ```
+
+            Output:
+
+            ```text
+            Expense(category='food', amount=120, tags=[])
+            True
+            ```
+
+            `field(default_factory=list)` gives every object its own new list, which avoids the mutable
+            default trap. Add `@dataclass(frozen=True)` for objects that should never change after creation.
+
+            ## Common mistakes
+
+            - Returning something that is not a string from `__str__`, or printing inside it instead of
+              returning.
+            - Defining `__eq__` but comparing with an unrelated type without the `isinstance` check.
+            - Writing twenty lines of boilerplate that a dataclass would generate.
+        - slug: python-inheritance-and-composition
+          title: Inheritance, composition and a small domain model
+          minutes: 18
+          body: |
+            # Inheritance, composition and a small domain model
+
+            ## Inheritance: "is a"
+
+            A **subclass** reuses and specialises a **base class**. Use it when the subclass truly *is a*
+            kind of the base class and can be used anywhere the base class is expected.
+
+            ```python
+            class Question:
+                def __init__(self, prompt, points):
+                    self.prompt = prompt
+                    self.points = points
+
+                def grade(self, answer):
+                    raise NotImplementedError
+
+            class McqQuestion(Question):
+                def __init__(self, prompt, points, correct_key):
+                    super().__init__(prompt, points)   # let the base class set its part
+                    self.correct_key = correct_key
+
+                def grade(self, answer):               # override
+                    return self.points if answer == self.correct_key else 0
+
+            class ShortAnswer(Question):
+                def __init__(self, prompt, points, accepted):
+                    super().__init__(prompt, points)
+                    self.accepted = {a.lower() for a in accepted}
+
+                def grade(self, answer):
+                    return self.points if answer.strip().lower() in self.accepted else 0
+
+            paper = [McqQuestion("2 + 2?", 1, "b"), ShortAnswer("Capital?", 2, ["Dhaka"])]
+            answers = ["b", " dhaka "]
+            print(sum(q.grade(a) for q, a in zip(paper, answers)))
+            print(isinstance(paper[0], Question))
+            ```
+
+            Output:
+
+            ```text
+            3
+            True
+            ```
+
+            The loop does not care which kind of question it holds; each object knows how to grade itself.
+            That is **polymorphism**. `super().__init__(...)` runs the base class setup; forgetting it means
+            `self.prompt` never gets set.
+
+            ## Composition: "has a"
+
+            Most relationships are not "is a". A course *has* students; a student is not a kind of course.
+            Build bigger objects out of smaller ones:
+
+            ```python
+            from dataclasses import dataclass, field
+
+            @dataclass
+            class Student:
+                sid: str
+                name: str
+
+            @dataclass
+            class Course:
+                code: str
+                capacity: int
+                students: list = field(default_factory=list)
+
+                def enroll(self, student):
+                    if any(s.sid == student.sid for s in self.students):
+                        raise ValueError(f"{student.name} is already enrolled")
+                    if len(self.students) >= self.capacity:
+                        raise ValueError(f"{self.code} is full")
+                    self.students.append(student)
+
+                def roster(self):
+                    return sorted(s.name for s in self.students)
+
+            cse = Course("CSE220", capacity=2)
+            cse.enroll(Student("21-001", "Tania"))
+            cse.enroll(Student("21-002", "Arif"))
+            try:
+                cse.enroll(Student("21-003", "Nabila"))
+            except ValueError as err:
+                print(err)
+            print(cse.roster())
+            ```
+
+            Output:
+
+            ```text
+            CSE220 is full
+            ['Arif', 'Tania']
+            ```
+
+            ## Which one?
+
+            | Question | Prefer |
+            | --- | --- |
+            | Can B be used everywhere A is used, with the same promises? | Inheritance |
+            | Does A just need some behaviour or data that B provides? | Composition |
+            | Would the subclass need to switch off a parent method? | Composition |
+            | Are you building a deep chain of three or more levels? | Rethink; usually composition |
+
+            "Favour composition over inheritance" is a common design rule because composed parts can be
+            swapped and tested separately, while deep inheritance chains break when the base class changes.
+
+            ## Properties: read like an attribute, keep the rules
+
+            Store the value as `self._balance` and add a method decorated with `@property` named `balance`
+            that returns it. Callers still write `acc.balance`, but `acc.balance = 999` raises
+            `AttributeError`, so the only way to change the balance is through methods that check the rules.
+
+            ## Designing a small domain model
+
+            When you get a feature request, underline the **nouns** (student, course, wallet, expense) and
+            **verbs** (enroll, pay, refund). Nouns become classes or dataclasses, verbs become methods, and
+            the rules ("a course has a capacity") live in those methods. Keep input, output and file storage
+            outside the model so it stays easy to test.
+    - title: Working like a developer
+      lessons:
+        - slug: python-git-workflow
+          title: Git and pull requests
+          minutes: 17
+          body: |
+            # Git and pull requests
+
+            **Git** records the history of your project as a series of snapshots called **commits**. Hosting
+            sites for Git repositories add pull requests and code review on top. Every software team uses
+            this workflow, so practise it on your own projects before your first job.
+
+            ## The core loop
+
+            ```text
+            git init                         # once: start tracking this folder
+            git status                       # what changed?
+            git add tracker.py tests/        # stage the changes for the next commit
+            git commit -m "Add monthly total report"
+            git log --oneline                # short history
+            ```
+
+            Three places to keep in mind:
+
+            | Place | What lives there |
+            | --- | --- |
+            | Working directory | Files as you edit them |
+            | Staging area | Changes chosen for the next commit (`git add`) |
+            | Repository | Saved commits (`git commit`) |
+
+            Run `git status` before every commit and `git diff --staged` to read exactly what you are about
+            to save.
+
+            ## Good commits
+
+            - One logical change per commit: "Add CSV export", not "stuff".
+            - Write the message in the imperative: "Fix total when list is empty".
+            - Never commit secrets, passwords, `.env` files, `.venv` or generated files. List them in
+              `.gitignore` **before** the first commit.
+
+            ```text
+            # .gitignore
+            .venv/
+            __pycache__/
+            .env
+            *.csv
+            ```
+
+            ## Branches
+
+            A **branch** is a separate line of work. Teams keep the main branch working and do every change
+            on its own branch.
+
+            ```text
+            git switch -c feature/csv-export     # create a branch and move to it
+            # edit, test, commit (several times)
+            git push -u origin feature/csv-export
+            ```
+
+            ## Pull requests and review
+
+            A **pull request** (PR) asks the team to merge your branch. A good PR has:
+
+            1. A short title and a description: what changed, why, and how you tested it.
+            2. A small diff; under about 300 lines is easy to review.
+            3. Passing automated tests.
+
+            Reviewers leave comments, you push more commits to the same branch to address them, and after
+            approval someone merges it. Do not take comments personally; review is about the code.
+
+            ## Keeping up to date and merge conflicts
+
+            While you work, others merge into main. Update your branch:
+
+            ```text
+            git switch main
+            git pull
+            git switch feature/csv-export
+            git merge main
+            ```
+
+            If you and a teammate changed the same lines, Git stops with a **merge conflict** and marks the
+            file like this:
+
+            ```text
+            <<<<<<< HEAD
+            VAT_RATE = 0.15
+            =======
+            VAT_RATE = 0.075
+            >>>>>>> main
+            ```
+
+            The part between the first marker and `=======` is your branch; the part after it is the incoming
+            branch. Fix it by editing the file to the correct final content (talk to the teammate if you are
+            not sure which is right), delete all three marker lines, run the tests, then `git add` the file and
+            `git commit`.
+
+            ## Undoing safely
+
+            | Situation | Command |
+            | --- | --- |
+            | Discard unsaved edits to one file | `git restore file.py` |
+            | Unstage a file | `git restore --staged file.py` |
+            | Undo a pushed commit without rewriting history | `git revert COMMIT_ID` |
+
+            Avoid `git push --force` on shared branches; it can erase teammates' work.
+
+            ## Common mistakes
+
+            - Working directly on main, then struggling to separate unrelated changes.
+            - One giant commit at the end of the week instead of small commits as you go.
+            - Committing a password, then deleting it in the next commit. It is still in the history; the
+              secret must be changed.
+        - slug: python-unit-testing
+          title: Unit testing
+          minutes: 17
+          body: |
+            # Unit testing
+
+            A **unit test** is a small piece of code that calls one function with a known input and checks
+            the result. Tests let you change code without fear: if you break something, a test fails
+            within seconds instead of a user finding it next week.
+
+            ## assert: the smallest test
+
+            ```python
+            def grade(mark):
+                if mark >= 80:
+                    return "A"
+                if mark >= 60:
+                    return "B"
+                if mark >= 40:
+                    return "C"
+                return "F"
+
+            assert grade(85) == "A"
+            assert grade(80) == "A"      # boundary
+            assert grade(79) == "B"      # just below the boundary
+            assert grade(0) == "F"
+            print("all checks passed")
+            ```
+
+            Output:
+
+            ```text
+            all checks passed
+            ```
+
+            If an assertion is false, Python raises `AssertionError` and stops at that line.
+
+            ## pytest style
+
+            The `pytest` package (install it in your virtual environment) finds files named `test_*.py` and
+            runs every function whose name starts with `test_`.
+
+            ```python
+            # test_grades.py
+            import pytest
+            from grades import grade, average
+
+            def test_mark_on_boundary_gets_higher_grade():
+                assert grade(80) == "A"
+
+            def test_average_of_empty_list_is_zero():
+                assert average([]) == 0.0
+
+            def test_negative_mark_is_rejected():
+                with pytest.raises(ValueError):
+                    grade(-5)
+            ```
+
+            Run `python -m pytest` from the project folder. A failing test shows the expected and actual
+            values side by side.
+
+            ## unittest, built in
+
+            The standard library has `unittest`, which needs no installation:
+
+            ```python
+            import unittest
+            from grades import grade
+
+            class GradeTest(unittest.TestCase):
+                def test_boundaries(self):
+                    self.assertEqual(grade(80), "A")
+                    self.assertEqual(grade(39), "F")
+
+                def test_negative_mark(self):
+                    with self.assertRaises(ValueError):
+                        grade(-5)
+
+            if __name__ == "__main__":
+                unittest.main()
+            ```
+
+            ## What to test
+
+            Arrange, act, assert: set up the input, call the function once, check the result. Pick cases
+            like a tester would:
+
+            | Case type | Example for an average function |
+            | --- | --- |
+            | Normal | `[60, 80]` gives `70.0` |
+            | Boundary | Exactly one mark; a mark of 0 or 100 |
+            | Empty | `[]` |
+            | Invalid | A negative mark or text instead of a number |
+            | Regression | The exact input from a bug report, so the bug never returns |
+
+            Name tests after the behaviour, such as `test_average_of_empty_list_is_zero`, so a failure explains
+            itself.
+
+            ## Making code testable
+
+            Code that reads `input()` and prints in the same function is hard to test. Keep the logic in pure
+            functions that take arguments and return values; keep `input()`, `print()` and file access in a
+            thin `main()`. Then the tests call the logic directly.
+
+            ## Test first, sometimes
+
+            **Test-driven development** writes a failing test first, then the smallest code that passes, then
+            cleans up. Even if you do not follow it strictly, writing a failing test that reproduces a bug
+            **before** fixing it is a habit every team values.
+
+            ## Common mistakes
+
+            - Only testing the happy path.
+            - Tests that depend on each other's order or on today's date.
+            - Changing the expected value in a test just to make it pass, without understanding why it failed.
+        - slug: python-debugging-and-logging
+          title: Debugging tools and logging
+          minutes: 15
+          body: |
+            # Debugging tools and logging
+
+            The four-step method from *Functions and debugging* (reproduce, predict, observe, compare) still
+            applies. This lesson gives you better tools for the **observe** step.
+
+            ## Reading a traceback from a real bug
+
+            ```text
+            Traceback (most recent call last):
+              ...
+              File "reports.py", line 14, in summary
+                avg = average(amounts)
+              File "stats.py", line 3, in average
+                return sum(values) / len(values)
+                       ~~~~~~~~~~~~^~~~~~~~~~~~~
+            ZeroDivisionError: division by zero
+            ```
+
+            The top frame (the script itself) is trimmed here. Read from the bottom up:
+
+            1. **What:** `ZeroDivisionError`, so `len(values)` was 0.
+            2. **Where:** `stats.py`, line 3, inside `average`.
+            3. **Who called it:** `reports.py`, line 14, in `summary`, which passed an empty list.
+
+            The fix might belong in either place: `average` could handle an empty list, or `summary` should
+            not ask for an average of nothing. Decide which function owns that rule.
+
+            ## The debugger
+
+            A debugger pauses the program at a **breakpoint** so you can look at every variable and run one
+            line at a time. In most code editors you click next to a line number to set one and start the
+            program in debug mode. In plain Python, put `breakpoint()` on a line:
+
+            | Command | Does |
+            | --- | --- |
+            | `n` | Run the next line |
+            | `s` | Step into a function call |
+            | `p total` | Print a variable |
+            | `c` | Continue to the next breakpoint |
+            | `q` | Quit |
+
+            Use a debugger when you do not know where to look; use a quick `print` when you do. Remove both
+            before committing.
+
+            ## Logging instead of print
+
+            `print` is fine for a script you run once. Programs that run for a long time, or on a server,
+            use the `logging` module: messages carry a **level** and a timestamp, and you can turn detail up
+            or down without editing code.
+
+            ```python
+            import logging, sys
+
+            logging.basicConfig(level=logging.INFO, stream=sys.stdout,
+                                format="%(levelname)s %(name)s: %(message)s")
+            log = logging.getLogger("importer")
+
+            def import_rows(rows):
+                ok = 0
+                for number, row in enumerate(rows, start=1):
+                    try:
+                        int(row["amount"])
+                        ok += 1
+                    except ValueError:
+                        log.warning("row %d skipped: bad amount %r", number, row["amount"])
+                log.debug("this detail is hidden at INFO level")
+                log.info("imported %d of %d rows", ok, len(rows))
+
+            import_rows([{"amount": "120"}, {"amount": "12O"}, {"amount": "75"}])
+            ```
+
+            Output:
+
+            ```text
+            WARNING importer: row 2 skipped: bad amount '12O'
+            INFO importer: imported 2 of 3 rows
+            ```
+
+            | Level | Use for |
+            | --- | --- |
+            | `DEBUG` | Detail for developers while investigating |
+            | `INFO` | Normal milestones: started, imported 2 of 3 rows |
+            | `WARNING` | Something odd but the program continues |
+            | `ERROR` | An operation failed |
+            | `CRITICAL` | The program cannot continue |
+
+            At `INFO` level, `DEBUG` messages are skipped. Inside an `except` block, `log.exception("...")`
+            also records the full traceback.
+
+            ## Never log secrets
+
+            Do not log passwords, tokens, full CV contents or other private data. Log an ID instead
+            (`"student 42 uploaded a CV"`). Logs are copied to many places and read by many people.
+
+            ## Common mistakes
+
+            - Fixing the line where the error appeared when the real bug is in the caller that passed bad data.
+            - Leaving `breakpoint()` in committed code; the program freezes waiting for input.
+            - Catching an exception and logging only `"error"`, without the values that explain it.
+        - slug: python-clean-code-and-review
+          title: Clean code and code review
+          minutes: 15
+          body: |
+            # Clean code and code review
+
+            Code is read far more often than it is written. Clean code is code a teammate can understand and
+            change safely on a busy day.
+
+            ## Before and after
+
+            ```python
+            def f(l):
+                t = 0
+                for x in l:
+                    if x[1] > 0 and x[2] == "food":
+                        t = t + x[1] * 1.15
+                return t
+            ```
+
+            ```python
+            VAT_RATE = 0.15
+
+            def food_spending_with_vat(expenses):
+                """Total of positive food expenses, including VAT."""
+                total = 0
+                for expense in expenses:
+                    if expense.category == "food" and expense.amount > 0:
+                        total += expense.amount * (1 + VAT_RATE)
+                return total
+            ```
+
+            Same behaviour, but the second version says what it does.
+
+            ## Rules that pay off immediately
+
+            1. **Names say what a value is.** `expenses`, `total_taka`, `is_overdue`; not `l`, `t`, `flag2`.
+            2. **Small functions that do one thing.** If you need "and" to describe a function, split it.
+            3. **No magic numbers.** `VAT_RATE = 0.15` instead of a bare `1.15`.
+            4. **Return early** to avoid deep nesting:
+
+            ```python
+            def can_apply(student, job):
+                if not job.is_published:
+                    return False
+                if job.deadline_passed():
+                    return False
+                return not student.has_applied(job)
+            ```
+
+            5. **Don't repeat yourself.** The same five lines in three places become one function.
+            6. **Comments explain why, not what.** `# The bank rounds down, so we do too` is useful;
+               `# add one to i` is noise.
+            7. **Follow the style guide.** Python's official style guide (PEP 8): four-space indents,
+               `snake_case` for functions and variables, `PascalCase` for classes, `UPPER_CASE` for
+               constants. Let a formatter and a linter enforce it so reviews can focus on logic.
+
+            ## Code review: giving feedback
+
+            Reviewers look for, in rough order: correctness (does it do the right thing, including edge
+            cases?), tests, security and privacy (secrets, unchecked input, private data in logs),
+            readability, and only then style.
+
+            Good comments are specific, kind and actionable:
+
+            | Weak comment | Better comment |
+            | --- | --- |
+            | "This is wrong." | "If `marks` is empty this divides by zero. Could we return 0.0 and add a test?" |
+            | "Bad name." | "Maybe `pending_applications`? `data` made me read the whole function." |
+            | "Why not do it differently?" | "Optional: a dict lookup here avoids the nested loop; fine to leave for now." |
+
+            Mark small preferences as optional ("nit:") so the author knows what blocks the merge.
+
+            ## Code review: receiving feedback
+
+            - Reply to every comment: fix it, or explain your reasoning politely.
+            - Ask questions when a comment is unclear.
+            - Thank reviewers; they spent time on your work.
+            - Look for the same issue elsewhere in your change before pushing the fix.
+
+            ## Reading documentation
+
+            Before searching the web, check the official documentation and the built-in help:
+            `help(str.split)` in the REPL, or the library's own guide. Read the function signature, the
+            parameters, the return value and the listed exceptions, then try a tiny example in the REPL.
+    - title: Job readiness
+      lessons:
+        - slug: python-portfolio-project
+          title: "Portfolio project: a campus expense tracker"
+          minutes: 20
+          body: |
+            # Portfolio project: a campus expense tracker
+
+            Recruiters and interviewers want evidence that you can finish something. This lesson walks
+            through a small command-line app built the way a junior developer would build it at work. Build
+            your own version, put it in a public repository, and be ready to explain every line.
+
+            ## 1. Requirements first
+
+            Write down what the app must do before writing code:
+
+            - `add DATE CATEGORY AMOUNT` stores an expense in taka.
+            - `report MONTH` prints totals per category for a month, largest first, and the overall total.
+            - Bad input gives a clear message, never a crash with a traceback.
+            - Data stays in a CSV file between runs.
+
+            ## 2. Design: model, storage, logic, interface
+
+            ```text
+            tracker/
+                models.py      # Expense dataclass
+                storage.py     # load and save CSV
+                reports.py     # pure functions: totals
+                cli.py         # parses commands, prints results
+            tests/
+                test_reports.py
+            README.md
+            requirements.txt
+            ```
+
+            The logic in `reports.py` never touches files or `print`, so it is trivial to test.
+
+            ## 3. The model and the logic
+
+            ```python
+            from dataclasses import dataclass
+            from datetime import date
+
+            @dataclass(frozen=True)
+            class Expense:
+                day: date
+                category: str
+                amount: int
+
+            def parse_expense(day_text, category, amount_text):
+                amount = int(amount_text)              # ValueError for "12O"
+                if amount <= 0:
+                    raise ValueError("amount must be positive")
+                return Expense(date.fromisoformat(day_text), category.strip().lower(), amount)
+
+            def category_totals(expenses, year, month):
+                totals = {}
+                for e in expenses:
+                    if e.day.year == year and e.day.month == month:
+                        totals[e.category] = totals.get(e.category, 0) + e.amount
+                return sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+
+            expenses = [
+                parse_expense("2026-03-01", "Food", "120"),
+                parse_expense("2026-03-02", "transport", "60"),
+                parse_expense("2026-03-05", "food", "95"),
+                parse_expense("2026-04-01", "books", "450"),
+            ]
+            for category, total in category_totals(expenses, 2026, 3):
+                print(f"{category:10} {total:6}")
+            print("total", sum(t for _, t in category_totals(expenses, 2026, 3)))
+            ```
+
+            Output:
+
+            ```text
+            food          215
+            transport      60
+            total 275
+            ```
+
+            ## 4. The command-line interface
+
+            `argparse` from the standard library turns `python -m tracker.cli add 2026-03-01 food 120` into
+            arguments, with `--help` for free. The CLI catches `ValueError` from `parse_expense` and prints
+            `Error: amount must be positive` instead of a traceback, then exits with a non-zero status code.
+
+            ## 5. Tests
+
+            ```python
+            from datetime import date
+            from tracker.reports import category_totals
+            from tracker.models import Expense
+
+            def test_totals_ignore_other_months_and_sort_by_amount():
+                data = [Expense(date(2026, 3, 1), "food", 100),
+                        Expense(date(2026, 3, 9), "rent", 3000),
+                        Expense(date(2026, 4, 1), "food", 999)]
+                assert category_totals(data, 2026, 3) == [("rent", 3000), ("food", 100)]
+            ```
+
+            Add tests for an empty month, a negative amount and a bad date.
+
+            ## 6. Ship it like a professional
+
+            - **README:** what it does, how to install (`python -m venv .venv`, `pip install -r
+              requirements.txt`), how to run, how to run tests, an example session.
+            - **History:** small commits with clear messages, work done on branches and merged through pull
+              requests, even when you are alone.
+            - **Hygiene:** `.gitignore` for `.venv` and data files; no personal data in the repository;
+              sample data that is clearly fictional.
+
+            ## Stretch goals that make good interview stories
+
+            Budget limits per category with a warning, export to JSON, a monthly chart in the terminal, or
+            switching storage to SQLite behind the same `storage.py` interface. That last one shows you
+            understand why the design separated storage from logic.
+        - slug: python-interview-and-first-job
+          title: Interviews and your first weeks as a junior developer
+          minutes: 20
+          body: |
+            # Interviews and your first weeks as a junior developer
+
+            ## A method for live coding questions
+
+            Interviewers grade **how you think** as much as the final code. Talk through these steps out loud:
+
+            1. **Clarify.** Restate the problem. Ask about input size, empty input, duplicates, negative
+               numbers, and what to return when there is no answer.
+            2. **Examples.** Work one small example by hand, plus one edge case.
+            3. **Simple first.** Describe the straightforward solution and its cost, even if it is slow.
+            4. **Improve.** Look for a better data structure: a set for "seen before?", a dict for
+               "find the partner", sorting for "closest" or "duplicates".
+            5. **Code** cleanly with good names, talking as you go.
+            6. **Test.** Walk your example through the code line by line, then the edge cases.
+
+            ## Worked question: two numbers that add up to a target
+
+            *Given a list of prices and a budget, return the indexes of two different items whose prices
+            add up exactly to the budget, or None.*
+
+            Simple first: check every pair with two loops, O(n²). Improve: while walking the list, remember
+            each price's index in a dict, and ask whether `budget - price` was already seen, O(n).
+
+            ```python
+            def pair_for_budget(prices, budget):
+                seen = {}                                # price -> index
+                for i, price in enumerate(prices):
+                    partner = budget - price
+                    if partner in seen:
+                        return seen[partner], i
+                    seen[price] = i
+                return None
+
+            print(pair_for_budget([300, 150, 700, 450], 600))
+            print(pair_for_budget([100, 200], 1000))
+            ```
+
+            Output:
+
+            ```text
+            (1, 3)
+            None
+            ```
+
+            ## Worked question: first non-repeating character
+
+            ```python
+            from collections import Counter
+
+            def first_unique(text):
+                counts = Counter(text)
+                for ch in text:
+                    if counts[ch] == 1:
+                        return ch
+                return None
+
+            print(first_unique("campusbridgecampus"), first_unique("aabb"))
+            ```
+
+            Output:
+
+            ```text
+            b None
+            ```
+
+            Two passes, O(n). Mention that you count first and then scan in the original order.
+
+            ## Questions about Python itself
+
+            | Question | Short answer |
+            | --- | --- |
+            | List versus tuple? | A list can change; a tuple cannot and can be a dict key. |
+            | `==` versus `is`? | Same value versus same object. Use `is` only for `None`. |
+            | Why is `def f(x=[])` dangerous? | The default list is created once and shared between calls. |
+            | What does `with open(...)` give you? | The file is closed even if an error happens. |
+            | How do you find duplicates fast? | Put items in a set and compare sizes, or track a seen-set. |
+            | What is a virtual environment for? | Separate package versions per project. |
+
+            ## Talking about your project
+
+            Prepare a two-minute story for your portfolio project: the **problem**, **your design** (why
+            storage is separate from logic), **one hard bug** and how you found it, **how you tested it**, and
+            **what you would improve next**. Be honest about what you did yourself; interviewers ask
+            follow-up questions until they find the edge of your knowledge.
+
+            ## Your first weeks on the job
+
+            - **Onboarding:** set up the project locally by following the README. Note every step that was
+              missing or wrong and fix the README in your first pull request; teams love that.
+            - **Tickets:** work arrives as small tasks in an issue tracker. Read the acceptance criteria,
+              ask questions early, and say in the ticket what you are doing.
+            - **Standup:** a short daily meeting. Say what you finished, what you will do next, and what is
+              blocking you. Saying "I am stuck" early is a strength, not a weakness.
+            - **Code review:** expect many comments at first. That is how teams teach; respond, learn the
+              conventions, and apply them in the next pull request.
+            - **Asking for help:** after about 30 to 60 minutes of being stuck, ask. Bring what you tried,
+              the exact error and the smallest example that reproduces it.
+            - **Small, safe changes:** read the existing code and its tests before changing it, follow the
+              surrounding style, and never push directly to the main branch.
+
+            ## Common mistakes in interviews
+
+            - Coding immediately without asking a single clarifying question.
+            - Going silent for five minutes. Think aloud, even when unsure.
+            - Claiming a solution is finished without testing it on an example.
 
 practice:
   - slug: prog-p-range-count
@@ -342,145 +2674,2001 @@ practice:
         expected: "1000\n1000 x 1000\n"
         hidden: true
         weight: 1
+  - slug: prog-p-print-sep-end
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does this print?
 
-assessment:
-  slug: programming-fundamentals-level-1
-  title: Programming Fundamentals, Level 1
-  level: 1
-  durationSeconds: 900
-  passPercent: 70
-  questions:
-    - slug: prog-a-int-input
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        The user types `7` and then `5` on two lines. What does this print?
+      ```python
+      print("A", "B", sep="-", end="!")
+      print("C")
+      ```
+    options:
+      - key: a
+        label: "A-B!C"
+      - key: b
+        label: "A-B! and then C on the next line"
+      - key: c
+        label: "A-B-C!"
+      - key: d
+        label: "A B ! C"
+    answer: a
+    explanation: |
+      `sep="-"` puts a dash between the arguments, and `end="!"` replaces the usual new line with
+      `!`. The second `print` therefore continues on the same line, giving `A-B!C`. Option b would
+      be right only if the first `print` still ended with a new line.
+  - slug: prog-p-int-of-decimal
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      The user types `3.5` and presses Enter. What happens?
 
-        ```python
-        a = input()
-        b = input()
-        print(a + b)
-        ```
-      options:
-        - key: a
-          label: "12"
-        - key: b
-          label: "75"
-        - key: c
-          label: A TypeError
-        - key: d
-          label: "7 5"
-      answer: b
-      explanation: |
-        `input()` returns text, so `a + b` joins the strings `"7"` and `"5"` into `"75"`.
-    - slug: prog-a-while-count
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        What is the value of `count` after the loop?
+      ```python
+      n = int(input())
+      print(n)
+      ```
+    options:
+      - key: a
+        label: Prints 3
+      - key: b
+        label: Prints 4
+      - key: c
+        label: Prints 3.5
+      - key: d
+        label: Raises ValueError
+    answer: d
+    explanation: |
+      `int()` on the **text** `"3.5"` does not round or cut; it refuses text that is not a whole
+      number and raises `ValueError`. `int(3.5)` on a float would give 3, which is why option a
+      is tempting. Use `float(input())` when decimals are allowed.
+  - slug: prog-p-continue-break
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is printed?
 
-        ```python
-        count = 0
-        n = 20
-        while n > 1:
-            n = n // 2
-            count += 1
-        ```
-      options:
-        - key: a
-          label: "3"
-        - key: b
-          label: "4"
-        - key: c
-          label: "5"
-        - key: d
-          label: "10"
-      answer: b
-      explanation: |
-        `n` goes 20 → 10 → 5 → 2 → 1. That is four halvings, then `n > 1` is false.
-    - slug: prog-a-scope
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        What happens when this runs?
+      ```python
+      total = 0
+      for i in range(1, 6):
+          if i == 3:
+              continue
+          if i == 5:
+              break
+          total += i
+      print(total)
+      ```
+    options:
+      - key: a
+        label: "3"
+      - key: b
+        label: "10"
+      - key: c
+        label: "7"
+      - key: d
+        label: "12"
+    answer: c
+    explanation: |
+      `continue` skips the rest of the body for `i == 3`, and `break` leaves the loop at `i == 5`
+      before adding it. Only 1, 2 and 4 are added: 7. Option d (12) forgets that `break` happens
+      before `total += i`.
+  - slug: prog-p-slice-step
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is printed?
 
-        ```python
-        def set_total():
-            total = 50
+      ```python
+      s = "BANGLADESH"
+      print(s[1:6:2])
+      ```
+    options:
+      - key: a
+        label: ANGLA
+      - key: b
+        label: AGAD
+      - key: c
+        label: NLD
+      - key: d
+        label: AGA
+    answer: d
+    explanation: |
+      The slice takes indexes 1, 3 and 5 (start 1, step 2, stop before 6): `A`, `G`, `A`.
+      `ANGLA` is `s[1:6]` without the step, and `AGAD` wrongly includes index 7.
+  - slug: prog-p-string-immutable
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is printed?
 
-        total = 10
-        set_total()
-        print(total)
-        ```
-      options:
-        - key: a
-          label: Prints 50
-        - key: b
-          label: Prints 10
-        - key: c
-          label: Raises NameError
-        - key: d
-          label: Prints None
-      answer: b
-      explanation: |
-        Assigning `total` inside the function creates a new local variable. The global `total`
-        stays 10.
-    - slug: prog-a-list-index
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        `marks = [55, 72, 90]`. Which expression gives `90`?
-      options:
-        - key: a
-          label: marks[3]
-        - key: b
-          label: marks[-1]
-        - key: c
-          label: marks[len(marks)]
-        - key: d
-          label: marks[1]
-      answer: b
-      explanation: |
-        Indexes start at 0, so the valid indexes are 0, 1 and 2. `marks[-1]` is the last item.
-        `marks[3]` and `marks[len(marks)]` raise `IndexError`.
-    - slug: prog-a-debug-first-step
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        A function returns a wrong answer for some inputs. What should you do first?
-      options:
-        - key: a
-          label: Rewrite the function from scratch
-        - key: b
-          label: Find the smallest input that reproduces the wrong answer
-        - key: c
-          label: Add more comments
-        - key: d
-          label: Try random changes until it works
-      answer: b
-      explanation: |
-        A small, reliable failing input makes every later step (predict, observe, compare) quick.
-    - slug: prog-a-traceback
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        Where in a Python traceback do you find the type of error, such as `ZeroDivisionError`?
-      options:
-        - key: a
-          label: The first line
-        - key: b
-          label: The last line
-        - key: c
-          label: The middle line
-        - key: d
-          label: It is not shown
-      answer: b
-      explanation: |
-        Read a traceback from the bottom. The last line names the error and its message. The lines
-        above show the call chain, ending at the failing line.
+      ```python
+      city = "sylhet"
+      city.capitalize()
+      print(city)
+      ```
+    options:
+      - key: a
+        label: Sylhet
+      - key: b
+        label: sylhet
+      - key: c
+        label: SYLHET
+      - key: d
+        label: None
+    answer: b
+    explanation: |
+      Strings are immutable. `capitalize()` returns a **new** string `"Sylhet"`, but the result is
+      thrown away, so `city` is unchanged. Write `city = city.capitalize()` to keep it.
+  - slug: prog-p-fstring-format
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      price = 1234.5
+      print(f"{price:,.1f}|{7:03}")
+      ```
+    options:
+      - key: a
+        label: "1,234.5|007"
+      - key: b
+        label: "1234.5|7"
+      - key: c
+        label: "1,234.50|007"
+      - key: d
+        label: "1,234.5|  7"
+    answer: a
+    explanation: |
+      `,` adds a thousands separator and `.1f` keeps one decimal: `1,234.5`. `03` pads the number
+      to width 3 **with zeros**: `007`. Option d would be the result of `:3`, which pads with spaces.
+  - slug: prog-p-list-alias
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      a = [1, 2]
+      b = a
+      b += [3]
+      c = a + [4]
+      print(a, c)
+      ```
+    options:
+      - key: a
+        label: "[1, 2] [1, 2, 4]"
+      - key: b
+        label: "[1, 2, 3, 4] [1, 2, 3, 4]"
+      - key: c
+        label: "[1, 2, 3] [1, 2, 3, 4]"
+      - key: d
+        label: "[1, 2] [1, 2, 3, 4]"
+    answer: c
+    explanation: |
+      `b = a` makes a second name for the same list, and `+=` on a list changes it in place, so
+      `a` becomes `[1, 2, 3]`. `a + [4]` builds a **new** list and leaves `a` alone. Option a
+      assumes `b = a` made a copy.
+  - slug: prog-p-sort-returns-none
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      marks = [70, 45, 88]
+      top = marks.sort(reverse=True)
+      print(top)
+      ```
+    options:
+      - key: a
+        label: "[88, 70, 45]"
+      - key: b
+        label: "[45, 70, 88]"
+      - key: c
+        label: "88"
+      - key: d
+        label: None
+    answer: d
+    explanation: |
+      `list.sort()` sorts the list in place and returns `None`. `marks` is now `[88, 70, 45]`, but
+      `top` is `None`. Use `top = sorted(marks, reverse=True)` for a new sorted list.
+  - slug: prog-p-dict-counting
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      words = "to be or not to be".split()
+      counts = {}
+      for w in words:
+          counts[w] = counts.get(w, 0) + 1
+      print(counts["to"], len(counts))
+      ```
+    options:
+      - key: a
+        label: "2 6"
+      - key: b
+        label: "1 4"
+      - key: c
+        label: "2 4"
+      - key: d
+        label: "4 2"
+    answer: c
+    explanation: |
+      `"to"` appears twice. The dictionary has one key per **distinct** word: to, be, or, not, so
+      `len(counts)` is 4. Option a counts all six words instead of distinct keys.
+  - slug: prog-p-comprehension-filter
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      nums = [3, 8, 5, 12, 7]
+      print([n * 2 for n in nums if n % 2 == 1])
+      ```
+    options:
+      - key: a
+        label: "[6, 16, 10, 24, 14]"
+      - key: b
+        label: "[16, 24]"
+      - key: c
+        label: "[3, 5, 7]"
+      - key: d
+        label: "[6, 10, 14]"
+    answer: d
+    explanation: |
+      The filter keeps the odd numbers 3, 5 and 7, and the expression doubles each kept number.
+      Option b doubles the even numbers instead; option a ignores the filter.
+  - slug: prog-p-dedupe-keep-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `ids = ["b7", "a1", "b7", "c3", "a1"]`. Which expression removes duplicates **and** keeps the
+      first-seen order, giving `["b7", "a1", "c3"]`?
+    options:
+      - key: a
+        label: list(set(ids))
+      - key: b
+        label: sorted(set(ids))
+      - key: c
+        label: list(dict.fromkeys(ids))
+      - key: d
+        label: ids.unique()
+    answer: c
+    explanation: |
+      Dictionary keys are unique and keep insertion order, so `dict.fromkeys(ids)` keeps the first
+      occurrence of each ID in order. A set removes duplicates but does not promise any order, and
+      `sorted` gives `["a1", "b7", "c3"]`. Lists have no `unique` method.
+  - slug: prog-p-mutable-default
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      def log(msg, history=[]):
+          history.append(msg)
+          return len(history)
+
+      log("a")
+      log("b")
+      print(log("c"))
+      ```
+    options:
+      - key: a
+        label: "1"
+      - key: b
+        label: "3"
+      - key: c
+        label: "0"
+      - key: d
+        label: Raises TypeError
+    answer: b
+    explanation: |
+      The default list is created once, when `def` runs, and every call without `history` shares
+      it. After three calls it holds three messages. Expecting 1 is the classic mistake; use
+      `history=None` and create a new list inside the function.
+  - slug: prog-p-args-kwargs
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      def f(*args, **kwargs):
+          print(args, kwargs)
+
+      f(1, 2, x=3)
+      ```
+    options:
+      - key: a
+        label: "[1, 2] {'x': 3}"
+      - key: b
+        label: "(1, 2, 3) {}"
+      - key: c
+        label: "(1, 2) ['x', 3]"
+      - key: d
+        label: "(1, 2) {'x': 3}"
+    answer: d
+    explanation: |
+      `*args` collects extra positional arguments into a **tuple**, and `**kwargs` collects keyword
+      arguments into a **dict**. Option a is wrong because `args` is a tuple, not a list.
+  - slug: prog-p-mutate-parameter
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      def reset(scores):
+          scores.clear()
+          scores = [100]
+
+      data = [40, 50]
+      reset(data)
+      print(data)
+      ```
+    options:
+      - key: a
+        label: "[100]"
+      - key: b
+        label: "[40, 50]"
+      - key: c
+        label: "[]"
+      - key: d
+        label: None
+    answer: c
+    explanation: |
+      `scores` first refers to the caller's list, so `clear()` empties `data`. The next line only
+      makes the local name point to a new list; `data` never sees `[100]`.
+  - slug: prog-p-unbound-local
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      What happens?
+
+      ```python
+      count = 0
+
+      def add():
+          count += 1
+
+      add()
+      print(count)
+      ```
+    options:
+      - key: a
+        label: Raises UnboundLocalError
+      - key: b
+        label: Prints 1
+      - key: c
+        label: Prints 0
+      - key: d
+        label: Raises SyntaxError
+    answer: a
+    explanation: |
+      Because `add` assigns to `count`, Python treats `count` as local in the whole function.
+      `count += 1` reads that local before it has a value, so it raises `UnboundLocalError`. The
+      better fix is to pass the value in and return the new value, not `global`.
+  - slug: prog-p-recursion-trace
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      def f(n):
+          if n <= 1:
+              return 1
+          return n + f(n - 2)
+
+      print(f(6))
+      ```
+    options:
+      - key: a
+        label: "12"
+      - key: b
+        label: "13"
+      - key: c
+        label: "21"
+      - key: d
+        label: Raises RecursionError
+    answer: b
+    explanation: |
+      `f(6) = 6 + f(4) = 6 + 4 + f(2) = 6 + 4 + 2 + f(0)`, and `f(0)` hits the base case and returns
+      1. The total is 13. Option a forgets that the base case returns 1, not 0.
+  - slug: prog-p-finally-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed, line by line?
+
+      ```python
+      def check(x):
+          try:
+              print("try")
+              return 10 // x
+          except ZeroDivisionError:
+              print("except")
+              return -1
+          finally:
+              print("finally")
+
+      print(check(0))
+      ```
+    options:
+      - key: a
+        label: "try, except, -1"
+      - key: b
+        label: "try, finally, except, -1"
+      - key: c
+        label: "try, -1, finally"
+      - key: d
+        label: "try, except, finally, -1"
+    answer: d
+    explanation: |
+      `10 // 0` raises, so the `except` block prints and prepares to return -1. Before the function
+      actually returns, `finally` runs. Only then does the caller print -1. Option a forgets that
+      `finally` runs even after `return`.
+  - slug: prog-p-except-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      try:
+          int("ten")
+      except Exception:
+          print("general")
+      except ValueError:
+          print("value")
+      ```
+    options:
+      - key: a
+        label: value
+      - key: b
+        label: "general, then value"
+      - key: c
+        label: general
+      - key: d
+        label: Nothing; the program crashes
+    answer: c
+    explanation: |
+      Python uses the **first** matching `except`. `ValueError` is a kind of `Exception`, so the
+      general handler catches it and the specific one never runs. Put specific exceptions first.
+  - slug: prog-p-write-mode
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      `log.txt` already has 3 lines. After this code runs, how many lines does it have?
+
+      ```python
+      with open("log.txt", "w", encoding="utf-8") as f:
+          f.write("new entry\n")
+      ```
+    options:
+      - key: a
+        label: "1"
+      - key: b
+        label: "4"
+      - key: c
+        label: "3"
+      - key: d
+        label: It raises FileExistsError
+    answer: a
+    explanation: |
+      Mode `"w"` empties the file before writing, so only the new line remains. Use `"a"` (append)
+      to keep the old lines and get 4. `FileExistsError` only happens with mode `"x"`.
+  - slug: prog-p-name-main
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Two files are in the same folder. You run `python3 main.py`. What is printed, line by line?
+
+      ```python
+      # helpers.py
+      print("loading helpers")
+
+      def vat(amount):
+          return amount * 0.15
+
+      if __name__ == "__main__":
+          print("testing helpers")
+      ```
+
+      ```python
+      # main.py
+      import helpers
+      print(helpers.vat(200))
+      ```
+    options:
+      - key: a
+        label: "30.0"
+      - key: b
+        label: "loading helpers, 30.0"
+      - key: c
+        label: "loading helpers, testing helpers, 30.0"
+      - key: d
+        label: "testing helpers, 30.0"
+    answer: b
+    explanation: |
+      Importing a module runs its top-level code once, so `loading helpers` is printed. Inside
+      `helpers.py`, `__name__` is `"helpers"` during the import, so the guarded block is skipped.
+  - slug: prog-p-venv-purpose
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Why do Python developers create a virtual environment (`python3 -m venv .venv`) for each
+      project?
+    options:
+      - key: a
+        label: It makes the code run faster
+      - key: b
+        label: It hides the code from version control
+      - key: c
+        label: Python cannot run a .py file without one
+      - key: d
+        label: It keeps each project's installed packages and versions separate
+    answer: d
+    explanation: |
+      A virtual environment is a private set of installed packages for one project, so two projects
+      can need different versions of the same library. It does not affect speed, and `.venv` itself
+      should be listed in `.gitignore` rather than committed.
+  - slug: prog-p-missing-self
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What happens?
+
+      ```python
+      class Timer:
+          def start():
+              print("started")
+
+      t = Timer()
+      t.start()
+      ```
+    options:
+      - key: a
+        label: Prints started
+      - key: b
+        label: Raises TypeError, because start does not accept the object as self
+      - key: c
+        label: Raises NameError
+      - key: d
+        label: Prints nothing
+    answer: b
+    explanation: |
+      `t.start()` is really `Timer.start(t)`, so Python passes one argument, but `start` takes none.
+      The result is a `TypeError` saying it takes 0 positional arguments but 1 was given. Add
+      `self` as the first parameter.
+  - slug: prog-p-default-equality
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What is printed?
+
+      ```python
+      class Point:
+          def __init__(self, x, y):
+              self.x = x
+              self.y = y
+
+      p = Point(1, 2)
+      q = Point(1, 2)
+      r = p
+      print(p == q, p == r)
+      ```
+    options:
+      - key: a
+        label: True True
+      - key: b
+        label: False False
+      - key: c
+        label: True False
+      - key: d
+        label: False True
+    answer: d
+    explanation: |
+      Without an `__eq__` method, `==` checks whether both names refer to the **same object**.
+      `p` and `q` are two different objects with equal data, so `False`; `r` is `p`, so `True`.
+      Define `__eq__` or use a dataclass to compare by value.
+  - slug: prog-p-super-init
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      What happens?
+
+      ```python
+      class User:
+          def __init__(self, name):
+              self.name = name
+
+      class Recruiter(User):
+          def __init__(self, name, org):
+              self.org = org
+
+      r = Recruiter("Tania", "Fictional Tech Ltd")
+      print(r.name)
+      ```
+    options:
+      - key: a
+        label: Prints Tania
+      - key: b
+        label: Prints Fictional Tech Ltd
+      - key: c
+        label: Raises AttributeError, because User.__init__ never ran
+      - key: d
+        label: Prints None
+    answer: c
+    explanation: |
+      `Recruiter.__init__` replaces the parent's `__init__`, and it never calls
+      `super().__init__(name)`. So `self.name` is never set and reading it raises `AttributeError`.
+  - slug: prog-p-composition-choice
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A `JobPosting` needs a location (city and area), and so do `Company` and `Event`. Which
+      design is best?
+    options:
+      - key: a
+        label: Make JobPosting, Company and Event subclasses of a Location class
+      - key: b
+        label: Make Location a subclass of JobPosting
+      - key: c
+        label: Copy city and area attributes and their validation into each class
+      - key: d
+        label: Create a small Location class and give each class a location attribute
+    answer: d
+    explanation: |
+      A job posting *has* a location; it is not a kind of location. Composition (option d) reuses
+      the same validated `Location` everywhere. Inheritance (option a) would claim a company *is a*
+      location, and copying (option c) repeats the rules in three places.
+  - slug: prog-p-git-branch-flow
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      You need to add a CSV export to a team project. Which workflow is normal on a team?
+    options:
+      - key: a
+        label: Commit directly on main and push
+      - key: b
+        label: Create a feature branch, commit, push the branch and open a pull request for review
+      - key: c
+        label: Use git push --force on main so your version wins
+      - key: d
+        label: Send the changed files to a teammate as a zip file
+    answer: b
+    explanation: |
+      A branch keeps your work separate until it is reviewed, and the pull request is where tests
+      run and teammates review. Pushing straight to main skips review, and force-pushing can erase
+      other people's commits.
+  - slug: prog-p-merge-conflict
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `git merge main` stops with a conflict in `tax.py`. What is the correct way to finish?
+    options:
+      - key: a
+        label: Edit tax.py to the correct final code, delete the conflict marker lines, run the tests, then git add and git commit
+      - key: b
+        label: Delete tax.py and commit
+      - key: c
+        label: Commit the file with the markers still in it; Git removes them later
+      - key: d
+        label: Run git push --force to skip the conflict
+    answer: a
+    explanation: |
+      Git cannot decide which change is right, so you decide, remove every marker line, check the
+      result with tests and record it with a commit. Markers left in the file are a syntax error in
+      Python; Git never removes them for you.
+  - slug: prog-p-test-boundaries
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `grade(mark)` must return `"A"` for marks of 80 and above and `"B"` for 60 to 79. Which set of
+      test inputs is most likely to catch a bug?
+    options:
+      - key: a
+        label: 85, 90 and 95
+      - key: b
+        label: 80 only
+      - key: c
+        label: 79, 80, 59, 60, plus 0 and 100
+      - key: d
+        label: Ten random marks
+    answer: c
+    explanation: |
+      Bugs hide at boundaries, such as writing `>` instead of `>=`. Testing just below and exactly on
+      each boundary, plus the extremes, catches them. Option a tests three marks that behave the
+      same way.
+  - slug: prog-p-logging-level
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which messages are shown?
+
+      ```python
+      import logging, sys
+      logging.basicConfig(level=logging.WARNING, stream=sys.stdout, format="%(message)s")
+      log = logging.getLogger("app")
+      log.info("a")
+      log.warning("b")
+      log.error("c")
+      ```
+    options:
+      - key: a
+        label: c only
+      - key: b
+        label: "b, c"
+      - key: c
+        label: "a, b, c"
+      - key: d
+        label: None of them
+    answer: b
+    explanation: |
+      The configured level is a minimum. `WARNING` and anything more serious (`ERROR`,
+      `CRITICAL`) are shown; `INFO` and `DEBUG` are skipped.
+  - slug: prog-p-review-comment
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      You are reviewing a teammate's pull request and see `return total / len(marks)` with no check
+      for an empty list. Which comment is most helpful?
+    options:
+      - key: a
+        label: "This is wrong."
+      - key: b
+        label: "Rewrite this whole file."
+      - key: c
+        label: "Why didn't you test it?"
+      - key: d
+        label: "If marks is empty this raises ZeroDivisionError. Could we return 0.0 for that case and add a test?"
+    answer: d
+    explanation: |
+      A good review comment names the exact problem, shows the input that triggers it and suggests
+      a fix, politely. The others tell the author something is wrong without saying what.
+  - slug: prog-p-interview-first-step
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      In a live coding interview you are asked to "remove duplicate emails from a list". What
+      should you do first?
+    options:
+      - key: a
+        label: Start typing the fastest solution you remember
+      - key: b
+        label: Ask clarifying questions, such as whether order matters and whether case should be ignored
+      - key: c
+        label: Stay silent until the code is finished
+      - key: d
+        label: Say it is impossible without a library
+    answer: b
+    explanation: |
+      Clarifying changes the solution: if order matters you cannot just use `set`, and if
+      `A@x.com` equals `a@x.com` you must normalise case first. Interviewers expect these questions.
+  - slug: prog-p-two-sum-structure
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      You must find two items in a list of 100,000 prices that add up to a budget, faster than
+      checking every pair. While walking the list once, what should you store?
+    options:
+      - key: a
+        label: A dict from each price seen so far to its index
+      - key: b
+        label: A list of all pair sums
+      - key: c
+        label: A string of all prices joined by commas
+      - key: d
+        label: Nothing; two nested loops are the only way
+    answer: a
+    explanation: |
+      For each price, ask whether `budget - price` is already in the dict; a dict lookup is close
+      to instant, so the whole scan is O(n). Storing all pair sums (option b) is the O(n²) work you
+      wanted to avoid.
+  - slug: prog-c-grade-counter
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Grade counter
+
+      Read `n`, then `n` marks (0 to 100) on the next line. Count the grades and print four lines
+      in this order: `A: x`, `B: x`, `C: x`, `F: x`.
+
+      - A: 80 and above
+      - B: 60 to 79
+      - C: 40 to 59
+      - F: below 40
+
+      **Input**
+
+      ```
+      6
+      85 72 40 39 60 100
+      ```
+
+      **Output**
+
+      ```
+      A: 2
+      B: 2
+      C: 1
+      F: 1
+      ```
+
+      Constraints: `1 ≤ n ≤ 1000`, `0 ≤ mark ≤ 100`.
+    explanation: |
+      Loop once over the marks with an `if`/`elif` chain that tests the highest grade first, and
+      keep the four counts in a dict or four variables. The boundaries 80, 60 and 40 belong to the
+      higher grade, so use `>=`.
+    cases:
+      - input: "6\n85 72 40 39 60 100\n"
+        expected: "A: 2\nB: 2\nC: 1\nF: 1\n"
+        hidden: false
+        weight: 1
+      - input: "3\n10 20 30\n"
+        expected: "A: 0\nB: 0\nC: 0\nF: 3\n"
+        hidden: false
+        weight: 1
+      - input: "8\n80 79 60 59 40 39 0 100\n"
+        expected: "A: 2\nB: 2\nC: 2\nF: 2\n"
+        hidden: true
+        weight: 2
+      - input: "1\n55\n"
+        expected: "A: 0\nB: 0\nC: 1\nF: 0\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-initials
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Name with initials
+
+      Read a full name on one line. It may have extra spaces and any mix of upper and lower case.
+      Print every word except the last as its first letter in upper case followed by a dot, then the
+      last word with only its first letter in upper case. Separate parts with single spaces.
+
+      **Input**
+
+      ```
+        nusrat  JAHAN mim
+      ```
+
+      **Output**
+
+      ```
+      N. J. Mim
+      ```
+
+      Constraints: 1 to 10 words, each 1 to 20 English letters.
+    explanation: |
+      `split()` with no argument removes extra spaces. Build a list of initials for `words[:-1]`,
+      append `words[-1].capitalize()` and `" ".join` the parts. `capitalize()` also lowers the
+      rest of the word, which handles `MIM`.
+    cases:
+      - input: "  nusrat  JAHAN mim\n"
+        expected: "N. J. Mim\n"
+        hidden: false
+        weight: 1
+      - input: "rafi\n"
+        expected: "Rafi\n"
+        hidden: false
+        weight: 1
+      - input: "md abdur RAHIM khan\n"
+        expected: "M. A. R. Khan\n"
+        hidden: true
+        weight: 2
+      - input: "a b\n"
+        expected: "A. B\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-unique-ids
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Unique student IDs
+
+      A sign-in sheet was scanned twice, so some student IDs repeat. Read `n`, then `n` IDs on the
+      next line separated by spaces. Print the number of distinct IDs, then the distinct IDs on one
+      line in the order they **first** appeared.
+
+      **Input**
+
+      ```
+      6
+      21-045 21-002 21-045 22-310 21-002 21-045
+      ```
+
+      **Output**
+
+      ```
+      3
+      21-045 21-002 22-310
+      ```
+
+      Constraints: `1 ≤ n ≤ 100000`. IDs are compared exactly, case-sensitive.
+    explanation: |
+      Keep a `set` of IDs already seen for fast checks and a `list` for the output order. Calling
+      `list(set(ids))` loses the order, and checking `sid in result_list` is O(n) per ID, too slow
+      for large `n`.
+    cases:
+      - input: "6\n21-045 21-002 21-045 22-310 21-002 21-045\n"
+        expected: "3\n21-045 21-002 22-310\n"
+        hidden: false
+        weight: 1
+      - input: "3\nx1 x2 x3\n"
+        expected: "3\nx1 x2 x3\n"
+        hidden: false
+        weight: 1
+      - input: "5\nab AB ab Ab ab\n"
+        expected: "3\nab AB Ab\n"
+        hidden: true
+        weight: 2
+      - input: "4\n7 7 7 7\n"
+        expected: "1\n7\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-word-frequency
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Top words in feedback
+
+      Read `k` on the first line and a line of course feedback on the second. Words are separated by
+      spaces. Clean each word by removing the characters `.`, `,`, `!` and `?` from both ends and
+      converting it to lower case; ignore words that become empty. Print the `k` most common words,
+      one per line as `word count`, ordered by count from high to low and alphabetically when counts
+      tie. If there are fewer than `k` distinct words, print all of them.
+
+      **Input**
+
+      ```
+      2
+      Good labs. Good teacher, good notes! Labs ran late.
+      ```
+
+      **Output**
+
+      ```
+      good 3
+      labs 2
+      ```
+
+      Constraints: `1 ≤ k ≤ 100`, the line has 1 to 10000 words.
+    explanation: |
+      Count with a dict (or `collections.Counter`), then sort the items with the key
+      `(-count, word)` so higher counts come first and ties are alphabetical. Slice the first `k`.
+      `Counter.most_common` alone does not break ties alphabetically.
+    cases:
+      - input: "2\nGood labs. Good teacher, good notes! Labs ran late.\n"
+        expected: "good 3\nlabs 2\n"
+        hidden: false
+        weight: 1
+      - input: "5\nyes no yes\n"
+        expected: "yes 2\nno 1\n"
+        hidden: false
+        weight: 1
+      - input: "3\nb a c b a c d ! ?\n"
+        expected: "a 2\nb 2\nc 2\n"
+        hidden: true
+        weight: 2
+      - input: "1\nWhy? why... WHY!\n"
+        expected: "why 3\n"
+        hidden: true
+        weight: 1
+      - input: "4\nthe lab the exam the lab viva exam quiz\n"
+        expected: "the 3\nexam 2\nlab 2\nquiz 1\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-digital-root
+    kind: CODING
+    difficulty: EASY
+    points: 10
+    language: python3
+    prompt: |
+      # Digit sum chain
+
+      Read a non-negative integer `N`, which can have up to 100 digits. Replace it by the sum of its
+      digits, again and again, until a single digit is left. Print the whole chain on one line,
+      separated by ` -> `. A single-digit `N` prints just itself.
+
+      **Input**
+
+      ```
+      9875
+      ```
+
+      **Output**
+
+      ```
+      9875 -> 29 -> 11 -> 2
+      ```
+
+      Constraints: `N` has 1 to 100 digits and no leading zeros (except `N = 0`).
+    explanation: |
+      A recursive function fits naturally: the base case is a one-digit number; otherwise return
+      the number followed by the chain of its digit sum. Working on the number as a string avoids
+      any trouble with very long numbers.
+    cases:
+      - input: "9875\n"
+        expected: "9875 -> 29 -> 11 -> 2\n"
+        hidden: false
+        weight: 1
+      - input: "7\n"
+        expected: "7\n"
+        hidden: false
+        weight: 1
+      - input: "0\n"
+        expected: "0\n"
+        hidden: true
+        weight: 1
+      - input: "99999999999999999999999999999999999999999999999999\n"
+        expected: "99999999999999999999999999999999999999999999999999 -> 450 -> 9\n"
+        hidden: true
+        weight: 2
+      - input: "10\n"
+        expected: "10 -> 1\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-clean-amounts
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Clean the payment list
+
+      A club treasurer exported payments as lines of `name,amount`. Some lines are broken. Read `n`,
+      then `n` lines. A line is **valid** when it has exactly one comma and the part after the comma,
+      ignoring surrounding spaces, is a whole number greater than zero. Print three lines:
+      `valid: V`, `invalid: I` and `total: T`, where `T` is the sum of the valid amounts.
+
+      **Input**
+
+      ```
+      4
+      Arif,500
+      Mim, 250
+      Sadia,25O
+      Rafi,-100
+      ```
+
+      **Output**
+
+      ```
+      valid: 2
+      invalid: 2
+      total: 750
+      ```
+
+      Constraints: `1 ≤ n ≤ 1000`. Amounts contain only ASCII characters.
+    explanation: |
+      Use `try`/`except ValueError` around `int(...)`: `int` already ignores surrounding spaces and
+      rejects `25O` or `3.5`. Raise or count the other problems (wrong number of commas, amount not
+      positive) as invalid too, and add to the total only in the success path (`else`).
+    cases:
+      - input: "4\nArif,500\nMim, 250\nSadia,25O\nRafi,-100\n"
+        expected: "valid: 2\ninvalid: 2\ntotal: 750\n"
+        hidden: false
+        weight: 1
+      - input: "2\nTania,100\nNabil,200\n"
+        expected: "valid: 2\ninvalid: 0\ntotal: 300\n"
+        hidden: false
+        weight: 1
+      - input: "5\nno comma here\nA,1,2\nB,\nC, 0\nD, 3.5\n"
+        expected: "valid: 0\ninvalid: 5\ntotal: 0\n"
+        hidden: true
+        weight: 2
+      - input: "3\nE,  40  \nF,abc\nG,1000000\n"
+        expected: "valid: 2\ninvalid: 1\ntotal: 1000040\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-wallet-commands
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Campus wallet
+
+      Model a simple mobile wallet. The first line is the starting balance `B`, the second is `q`,
+      followed by `q` commands:
+
+      - `deposit X` adds `X` taka.
+      - `pay X` pays `X` taka. If `X` is more than the balance, print `DECLINED` and change nothing.
+      - `balance` prints the current balance.
+
+      After all commands print `final F` with the final balance.
+
+      **Input**
+
+      ```
+      100
+      5
+      pay 30
+      balance
+      pay 100
+      deposit 50
+      balance
+      ```
+
+      **Output**
+
+      ```
+      70
+      DECLINED
+      120
+      final 120
+      ```
+
+      Constraints: `0 ≤ B ≤ 10^9`, `1 ≤ q ≤ 1000`, `1 ≤ X ≤ 10^9`.
+    explanation: |
+      A small `Wallet` class with `deposit` and `pay` methods keeps the rule "never below zero" in
+      one place; `pay` returns `False` instead of changing the balance when funds are short. The
+      loop only reads commands and prints.
+    cases:
+      - input: "100\n5\npay 30\nbalance\npay 100\ndeposit 50\nbalance\n"
+        expected: "70\nDECLINED\n120\nfinal 120\n"
+        hidden: false
+        weight: 1
+      - input: "0\n1\nbalance\n"
+        expected: "0\nfinal 0\n"
+        hidden: false
+        weight: 1
+      - input: "50\n4\npay 50\npay 1\ndeposit 1\npay 1\n"
+        expected: "DECLINED\nfinal 0\n"
+        hidden: true
+        weight: 2
+      - input: "1000000000\n3\ndeposit 1000000000\npay 1999999999\nbalance\n"
+        expected: "1\nfinal 1\n"
+        hidden: true
+        weight: 1
+  - slug: prog-c-expense-report
+    kind: CODING
+    difficulty: MEDIUM
+    points: 10
+    language: python3
+    prompt: |
+      # Monthly expense report
+
+      Read a month `YYYY-MM` on the first line, then `n`, then `n` expense lines in the form
+      `YYYY-MM-DD category amount`. For expenses in that month only, print each category (in lower case) with its total
+      as `category total`, ordered by total from high to low and alphabetically when totals tie.
+      Then print `total T`. If the month has no expenses, print only `no expenses`.
+
+      **Input**
+
+      ```
+      2026-03
+      4
+      2026-03-01 Food 120
+      2026-03-02 transport 60
+      2026-04-01 books 450
+      2026-03-05 food 95
+      ```
+
+      **Output**
+
+      ```
+      food 215
+      transport 60
+      total 275
+      ```
+
+      Constraints: `0 ≤ n ≤ 1000`, amounts are whole numbers from 1 to 100000, categories are single
+      words.
+    explanation: |
+      Filter with `day.startswith(month + "-")`, group with a dict, and sort the items by
+      `(-total, category)`. Lower-case the category before grouping so `Food` and `food` are the
+      same. Handle the empty month as a separate case.
+    cases:
+      - input: "2026-03\n4\n2026-03-01 Food 120\n2026-03-02 transport 60\n2026-04-01 books 450\n2026-03-05 food 95\n"
+        expected: "food 215\ntransport 60\ntotal 275\n"
+        hidden: false
+        weight: 1
+      - input: "2026-05\n1\n2026-04-30 rent 3000\n"
+        expected: "no expenses\n"
+        hidden: false
+        weight: 1
+      - input: "2026-01\n5\n2026-01-03 tea 30\n2026-01-04 bus 30\n2026-01-09 Tea 20\n2026-01-10 books 50\n2026-11-01 tea 999\n"
+        expected: "books 50\ntea 50\nbus 30\ntotal 130\n"
+        hidden: true
+        weight: 2
+      - input: "2025-12\n0\n"
+        expected: "no expenses\n"
+        hidden: true
+        weight: 1
+
+assessments:
+  - slug: programming-fundamentals-level-1
+    title: Programming Fundamentals, Level 1
+    level: 1
+    durationSeconds: 900
+    passPercent: 70
+    questions:
+      - slug: prog-a-int-input
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          The user types `7` and then `5` on two lines. What does this print?
+
+          ```python
+          a = input()
+          b = input()
+          print(a + b)
+          ```
+        options:
+          - key: a
+            label: "12"
+          - key: b
+            label: "75"
+          - key: c
+            label: A TypeError
+          - key: d
+            label: "7 5"
+        answer: b
+        explanation: |
+          `input()` returns text, so `a + b` joins the strings `"7"` and `"5"` into `"75"`.
+      - slug: prog-a-while-count
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is the value of `count` after the loop?
+
+          ```python
+          count = 0
+          n = 20
+          while n > 1:
+              n = n // 2
+              count += 1
+          ```
+        options:
+          - key: a
+            label: "3"
+          - key: b
+            label: "4"
+          - key: c
+            label: "5"
+          - key: d
+            label: "10"
+        answer: b
+        explanation: |
+          `n` goes 20 → 10 → 5 → 2 → 1. That is four halvings, then `n > 1` is false.
+      - slug: prog-a-scope
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What happens when this runs?
+
+          ```python
+          def set_total():
+              total = 50
+
+          total = 10
+          set_total()
+          print(total)
+          ```
+        options:
+          - key: a
+            label: Prints 50
+          - key: b
+            label: Prints 10
+          - key: c
+            label: Raises NameError
+          - key: d
+            label: Prints None
+        answer: b
+        explanation: |
+          Assigning `total` inside the function creates a new local variable. The global `total`
+          stays 10.
+      - slug: prog-a-list-index
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          `marks = [55, 72, 90]`. Which expression gives `90`?
+        options:
+          - key: a
+            label: marks[3]
+          - key: b
+            label: marks[-1]
+          - key: c
+            label: marks[len(marks)]
+          - key: d
+            label: marks[1]
+        answer: b
+        explanation: |
+          Indexes start at 0, so the valid indexes are 0, 1 and 2. `marks[-1]` is the last item.
+          `marks[3]` and `marks[len(marks)]` raise `IndexError`.
+      - slug: prog-a-debug-first-step
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          A function returns a wrong answer for some inputs. What should you do first?
+        options:
+          - key: a
+            label: Rewrite the function from scratch
+          - key: b
+            label: Find the smallest input that reproduces the wrong answer
+          - key: c
+            label: Add more comments
+          - key: d
+            label: Try random changes until it works
+        answer: b
+        explanation: |
+          A small, reliable failing input makes every later step (predict, observe, compare) quick.
+      - slug: prog-a-traceback
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Where in a Python traceback do you find the type of error, such as `ZeroDivisionError`?
+        options:
+          - key: a
+            label: The first line
+          - key: b
+            label: The last line
+          - key: c
+            label: The middle line
+          - key: d
+            label: It is not shown
+        answer: b
+        explanation: |
+          Read a traceback from the bottom. The last line names the error and its message. The lines
+          above show the call chain, ending at the failing line.
+  - slug: programming-fundamentals-level-2
+    title: Programming Fundamentals, Level 2
+    description: |
+      Strings, lists, dictionaries, sets and tuples, comprehensions, function parameters and
+      scope, exceptions and files. Take it after the *Working with data*, *Functions done right*
+      and *Robust programs* modules.
+    level: 2
+    durationSeconds: 1200
+    passPercent: 70
+    questions:
+      - slug: prog-a2-split-join
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          line = "  dhaka   sylhet khulna "
+          print("-".join(line.split()).title())
+          ```
+        options:
+          - key: a
+            label: "--Dhaka---Sylhet-Khulna-"
+          - key: b
+            label: Dhaka-Sylhet-Khulna
+          - key: c
+            label: dhaka-sylhet-khulna
+          - key: d
+            label: "Dhaka Sylhet Khulna"
+        answer: b
+        explanation: |
+          `split()` with no argument splits on runs of spaces and drops the empty pieces, giving three
+          words. `join` puts a dash between them and `title()` capitalises each word. Option a is what
+          splitting on every single space would produce.
+      - slug: prog-a2-negative-slice
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          sid = "2021-1-60-045"
+          print(sid[-3:], sid[:4])
+          ```
+        options:
+          - key: a
+            label: 045 2021
+          - key: b
+            label: 45 2021
+          - key: c
+            label: 045 2021-
+          - key: d
+            label: 540 1202
+        answer: a
+        explanation: |
+          `sid[-3:]` takes the last three characters and `sid[:4]` the first four (index 4 is
+          excluded). Option c forgets that the stop index is excluded.
+      - slug: prog-a2-shallow-copy
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          groups = [["Mim"], ["Rafi"]]
+          backup = groups.copy()
+          groups[0].append("Tania")
+          groups.append(["Arif"])
+          print(len(backup), backup[0])
+          ```
+        options:
+          - key: a
+            label: "3 ['Mim', 'Tania']"
+          - key: b
+            label: "2 ['Mim']"
+          - key: c
+            label: "2 ['Mim', 'Tania']"
+          - key: d
+            label: "3 ['Mim']"
+        answer: c
+        explanation: |
+          `copy()` makes a new outer list, so appending a new group to `groups` does not change
+          `backup` (still 2 groups). But it is a **shallow** copy: both lists share the same inner
+          lists, so adding `Tania` to the first group shows up in `backup` too.
+      - slug: prog-a2-dict-membership
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          seats = {"CSE220": 40, "CSE310": 0}
+          print(40 in seats, "CSE310" in seats, seats.get("MAT101", 0))
+          ```
+        options:
+          - key: a
+            label: True True 0
+          - key: b
+            label: False False None
+          - key: c
+            label: True False 0
+          - key: d
+            label: False True 0
+        answer: d
+        explanation: |
+          `in` on a dictionary checks **keys**, not values, so `40 in seats` is `False`. `"CSE310"` is
+          a key (its value being 0 does not matter). `get` returns the default 0 for a missing key.
+      - slug: prog-a2-set-operations
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `enrolled = {"Mim", "Rafi", "Sakib"}` and `paid = {"Rafi", "Tania"}`. Which expression gives
+          the students who are enrolled but have **not** paid?
+        options:
+          - key: a
+            label: enrolled & paid
+          - key: b
+            label: enrolled - paid
+          - key: c
+            label: enrolled | paid
+          - key: d
+            label: paid - enrolled
+        answer: b
+        explanation: |
+          Set difference `enrolled - paid` keeps items of `enrolled` that are not in `paid`:
+          Mim and Sakib. `&` gives students in both, `|` everyone, and `paid - enrolled` gives Tania,
+          who paid without being enrolled.
+      - slug: prog-a2-comprehension
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          marks = {"Mim": 81, "Rafi": 38, "Sadia": 64}
+          print({name: m >= 40 for name, m in marks.items() if m < 80})
+          ```
+        options:
+          - key: a
+            label: "{'Rafi': False, 'Sadia': True}"
+          - key: b
+            label: "{'Mim': True, 'Rafi': False, 'Sadia': True}"
+          - key: c
+            label: "{'Rafi': 38, 'Sadia': 64}"
+          - key: d
+            label: "{'Sadia': True}"
+        answer: a
+        explanation: |
+          The filter `if m < 80` drops Mim. For the remaining names, the value is the boolean
+          `m >= 40`: False for Rafi and True for Sadia. Option d mixes up the filter and the value.
+      - slug: prog-a2-mutable-default
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          def enroll(course, roster={}):
+              roster[course] = roster.get(course, 0) + 1
+              return roster
+
+          enroll("CSE101")
+          enroll("CSE101")
+          print(enroll("MAT101"))
+          ```
+        options:
+          - key: a
+            label: "{'MAT101': 1}"
+          - key: b
+            label: "{'CSE101': 1, 'MAT101': 1}"
+          - key: c
+            label: "{'CSE101': 2, 'MAT101': 1}"
+          - key: d
+            label: Raises TypeError
+        answer: c
+        explanation: |
+          The default dict is created once and shared by every call that does not pass `roster`.
+          It keeps `CSE101` from the first two calls. Option a is what a `roster=None` default with
+          a new dict inside the function would give.
+      - slug: prog-a2-try-else
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is printed, line by line?
+
+          ```python
+          for text in ["12", "x"]:
+              try:
+                  value = int(text)
+              except ValueError:
+                  print("bad")
+              else:
+                  print("ok", value)
+              finally:
+                  print("next")
+          ```
+        options:
+          - key: a
+            label: "ok 12, bad, next"
+          - key: b
+            label: "ok 12, next, bad"
+          - key: c
+            label: "ok 12, next, bad, next, ok x"
+          - key: d
+            label: "ok 12, next, bad, next"
+        answer: d
+        explanation: |
+          For `"12"` the `try` succeeds, so `else` prints `ok 12`, then `finally` prints `next`. For
+          `"x"` the `except` prints `bad`, `else` is skipped, and `finally` still prints `next`.
+      - slug: prog-a2-raise-custom
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A function `withdraw(balance, amount)` receives an amount larger than the balance. What is
+          the best way for it to report this?
+        options:
+          - key: a
+            label: Return -1 so callers can check for it
+          - key: b
+            label: Print an error message and return the old balance
+          - key: c
+            label: Raise a clear exception, for example a custom InsufficientBalance error
+          - key: d
+            label: Catch every exception with a bare except and continue
+        answer: c
+        explanation: |
+          Raising an exception stops the operation and cannot be ignored by accident; a custom class
+          lets callers handle this case on its own. A special return value such as -1 is easy to
+          forget to check, so the program continues with a wrong balance.
+      - slug: prog-a2-csv-values
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `fees.csv` has the header `name,amount` and two rows: `Mim,500` and `Rafi,250`. What does this
+          print?
+
+          ```python
+          import csv
+          with open("fees.csv", newline="", encoding="utf-8") as f:
+              rows = list(csv.DictReader(f))
+          print(rows[0]["amount"] + rows[1]["amount"])
+          ```
+        options:
+          - key: a
+            label: "750"
+          - key: b
+            label: "500250"
+          - key: c
+            label: Raises KeyError
+          - key: d
+            label: Raises TypeError
+        answer: b
+        explanation: |
+          The csv module returns every value as a **string**, so `+` joins `"500"` and `"250"`. Convert
+          with `int(row["amount"])` before adding. The header row supplies the `amount` key, so there is
+          no `KeyError`.
+  - slug: programming-fundamentals-level-3
+    title: Programming Fundamentals, Level 3
+    description: |
+      Object-oriented programming, recursion, modules and virtual environments, unit testing, Git,
+      clean code and code review, and reading tracebacks and logs. Take it after the
+      *Object-oriented programming* and *Working like a developer* modules.
+    level: 3
+    durationSeconds: 1500
+    passPercent: 70
+    questions:
+      - slug: prog-a3-instance-state
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          class Counter:
+              def __init__(self, start=0):
+                  self.value = start
+
+              def add(self, n=1):
+                  self.value += n
+                  return self.value
+
+          a = Counter()
+          b = Counter(10)
+          a.add()
+          b.add(5)
+          print(a.add(), b.value)
+          ```
+        options:
+          - key: a
+            label: 1 15
+          - key: b
+            label: 2 15
+          - key: c
+            label: 2 16
+          - key: d
+            label: 17 17
+        answer: b
+        explanation: |
+          Each object has its own `value`. `a` goes 0 → 1 → 2 (the second `add` returns 2), and `b`
+          goes 10 → 15. Option d assumes the objects share one value.
+      - slug: prog-a3-class-attribute-list
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          class Team:
+              members = []
+
+              def __init__(self, name):
+                  self.name = name
+
+              def join(self, person):
+                  self.members.append(person)
+
+          red = Team("red")
+          blue = Team("blue")
+          red.join("Mim")
+          blue.join("Rafi")
+          print(red.members)
+          ```
+        options:
+          - key: a
+            label: "['Mim']"
+          - key: b
+            label: "['Rafi']"
+          - key: c
+            label: "['Mim', 'Rafi']"
+          - key: d
+            label: "[]"
+        answer: c
+        explanation: |
+          `members` is a class attribute, so one list is shared by every `Team`. Both `join` calls
+          append to the same list. Create per-object lists in `__init__` with `self.members = []`.
+      - slug: prog-a3-override-super
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          class Notice:
+              def text(self):
+                  return "Notice"
+
+          class ExamNotice(Notice):
+              def text(self):
+                  return super().text() + ": exam on Sunday"
+
+          items = [Notice(), ExamNotice()]
+          print(" | ".join(n.text() for n in items))
+          ```
+        options:
+          - key: a
+            label: "Notice | Notice"
+          - key: b
+            label: "Notice | : exam on Sunday"
+          - key: c
+            label: "Notice: exam on Sunday | Notice: exam on Sunday"
+          - key: d
+            label: "Notice | Notice: exam on Sunday"
+        answer: d
+        explanation: |
+          Each object uses its own class's `text`. `ExamNotice.text` overrides the parent method but
+          calls it through `super()` and adds to the result. The loop does not need to know which
+          kind of notice it has: that is polymorphism.
+      - slug: prog-a3-composition
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          An `Invoice` needs to send emails, and a teammate proposes `class Invoice(EmailSender)`.
+          What is the better design and why?
+        options:
+          - key: a
+            label: Keep inheritance; it is the only way to reuse code
+          - key: b
+            label: Give Invoice an email_sender attribute (composition), because an invoice is not a kind of email sender
+          - key: c
+            label: Make EmailSender inherit from Invoice instead
+          - key: d
+            label: Copy the email code into Invoice
+        answer: b
+        explanation: |
+          Inheritance means "is a": an invoice is not an email sender. Composition says the invoice
+          *uses* a sender, which can be swapped for a fake one in tests. Copying code repeats it in
+          every class that sends email.
+      - slug: prog-a3-dunder-methods
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          class Course:
+              def __init__(self, code, credits):
+                  self.code = code
+                  self.credits = credits
+
+              def __str__(self):
+                  return f"{self.code} ({self.credits} cr)"
+
+              def __lt__(self, other):
+                  return self.credits < other.credits
+
+          courses = [Course("CSE220", 3), Course("CSE221", 1.5), Course("MAT201", 4)]
+          print(min(courses), sorted(courses)[-1])
+          ```
+        options:
+          - key: a
+            label: CSE221 (1.5 cr) MAT201 (4 cr)
+          - key: b
+            label: CSE220 (3 cr) MAT201 (4 cr)
+          - key: c
+            label: MAT201 (4 cr) CSE221 (1.5 cr)
+          - key: d
+            label: Raises TypeError, because Course objects cannot be compared
+        answer: a
+        explanation: |
+          `min` and `sorted` compare with `<`, which calls `__lt__`, so courses are ordered by
+          credits. `print` uses `__str__`. Without `__lt__`, option d would be right.
+      - slug: prog-a3-recursion
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          What is printed?
+
+          ```python
+          def flatten(items):
+              result = []
+              for item in items:
+                  if isinstance(item, list):
+                      result += flatten(item)
+                  else:
+                      result.append(item)
+              return result
+
+          print(len(flatten([1, [2, [3, 4]], [], [[5]]])))
+          ```
+        options:
+          - key: a
+            label: "4"
+          - key: b
+            label: "5"
+          - key: c
+            label: "6"
+          - key: d
+            label: Raises RecursionError
+        answer: b
+        explanation: |
+          The function calls itself for every nested list, however deep, and the empty list adds
+          nothing. The flat result is `[1, 2, 3, 4, 5]`. The base case is a non-list item, so the
+          recursion always ends.
+      - slug: prog-a3-requirements
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          Your project uses a virtual environment in `.venv`. What should you commit so a teammate can
+          set up the same packages?
+        options:
+          - key: a
+            label: The whole .venv folder
+          - key: b
+            label: Nothing; they should guess the versions
+          - key: c
+            label: A requirements.txt file, with .venv listed in .gitignore
+          - key: d
+            label: A screenshot of the installed packages
+        answer: c
+        explanation: |
+          `requirements.txt` lists the packages and versions; the teammate runs
+          `python -m pip install -r requirements.txt` in their own environment. The `.venv` folder is
+          large and specific to one machine, so it stays out of Git.
+      - slug: prog-a3-test-failure
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          In this pytest test the first assert passes, but the second line raises
+          `ZeroDivisionError`. What is the right response?
+
+          ```python
+          def test_average_handles_edge_cases():
+              assert average([0]) == 0.0
+              assert average([]) == 0.0
+          ```
+        options:
+          - key: a
+            label: Delete the second assert so the test passes
+          - key: b
+            label: Change the test to expect ZeroDivisionError without discussing it
+          - key: c
+            label: Run the tests again until they pass
+          - key: d
+            label: Decide the intended behaviour for an empty list, fix average to match, and keep the test
+        answer: d
+        explanation: |
+          A failing test is information: `average` divides by `len([])`. Decide what an empty list
+          should return (the test says 0.0), fix the code and keep the test as a regression check.
+          Deleting or weakening the test hides the bug.
+      - slug: prog-a3-git-branch
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          After `git switch -c feature/report` and two commits, which command shares your branch so you
+          can open a pull request?
+        options:
+          - key: a
+            label: git push -u origin feature/report
+          - key: b
+            label: git merge main
+          - key: c
+            label: git commit -m "pull request"
+          - key: d
+            label: git push --force origin main
+        answer: a
+        explanation: |
+          Pushing the branch to the shared remote makes it visible, and the pull request is opened
+          from it. `git merge main` only brings main's changes into your branch, and force-pushing to
+          main can erase teammates' work.
+      - slug: prog-a3-clean-code
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          In a code review you see `if t > 3 and u[2] == 1: p = p * 1.15`. Which change improves it most?
+        options:
+          - key: a
+            label: Add a comment saying "multiply p by 1.15"
+          - key: b
+            label: Use descriptive names and a named constant such as VAT_RATE = 0.15
+          - key: c
+            label: Put the whole statement on one line without spaces
+          - key: d
+            label: Leave it; short names are faster
+        answer: b
+        explanation: |
+          Names such as `semester_count` and `VAT_RATE` explain the rule without a comment, and a
+          constant changes in one place. A comment that repeats the code (option a) adds nothing.
+      - slug: prog-a3-traceback
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Read this traceback (the top frame is trimmed). Which statement is correct?
+
+          ```text
+          Traceback (most recent call last):
+            File "report.py", line 9, in build
+              rows.append(format_row(student))
+            File "format.py", line 4, in format_row
+              return student["name"] + ": " + student["cgpa"]
+                     ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+          TypeError: can only concatenate str (not "float") to str
+          ```
+        options:
+          - key: a
+            label: The error is on line 9 of report.py, because append failed
+          - key: b
+            label: A key is missing from the student dict
+          - key: c
+            label: Line 4 of format.py adds a float to a string; convert it with str() or use an f-string
+          - key: d
+            label: The traceback does not say which line failed
+        answer: c
+        explanation: |
+          The last frame and the error line say what and where: `format_row` in `format.py`, line 4,
+          tries to join a float CGPA to a string. Line 9 of `report.py` is only the caller. A missing
+          key would raise `KeyError`, not `TypeError`.
+      - slug: prog-a3-logging
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A login service must record failed sign-ins for investigation. Which log line is best?
+        options:
+          - key: a
+            label: "log.warning(\"login failed for user id %s from %s\", user_id, ip_address)"
+          - key: b
+            label: "log.warning(\"login failed: password was %s\", password)"
+          - key: c
+            label: "print(\"error\")"
+          - key: d
+            label: "log.debug(\"something happened\")"
+        answer: a
+        explanation: |
+          A useful log entry names the event, the level fits (a warning, not debug detail) and it
+          carries the identifiers needed to investigate. Logging the password leaks a secret into
+          files many people read, and `print("error")` explains nothing.

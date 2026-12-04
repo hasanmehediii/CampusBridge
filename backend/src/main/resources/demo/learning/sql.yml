@@ -3,8 +3,10 @@ track:
   skill: sql
   title: SQL and Databases
   summary: >-
-    Read data with SELECT, combine tables with JOIN, summarise with GROUP BY, and understand the
-    keys, normalization, transactions and indexes that keep real databases correct and fast.
+    From your first SELECT to job-ready SQL: filter and combine tables, analyse data with grouping
+    and window functions, design normalized schemas with constraints, keep data correct with
+    transactions and locking, make queries fast with indexes, and use SQL safely from application
+    code. Ends with a case study and interview preparation.
   modules:
     - title: Querying data
       lessons:
@@ -156,6 +158,1924 @@ track:
               payment that debits one account and credits another must never do only half.
             - An **index** on `enrollments(student_id)` lets the database find one student's rows without
               scanning the whole table. Indexes speed up reads but slow down writes slightly.
+        - slug: distinct-limit-and-filter-patterns
+          title: DISTINCT, LIMIT and filter patterns
+          minutes: 14
+          body: |
+            # DISTINCT, LIMIT and filter patterns
+
+            This lesson keeps using the `students` and `enrollments` tables from the first lesson.
+            You will learn the filters that appear in almost every real query.
+
+            ## DISTINCT removes duplicate rows
+
+            ```sql
+            SELECT DISTINCT dept FROM students;
+            ```
+
+            Five students but only three departments, so the result has **3 rows**: CSE, EEE and BBA
+            (in any order, because there is no `ORDER BY`).
+
+            `DISTINCT` works on the **whole selected row**, not on the first column only.
+            `SELECT DISTINCT dept, year` returns one row per different (dept, year) pair: CSE 3, CSE 4,
+            EEE 3, CSE 2 and BBA 1, so 5 rows.
+
+            To count different values, put `DISTINCT` inside the aggregate:
+
+            ```sql
+            SELECT COUNT(DISTINCT course) AS courses FROM enrollments;  -- 3
+            ```
+
+            ## IN: match any value in a list
+
+            ```sql
+            SELECT name FROM students WHERE dept IN ('CSE', 'EEE');
+            ```
+
+            This is a shorter way to write `dept = 'CSE' OR dept = 'EEE'`. `NOT IN` keeps the rest,
+            but be careful with `NULL` inside the list (see the NULL lesson in module 3).
+
+            ## BETWEEN is inclusive
+
+            ```sql
+            SELECT student_id, course, grade
+            FROM enrollments
+            WHERE grade BETWEEN 64 AND 77;
+            ```
+
+            `BETWEEN a AND b` means `grade >= a AND grade <= b`, **both ends included**. The grades
+            72, 64 and 77 qualify, so 3 rows come back.
+
+            ## LIKE: simple text patterns
+
+            | Pattern | Meaning | Matches |
+            | --- | --- | --- |
+            | `'Ta%'` | starts with Ta | Tanvir |
+            | `'%a'` | ends with a | Ayesha |
+            | `'%i%'` | contains i | Rafi, Tanvir, Mitu |
+            | `'_afi'` | any one character, then afi | Rafi |
+
+            `%` means "any number of characters, including none". `_` means "exactly one character".
+            In PostgreSQL, `LIKE` is case-sensitive, so `'%i%'` does not match Nusrat or Ayesha.
+            Use `ILIKE` for a case-insensitive match.
+
+            ## AND binds tighter than OR
+
+            ```sql
+            SELECT name FROM students
+            WHERE dept = 'CSE' OR dept = 'EEE' AND year = 3;
+            ```
+
+            The database reads this as `dept = 'CSE' OR (dept = 'EEE' AND year = 3)`. The result is
+            every CSE student plus Nusrat: **4 rows**. If you meant "CSE or EEE students in year 3",
+            write the parentheses yourself:
+
+            ```sql
+            WHERE (dept = 'CSE' OR dept = 'EEE') AND year = 3;   -- Ayesha, Nusrat
+            ```
+
+            ## LIMIT and OFFSET
+
+            ```sql
+            SELECT student_id, course, grade
+            FROM enrollments
+            ORDER BY grade DESC
+            LIMIT 2;
+            ```
+
+            | student_id | course | grade |
+            | --- | --- | --- |
+            | 3 | DB101 | 91 |
+            | 1 | DB101 | 85 |
+
+            `LIMIT n` keeps the first n rows **of the sorted result**. `OFFSET m` skips m rows first,
+            which is how simple page-by-page lists work: page 3 with 20 rows per page is
+            `LIMIT 20 OFFSET 40`. The SQL standard spelling is `FETCH FIRST 2 ROWS ONLY`.
+
+            ## Common mistakes
+
+            - `LIMIT` without `ORDER BY`: you get *some* rows, and they can change between runs.
+            - Writing `WHERE dept = 'CSE' OR 'EEE'`: SQL does not repeat the column for you.
+            - Forgetting that `BETWEEN` includes both ends, then double-counting at a boundary when
+              splitting ranges such as `0 AND 50` and `50 AND 100`.
+        - slug: expressions-case-and-functions
+          title: Expressions, CASE and built-in functions
+          minutes: 16
+          body: |
+            # Expressions, CASE and built-in functions
+
+            A `SELECT` list can compute new values, not only copy columns. This lesson uses the
+            `enrollments` table and shows PostgreSQL syntax, which most Bangladeshi backend teams use.
+
+            ## Arithmetic and aliases
+
+            ```sql
+            SELECT student_id, course, grade, grade + 5 AS curved
+            FROM enrollments;
+            ```
+
+            `AS curved` names the computed column. Remember the logical order from the first lesson:
+            you can use `curved` in `ORDER BY`, but not in `WHERE`. There you repeat the expression:
+            `WHERE grade + 5 >= 80`.
+
+            ### Integer division
+
+            In PostgreSQL, dividing two integers gives an integer: `7 / 2` is `3`, not `3.5`.
+            Make one side a decimal: `7 / 2.0`, or `grade::numeric / 100`. Use `ROUND(x, 2)` to keep
+            two decimal places.
+
+            ## CASE: if-then-else inside a query
+
+            ```sql
+            SELECT student_id, course, grade,
+                   CASE
+                     WHEN grade >= 80 THEN 'A'
+                     WHEN grade >= 70 THEN 'B'
+                     ELSE 'C'
+                   END AS band
+            FROM enrollments;
+            ```
+
+            | student_id | course | grade | band |
+            | --- | --- | --- | --- |
+            | 1 | DB101 | 85 | A |
+            | 1 | NET201 | 72 | B |
+            | 2 | DB101 | 64 | C |
+            | 3 | DB101 | 91 | A |
+            | 4 | ALG110 | 58 | C |
+            | 2 | ALG110 | 77 | B |
+
+            `CASE` checks the `WHEN` branches **from top to bottom and stops at the first true one**.
+            A grade of 85 also satisfies `grade >= 70`, but it already matched the first branch.
+            Without `ELSE`, unmatched rows get `NULL`. Order the branches from most specific to least.
+
+            `CASE` works anywhere an expression works: in `ORDER BY`, inside `SUM(...)`, or in `GROUP BY`.
+
+            ## COALESCE: a default for NULL
+
+            `COALESCE(a, b, c)` returns the first argument that is not `NULL`.
+
+            ```sql
+            SELECT name, COALESCE(dept, 'Undeclared') AS dept FROM students;
+            ```
+
+            ## Text functions
+
+            | Expression | Result |
+            | --- | --- |
+            | `UPPER('dhaka')` | DHAKA |
+            | `LENGTH('Nusrat')` | 6 |
+            | `'Rafi' \|\| ' (CSE)'` | Rafi (CSE) |
+            | `SUBSTRING('DB101' FROM 1 FOR 2)` | DB |
+            | `TRIM('  Mitu ')` | Mitu |
+
+            `||` joins text. In PostgreSQL, `'x' || NULL` is `NULL`, while `CONCAT('x', NULL)` is `'x'`.
+            Text is stored as Unicode, so Bangla names such as `'নুসরাত'` work like any other text.
+
+            ## Dates and times
+
+            ```sql
+            SELECT CURRENT_DATE;                              -- today
+            SELECT NOW();                                     -- date and time, with time zone
+            SELECT EXTRACT(YEAR FROM DATE '2026-03-15');      -- 2026
+            SELECT DATE_TRUNC('month', TIMESTAMP '2026-03-15 10:30');  -- 2026-03-01 00:00
+            SELECT DATE '2026-03-15' + INTERVAL '7 days';     -- 2026-03-22
+            ```
+
+            `DATE_TRUNC('month', ...)` is the standard trick for "revenue per month": truncate each
+            timestamp to the first moment of its month, then `GROUP BY` that value.
+
+            ## At work
+
+            Store times in UTC (`timestamptz` in PostgreSQL) and convert to Asia/Dhaka time only for
+            display. A filter such as "orders placed today" must state which time zone "today" means,
+            or a Dhaka customer's 1 a.m. order lands on the previous day in UTC.
+    - title: Combining data
+      lessons:
+        - slug: multi-table-and-self-joins
+          title: Joining many tables and self joins
+          minutes: 18
+          body: |
+            # Joining many tables and self joins
+
+            Real questions need more than two tables. From here on, the track also uses a small
+            fictional online shop in Bangladesh and its staff. Every later example refers to these tables.
+
+            **customers**
+
+            | id | name | city |
+            | --- | --- | --- |
+            | 1 | Karim | Dhaka |
+            | 2 | Shathi | Chattogram |
+            | 3 | Jamal | Dhaka |
+            | 4 | Lima | Sylhet |
+            | 5 | Rakib | NULL |
+
+            **products** (price in taka)
+
+            | id | name | category | price |
+            | --- | --- | --- | --- |
+            | 1 | Notebook | Stationery | 120 |
+            | 2 | Pen set | Stationery | 80 |
+            | 3 | Headphones | Electronics | 1500 |
+            | 4 | Power bank | Electronics | 2200 |
+            | 5 | Backpack | Bags | 1800 |
+
+            **orders**
+
+            | id | customer_id | order_date | status |
+            | --- | --- | --- | --- |
+            | 101 | 1 | 2026-01-05 | DELIVERED |
+            | 102 | 2 | 2026-01-06 | DELIVERED |
+            | 103 | 1 | 2026-01-12 | CANCELLED |
+            | 104 | 3 | 2026-01-15 | DELIVERED |
+            | 105 | 2 | 2026-01-20 | PENDING |
+            | 106 | 1 | 2026-02-02 | DELIVERED |
+
+            **order_items** (one row per product in an order)
+
+            | order_id | product_id | qty |
+            | --- | --- | --- |
+            | 101 | 1 | 3 |
+            | 101 | 3 | 1 |
+            | 102 | 4 | 1 |
+            | 103 | 5 | 1 |
+            | 104 | 2 | 2 |
+            | 104 | 1 | 1 |
+            | 105 | 3 | 2 |
+            | 106 | 4 | 1 |
+            | 106 | 2 | 1 |
+
+            **employees** (monthly salary in taka; `manager_id` points to another employee)
+
+            | id | name | dept | salary | manager_id |
+            | --- | --- | --- | --- | --- |
+            | 1 | Farhana | Engineering | 150000 | NULL |
+            | 2 | Sabbir | Engineering | 90000 | 1 |
+            | 3 | Mehjabin | Engineering | 90000 | 1 |
+            | 4 | Arif | Data | 85000 | 1 |
+            | 5 | Tania | Data | 70000 | 4 |
+            | 6 | Imran | Support | 45000 | 1 |
+            | 7 | Dipa | Support | 50000 | 6 |
+
+            ## Chaining joins
+
+            Each `JOIN` adds one table to the rows built so far. Follow the foreign keys:
+
+            ```sql
+            SELECT c.name, o.id AS order_id, p.name AS product, oi.qty, oi.qty * p.price AS line_total
+            FROM customers c
+            JOIN orders o       ON o.customer_id = c.id
+            JOIN order_items oi ON oi.order_id = o.id
+            JOIN products p     ON p.id = oi.product_id
+            WHERE o.id IN (101, 104);
+            ```
+
+            | name | order_id | product | qty | line_total |
+            | --- | --- | --- | --- | --- |
+            | Karim | 101 | Notebook | 3 | 360 |
+            | Karim | 101 | Headphones | 1 | 1500 |
+            | Jamal | 104 | Pen set | 2 | 160 |
+            | Jamal | 104 | Notebook | 1 | 120 |
+
+            The **grain** of this result is "one row per order line", because `order_items` is the most
+            detailed table in the join. Always ask "what does one row mean?" before you aggregate.
+
+            ## Fan-out: joins can multiply rows
+
+            A one-to-many join repeats the "one" side for every match. Order 101 appears twice above.
+            If `orders` had a `delivery_fee` column and you wrote `SUM(o.delivery_fee)` after joining
+            `order_items`, order 101's fee would be counted twice. Aggregate at the right grain first
+            (for example in a subquery), then join.
+
+            ## The LEFT JOIN plus WHERE trap
+
+            ```sql
+            SELECT c.name, o.id
+            FROM customers c
+            LEFT JOIN orders o ON o.customer_id = c.id
+            WHERE o.status = 'DELIVERED';
+            ```
+
+            Lima and Rakib have no orders, so their `o.status` is `NULL`, and the `WHERE` removes them.
+            The `LEFT JOIN` silently became an inner join. To keep every customer and attach only
+            delivered orders, move the condition into the `ON` clause:
+
+            ```sql
+            LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'DELIVERED'
+            ```
+
+            ## Anti-join: rows with no match
+
+            ```sql
+            SELECT c.name
+            FROM customers c
+            LEFT JOIN orders o ON o.customer_id = c.id
+            WHERE o.id IS NULL;
+            ```
+
+            Result: Lima and Rakib. Here the `WHERE ... IS NULL` is intended: it keeps exactly the
+            customers for whom the join found nothing.
+
+            ## Self join: a table joined to itself
+
+            `employees.manager_id` refers to `employees.id`. To show each person with their manager,
+            use the table twice with two aliases:
+
+            ```sql
+            SELECT e.name AS employee, m.name AS manager
+            FROM employees e
+            LEFT JOIN employees m ON m.id = e.manager_id
+            ORDER BY e.id;
+            ```
+
+            Farhana has no manager, so she appears with `NULL` thanks to the `LEFT JOIN`. Dipa's
+            manager is Imran; Tania's is Arif; everyone else reports to Farhana.
+
+            ## Other join types
+
+            - `RIGHT JOIN` is a `LEFT JOIN` with the tables swapped. Most teams write only `LEFT JOIN`.
+            - `FULL OUTER JOIN` keeps unmatched rows from both sides.
+            - `CROSS JOIN` pairs every row with every row: 5 customers times 5 products gives 25 rows.
+              Useful for building a grid, dangerous when you forget an `ON` condition.
+        - slug: subqueries-in-and-exists
+          title: Subqueries, IN and EXISTS
+          minutes: 17
+          body: |
+            # Subqueries, IN and EXISTS
+
+            A **subquery** is a `SELECT` inside another statement. This lesson uses the shop and
+            employees tables from the previous lesson.
+
+            ## Scalar subquery: one value
+
+            ```sql
+            SELECT name, price
+            FROM products
+            WHERE price > (SELECT AVG(price) FROM products);
+            ```
+
+            The average price is (120 + 80 + 1500 + 2200 + 1800) / 5 = 1140 taka. The result is
+            Headphones, Power bank and Backpack. A scalar subquery must return **at most one row and
+            one column**; if it returns two rows, the query fails at run time.
+
+            ## IN with a subquery: a list of values
+
+            ```sql
+            SELECT name
+            FROM customers
+            WHERE id IN (SELECT customer_id FROM orders WHERE status = 'DELIVERED');
+            ```
+
+            The subquery returns 1, 2, 3, 1. Duplicates do not matter to `IN`: the result is Karim,
+            Shathi and Jamal, each once. A join would return Karim twice, because he has two
+            delivered orders.
+
+            ## EXISTS: is there at least one matching row?
+
+            ```sql
+            SELECT c.name
+            FROM customers c
+            WHERE EXISTS (
+              SELECT 1 FROM orders o
+              WHERE o.customer_id = c.id AND o.status = 'PENDING'
+            );
+            ```
+
+            Result: Shathi. `EXISTS` only checks whether the inner query finds any row, so the
+            select list (`SELECT 1`) is irrelevant. The database can stop at the first match.
+
+            ## Correlated subqueries
+
+            The `EXISTS` query above is **correlated**: the inner query uses `c.id` from the outer row,
+            so logically it runs once per customer. Another example: employees paid more than the
+            average of their own department.
+
+            ```sql
+            SELECT e.name, e.dept, e.salary
+            FROM employees e
+            WHERE e.salary > (
+              SELECT AVG(x.salary) FROM employees x WHERE x.dept = e.dept
+            );
+            ```
+
+            | name | dept | salary |
+            | --- | --- | --- |
+            | Farhana | Engineering | 150000 |
+            | Arif | Data | 85000 |
+            | Dipa | Support | 50000 |
+
+            Department averages are 110000, 77500 and 47500. Modern optimizers often rewrite
+            correlated subqueries into joins, but on large tables check the plan (module 5).
+
+            ## NOT IN versus NOT EXISTS
+
+            "Customers who never ordered" can be written both ways:
+
+            ```sql
+            SELECT name FROM customers
+            WHERE id NOT IN (SELECT customer_id FROM orders);
+
+            SELECT c.name FROM customers c
+            WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
+            ```
+
+            Both return Lima and Rakib here. But if the subquery of `NOT IN` returns even one `NULL`,
+            `NOT IN` returns **no rows at all** (the NULL lesson explains why). `NOT EXISTS` does not
+            have this problem. **Prefer `NOT EXISTS` for "has no matching row" questions.**
+
+            ## Subquery in FROM (derived table)
+
+            ```sql
+            SELECT AVG(order_total) AS avg_order_value
+            FROM (
+              SELECT oi.order_id, SUM(oi.qty * p.price) AS order_total
+              FROM order_items oi
+              JOIN products p ON p.id = oi.product_id
+              GROUP BY oi.order_id
+            ) t;
+            ```
+
+            The inner query produces one row per order; the outer query averages those totals.
+            This is the fix for the fan-out problem: aggregate at the right grain, then combine.
+            PostgreSQL requires an alias (`t`) for a derived table.
+
+            ## Which one should I use?
+
+            | Question shape | Good fit |
+            | --- | --- |
+            | Compare with one computed value | scalar subquery |
+            | "Is in this set" | `IN` or `EXISTS` |
+            | "Has no matching row" | `NOT EXISTS` or `LEFT JOIN ... IS NULL` |
+            | Need columns from both tables | `JOIN` |
+            | Aggregate first, then filter or join | derived table or CTE (next lesson) |
+        - slug: union-and-ctes
+          title: UNION and common table expressions
+          minutes: 15
+          body: |
+            # UNION and common table expressions
+
+            This lesson combines results vertically with `UNION`, and names intermediate results with
+            `WITH`, so that long queries stay readable.
+
+            ## UNION stacks results
+
+            ```sql
+            SELECT course FROM enrollments WHERE grade >= 80
+            UNION
+            SELECT course FROM enrollments WHERE grade < 60;
+            ```
+
+            The first part returns DB101 twice (85 and 91); the second returns ALG110 (58).
+            `UNION` removes duplicates, so the result is **2 rows**: DB101 and ALG110.
+
+            `UNION ALL` keeps every row, so it returns **3 rows**. It is also faster, because the
+            database does not have to sort or hash to find duplicates. Use `UNION ALL` unless you
+            really need duplicates removed.
+
+            Rules: both parts must return the same number of columns, with compatible types. Column
+            names come from the first part. One `ORDER BY` at the end sorts the combined result.
+            `INTERSECT` (rows in both) and `EXCEPT` (rows in the first but not the second) follow the
+            same rules.
+
+            ## WITH: name a step
+
+            A **common table expression** (CTE) is a named subquery written before the main query.
+
+            ```sql
+            WITH order_totals AS (
+              SELECT oi.order_id, SUM(oi.qty * p.price) AS total
+              FROM order_items oi
+              JOIN products p ON p.id = oi.product_id
+              GROUP BY oi.order_id
+            ),
+            delivered AS (
+              SELECT o.customer_id, t.total
+              FROM orders o
+              JOIN order_totals t ON t.order_id = o.id
+              WHERE o.status = 'DELIVERED'
+            )
+            SELECT c.name, SUM(d.total) AS spent
+            FROM delivered d
+            JOIN customers c ON c.id = d.customer_id
+            GROUP BY c.id, c.name
+            ORDER BY spent DESC;
+            ```
+
+            | name | spent |
+            | --- | --- |
+            | Karim | 4140 |
+            | Shathi | 2200 |
+            | Jamal | 280 |
+
+            Read it top to bottom like steps of a recipe: order totals, then delivered orders, then
+            spend per customer. Each CTE can use the ones defined before it. A CTE exists only for
+            the one statement that follows it.
+
+            ## Why teams like CTEs
+
+            - **Readability**: each step has a name and can be checked on its own.
+            - **Reuse**: a CTE can be referenced more than once in the main query.
+            - **Debugging**: replace the final `SELECT` with `SELECT * FROM delivered` to inspect a step.
+
+            In older PostgreSQL versions (before 12) a CTE was always computed separately, which could be
+            slow. Newer versions can inline it like a subquery.
+
+            ## Recursive CTEs: walking a hierarchy
+
+            Who is above Tania in the management chain?
+
+            ```sql
+            WITH RECURSIVE chain AS (
+              SELECT id, name, manager_id, 0 AS depth
+              FROM employees WHERE name = 'Tania'
+              UNION ALL
+              SELECT e.id, e.name, e.manager_id, c.depth + 1
+              FROM employees e
+              JOIN chain c ON e.id = c.manager_id
+            )
+            SELECT name, depth FROM chain;
+            ```
+
+            | name | depth |
+            | --- | --- |
+            | Tania | 0 |
+            | Arif | 1 |
+            | Farhana | 2 |
+
+            The first part is the **anchor** (the starting row). The second part runs repeatedly,
+            each time joining the rows found in the previous round, until it finds no new rows.
+            Farhana's `manager_id` is `NULL`, so the join finds nothing and the recursion stops.
+            Recursive CTEs handle category trees, comment threads and org charts.
+
+            ## Common mistakes
+
+            - Using `UNION` where `UNION ALL` was meant, losing legitimate duplicate rows such as
+              two payments of the same amount.
+            - A recursive CTE without a stopping condition on cyclic data: add a depth limit.
+    - title: Analysing data
+      lessons:
+        - slug: aggregation-in-depth
+          title: Aggregation in depth
+          minutes: 16
+          body: |
+            # Aggregation in depth
+
+            Module 1 introduced `GROUP BY` and `HAVING`. This lesson covers the patterns analysts and
+            backend developers use every day, with the shop tables from module 2.
+
+            ## The GROUP BY rule
+
+            After `GROUP BY`, each output row stands for a whole group. So every column in `SELECT`
+            must either be **in the `GROUP BY`** or be **inside an aggregate**.
+
+            ```sql
+            -- Error: which order_date should the database show for Karim's three orders?
+            SELECT customer_id, order_date, COUNT(*) FROM orders GROUP BY customer_id;
+            ```
+
+            PostgreSQL rejects this. (It does allow extra columns of a table when you group by that
+            table's primary key, because they are then determined by the group.)
+
+            ## Grouping by several columns
+
+            ```sql
+            SELECT customer_id, status, COUNT(*) AS orders
+            FROM orders
+            GROUP BY customer_id, status
+            ORDER BY customer_id, status;
+            ```
+
+            One row per (customer, status) pair: Karim has `CANCELLED 1` and `DELIVERED 2`,
+            Shathi has `DELIVERED 1` and `PENDING 1`, Jamal has `DELIVERED 1`.
+
+            ## Conditional aggregation: a pivot in one pass
+
+            Put `CASE` inside an aggregate to count or sum only some rows of each group:
+
+            ```sql
+            SELECT c.name,
+                   COUNT(*) AS orders,
+                   SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END) AS delivered,
+                   SUM(CASE WHEN o.status = 'CANCELLED' THEN 1 ELSE 0 END) AS cancelled
+            FROM customers c
+            JOIN orders o ON o.customer_id = c.id
+            GROUP BY c.id, c.name
+            ORDER BY c.id;
+            ```
+
+            | name | orders | delivered | cancelled |
+            | --- | --- | --- | --- |
+            | Karim | 3 | 2 | 1 |
+            | Shathi | 2 | 1 | 0 |
+            | Jamal | 1 | 1 | 0 |
+
+            PostgreSQL also offers `COUNT(*) FILTER (WHERE o.status = 'DELIVERED')`, which means the same.
+
+            ## Revenue by category
+
+            ```sql
+            SELECT p.category, SUM(oi.qty * p.price) AS revenue
+            FROM orders o
+            JOIN order_items oi ON oi.order_id = o.id
+            JOIN products p     ON p.id = oi.product_id
+            WHERE o.status = 'DELIVERED'
+            GROUP BY p.category
+            ORDER BY revenue DESC;
+            ```
+
+            | category | revenue |
+            | --- | --- |
+            | Electronics | 5900 |
+            | Stationery | 720 |
+
+            Bags has no row: the only backpack was in order 103, which was cancelled, and `WHERE`
+            removed it **before** grouping. A category with zero revenue would need a `LEFT JOIN`
+            from `products` and `COALESCE(SUM(...), 0)`.
+
+            ## Aggregates and NULL
+
+            - `COUNT(*)` counts rows; every other aggregate **ignores NULL values**.
+            - `COUNT(DISTINCT x)` counts different non-null values.
+            - `SUM`, `AVG`, `MIN` and `MAX` over zero rows (or only NULLs) return `NULL`, not 0.
+              Wrap them in `COALESCE(..., 0)` when the application expects a number.
+            - `AVG(x)` divides by the number of **non-null** values, not by the row count.
+
+            ## WHERE or HAVING?
+
+            | Condition is about... | Use | Example |
+            | --- | --- | --- |
+            | individual rows | `WHERE` | `status = 'DELIVERED'` |
+            | a group's aggregate | `HAVING` | `SUM(qty * price) > 2000` |
+
+            Filtering rows in `WHERE` is also faster, because fewer rows reach the grouping step.
+            Putting a plain row condition in `HAVING` works only if the column is grouped, and it
+            hides the intent.
+
+            ## At work
+
+            Dashboards ask for "orders per day", including days with no orders. `GROUP BY` cannot
+            invent missing days. Build a calendar (in PostgreSQL, `generate_series`) and `LEFT JOIN`
+            the data to it, or fill the gaps in application code.
+        - slug: window-functions-ranking
+          title: "Window functions: ranking and top-N"
+          minutes: 18
+          body: |
+            # Window functions: ranking and top-N
+
+            `GROUP BY` collapses rows. A **window function** computes a value across related rows but
+            **keeps every row**. This lesson uses the `employees` table from module 2.
+
+            ## The OVER clause
+
+            ```sql
+            SELECT name, dept, salary,
+                   AVG(salary) OVER (PARTITION BY dept) AS dept_avg
+            FROM employees;
+            ```
+
+            Every employee row stays, and each gets its department's average next to it: Engineering
+            rows show 110000, Data rows 77500 and Support rows 47500. Now `salary - dept_avg` is easy.
+
+            - `PARTITION BY` splits rows into groups (like `GROUP BY`, but without collapsing).
+            - `ORDER BY` inside `OVER` orders rows within each partition.
+            - An empty `OVER ()` treats the whole result as one partition.
+
+            ## ROW_NUMBER, RANK and DENSE_RANK
+
+            ```sql
+            SELECT name, salary,
+                   ROW_NUMBER() OVER (ORDER BY salary DESC, name) AS row_num,
+                   RANK()       OVER (ORDER BY salary DESC)       AS rnk,
+                   DENSE_RANK() OVER (ORDER BY salary DESC)       AS dense
+            FROM employees;
+            ```
+
+            | name | salary | row_num | rnk | dense |
+            | --- | --- | --- | --- | --- |
+            | Farhana | 150000 | 1 | 1 | 1 |
+            | Mehjabin | 90000 | 2 | 2 | 2 |
+            | Sabbir | 90000 | 3 | 2 | 2 |
+            | Arif | 85000 | 4 | 4 | 3 |
+            | Tania | 70000 | 5 | 5 | 4 |
+            | Dipa | 50000 | 6 | 6 | 5 |
+            | Imran | 45000 | 7 | 7 | 6 |
+
+            Watch the tie at 90000:
+
+            - `ROW_NUMBER` always gives 1, 2, 3, ... with no ties. Who gets 2 depends on the tie-breaker,
+              so add one (`name` here) or the numbering may change between runs.
+            - `RANK` gives tied rows the same rank and then **skips**: 2, 2, then 4.
+            - `DENSE_RANK` gives tied rows the same rank **without gaps**: 2, 2, then 3.
+
+            ## Top-N per group
+
+            "The highest-paid employee in each department" is a classic task. You cannot put a window
+            function in `WHERE` (windows are computed after `WHERE`), so rank in a CTE and filter outside:
+
+            ```sql
+            WITH ranked AS (
+              SELECT name, dept, salary,
+                     RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk
+              FROM employees
+            )
+            SELECT dept, name, salary
+            FROM ranked
+            WHERE rnk = 1
+            ORDER BY dept;
+            ```
+
+            | dept | name | salary |
+            | --- | --- | --- |
+            | Data | Arif | 85000 |
+            | Engineering | Farhana | 150000 |
+            | Support | Dipa | 50000 |
+
+            Choosing the function is a business decision:
+
+            | Requirement | Use |
+            | --- | --- |
+            | Exactly N rows per group, ties broken somehow | `ROW_NUMBER` with a tie-breaker |
+            | Everyone tied for a place is included | `RANK` or `DENSE_RANK` |
+            | "Second-highest distinct value" | `DENSE_RANK` |
+
+            For the top 2 per department, the filter `rnk <= 2` returns three Engineering rows:
+            Farhana, Mehjabin and Sabbir, because of the tie. With `ROW_NUMBER` it returns exactly two.
+
+            ## NTILE and percentages
+
+            `NTILE(4) OVER (ORDER BY salary)` splits rows into 4 buckets (quartiles).
+            `salary * 100.0 / SUM(salary) OVER ()` gives each person's share of the total payroll.
+
+            ## Logical order, updated
+
+            `FROM` → `WHERE` → `GROUP BY` → `HAVING` → **window functions** → `SELECT` → `ORDER BY` → `LIMIT`
+
+            That is why a window function can read aggregates (`RANK() OVER (ORDER BY SUM(x))`) but
+            cannot be filtered in `WHERE` or `HAVING`.
+        - slug: window-functions-running-totals
+          title: "Window functions: running totals, LAG and LEAD"
+          minutes: 16
+          body: |
+            # Window functions: running totals, LAG and LEAD
+
+            The second family of window functions looks at **neighbouring rows**: totals so far,
+            the previous value, the next value. This lesson uses the shop tables.
+
+            Assume a CTE `order_totals(order_id, customer_id, order_date, status, total)` built as in the
+            CTE lesson. The order totals are: 101 = 1860, 102 = 2200, 103 = 1800, 104 = 280,
+            105 = 3000 and 106 = 2280 taka.
+
+            ## Running total
+
+            ```sql
+            SELECT order_id, order_date, total,
+                   SUM(total) OVER (ORDER BY order_date) AS running_revenue
+            FROM order_totals
+            WHERE status = 'DELIVERED';
+            ```
+
+            | order_id | order_date | total | running_revenue |
+            | --- | --- | --- | --- |
+            | 101 | 2026-01-05 | 1860 | 1860 |
+            | 102 | 2026-01-06 | 2200 | 4060 |
+            | 104 | 2026-01-15 | 280 | 4340 |
+            | 106 | 2026-02-02 | 2280 | 6620 |
+
+            Adding `ORDER BY` inside `OVER` turns `SUM` into "sum of all rows up to this one".
+            Add `PARTITION BY customer_id` to restart the total for each customer.
+
+            ## Window frames
+
+            With `ORDER BY`, the default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
+            `RANGE` treats rows with the **same** `order_date` as one step, so two orders on the same day
+            would both show the total including each other. To count strictly row by row, say so:
+
+            ```sql
+            SUM(total) OVER (ORDER BY order_date, order_id
+                             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+            ```
+
+            A **moving average** of the last 3 rows uses a sliding frame:
+
+            ```sql
+            AVG(total) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+            ```
+
+            ## LAG and LEAD
+
+            `LAG(x)` returns `x` from the previous row of the window; `LEAD(x)` from the next row.
+            For the first row there is no previous one, so `LAG` returns `NULL` (or a default given as
+            the third argument: `LAG(x, 1, 0)`).
+
+            ```sql
+            SELECT customer_id, id, order_date,
+                   LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS previous_order
+            FROM orders
+            WHERE customer_id = 1;
+            ```
+
+            | customer_id | id | order_date | previous_order |
+            | --- | --- | --- | --- |
+            | 1 | 101 | 2026-01-05 | NULL |
+            | 1 | 103 | 2026-01-12 | 2026-01-05 |
+            | 1 | 106 | 2026-02-02 | 2026-01-12 |
+
+            In PostgreSQL, subtracting two `date` values gives the number of days, so
+            `order_date - LAG(order_date) OVER (...)` is "days since the previous order", a common
+            retention metric.
+
+            ## Month-over-month growth
+
+            ```sql
+            WITH monthly AS (
+              SELECT DATE_TRUNC('month', order_date) AS month, SUM(total) AS revenue
+              FROM order_totals
+              WHERE status = 'DELIVERED'
+              GROUP BY 1
+            )
+            SELECT month, revenue,
+                   revenue - LAG(revenue) OVER (ORDER BY month) AS change
+            FROM monthly;
+            ```
+
+            January 2026 has 4340 taka (orders 101, 102, 104) and February has 2280, so February's
+            change is -2060. January's change is `NULL`, because there is no earlier month.
+
+            ## FIRST_VALUE and friends
+
+            `FIRST_VALUE(x) OVER (PARTITION BY ... ORDER BY ...)` gives the first value of each
+            partition, for example each customer's first order date. `LAST_VALUE` needs an explicit
+            frame (`ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`), because the default
+            frame ends at the current row. This surprises many people.
+
+            ## Common mistakes
+
+            - Forgetting `PARTITION BY`, so one customer's `LAG` reads another customer's order.
+            - No `ORDER BY` inside `OVER` for `LAG` or a running total: the order is then undefined.
+            - Filtering on a window result in `WHERE`: wrap the query in a CTE first.
+        - slug: null-and-three-valued-logic
+          title: NULL and three-valued logic
+          minutes: 14
+          body: |
+            # NULL and three-valued logic
+
+            Most wrong answers in SQL interviews, and many production bugs, come from `NULL`.
+            This lesson explains the rules once, using `customers` (Rakib's city is `NULL`).
+
+            ## TRUE, FALSE and UNKNOWN
+
+            Any comparison with `NULL` gives **UNKNOWN**, not true or false:
+
+            | Expression | Result |
+            | --- | --- |
+            | `NULL = NULL` | UNKNOWN |
+            | `NULL <> 'Dhaka'` | UNKNOWN |
+            | `NULL + 5` | NULL |
+            | `NULL IS NULL` | TRUE |
+
+            `WHERE` and `HAVING` keep a row only when the condition is **TRUE**. UNKNOWN is treated like
+            false for filtering.
+
+            ```sql
+            SELECT name FROM customers WHERE city <> 'Dhaka';
+            ```
+
+            Result: Shathi and Lima. Rakib is missing, because `NULL <> 'Dhaka'` is UNKNOWN. If
+            "not in Dhaka" should include unknown cities, say so:
+
+            ```sql
+            WHERE city <> 'Dhaka' OR city IS NULL
+            -- or, in PostgreSQL:
+            WHERE city IS DISTINCT FROM 'Dhaka'
+            ```
+
+            ## AND, OR and NOT with UNKNOWN
+
+            - `FALSE AND UNKNOWN` is FALSE; `TRUE AND UNKNOWN` is UNKNOWN.
+            - `TRUE OR UNKNOWN` is TRUE; `FALSE OR UNKNOWN` is UNKNOWN.
+            - `NOT UNKNOWN` is still UNKNOWN.
+
+            ## Why NOT IN breaks with NULL
+
+            `x NOT IN (1, 2, NULL)` means `x <> 1 AND x <> 2 AND x <> NULL`. The last part is always
+            UNKNOWN, so the whole condition can never be TRUE. Every row is filtered out.
+
+            ```sql
+            -- Who manages nobody? Intended answer: Sabbir, Mehjabin, Tania, Dipa.
+            SELECT name FROM employees
+            WHERE id NOT IN (SELECT manager_id FROM employees);
+            ```
+
+            Farhana's `manager_id` is `NULL`, so the subquery contains a `NULL` and the query returns
+            **no rows**. Fix it with `NOT EXISTS`, or add `WHERE manager_id IS NOT NULL` inside the subquery.
+
+            ## NULL in aggregates
+
+            ```sql
+            SELECT COUNT(*) AS customers, COUNT(city) AS with_city, COUNT(DISTINCT city) AS cities
+            FROM customers;
+            ```
+
+            | customers | with_city | cities |
+            | --- | --- | --- |
+            | 5 | 4 | 3 |
+
+            `COUNT(city)` skips Rakib. `COUNT(DISTINCT city)` counts Dhaka, Chattogram and Sylhet.
+
+            If a `discount` column held 100, `NULL` and 200, then `AVG(discount)` is 150 (divided by 2),
+            while `AVG(COALESCE(discount, 0))` is 100 (divided by 3). Which one is right depends on
+            whether `NULL` means "no discount" or "not known yet". Decide, then write it explicitly.
+
+            ## Useful NULL tools
+
+            | Tool | Purpose | Example |
+            | --- | --- | --- |
+            | `COALESCE(a, b)` | default value | `COALESCE(city, 'Unknown')` |
+            | `NULLIF(a, b)` | turn a value into NULL | `revenue / NULLIF(orders, 0)` |
+            | `IS [NOT] NULL` | test for NULL | `WHERE city IS NULL` |
+            | `IS [NOT] DISTINCT FROM` | NULL-safe equality | `a IS NOT DISTINCT FROM b` |
+
+            `NULLIF(orders, 0)` turns a zero divisor into `NULL`, so the division returns `NULL`
+            instead of failing with "division by zero".
+
+            ## Sorting and grouping
+
+            - `GROUP BY city` puts all `NULL` cities into **one** group, and `DISTINCT` treats NULLs as
+              equal. Here SQL treats NULLs as "the same", unlike `=`.
+            - In PostgreSQL, `NULL` sorts **last** in ascending order and **first** in `DESC`.
+              Control it with `ORDER BY city NULLS LAST`. Other databases differ.
+
+            ## At work
+
+            Decide per column whether `NULL` is allowed, and add `NOT NULL` wherever a value is
+            always required (module 4). Fewer nullable columns means fewer of these traps.
+    - title: Designing databases
+      lessons:
+        - slug: er-modelling-keys-and-constraints
+          title: ER modelling, keys and constraints
+          minutes: 17
+          body: |
+            # ER modelling, keys and constraints
+
+            Before writing `CREATE TABLE`, decide **what things you store and how they relate**.
+            That is entity-relationship (ER) modelling. This lesson designs the shop tables from module 2.
+
+            ## Entities, attributes, relationships
+
+            - An **entity** is a kind of thing you store: Customer, Product, Order.
+            - An **attribute** is a fact about it: a customer's name, a product's price.
+            - A **relationship** connects entities: a customer *places* orders.
+
+            ## Cardinality
+
+            | Relationship | Example | How to store it |
+            | --- | --- | --- |
+            | one-to-one | user and user_profile | FK with a `UNIQUE` constraint, or one table |
+            | one-to-many | customer and orders | FK on the "many" side: `orders.customer_id` |
+            | many-to-many | orders and products | a **junction table**: `order_items` |
+
+            An order contains many products, and a product appears in many orders. Neither table can
+            hold a list of the other, so `order_items(order_id, product_id, qty)` stores one row per
+            pair. Attributes of the pair itself, such as `qty`, live in the junction table.
+
+            ```text
+            customers 1 ───── N orders 1 ───── N order_items N ───── 1 products
+            ```
+
+            ## Keys
+
+            - **Primary key (PK)**: identifies a row. Unique and not null.
+            - **Candidate key**: any column set that could be the PK (for example, a customer's email).
+            - **Surrogate key**: a generated id with no business meaning (`BIGINT` identity or `UUID`).
+            - **Natural key**: a real-world value such as a national ID or email. Natural keys can
+              change or be reused, so most teams use a surrogate PK plus a `UNIQUE` constraint on
+              the natural key.
+            - **Composite key**: a PK of several columns. `order_items` can use `(order_id, product_id)`,
+              which also stops the same product appearing twice in one order.
+            - **Foreign key (FK)**: a column whose values must exist in another table's key.
+
+            ## Constraints: rules the database enforces
+
+            ```sql
+            CREATE TABLE orders (
+              id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+              customer_id BIGINT NOT NULL REFERENCES customers (id),
+              order_date  DATE NOT NULL DEFAULT CURRENT_DATE,
+              status      TEXT NOT NULL DEFAULT 'PENDING'
+                          CHECK (status IN ('PENDING', 'DELIVERED', 'CANCELLED'))
+            );
+
+            CREATE TABLE order_items (
+              order_id   BIGINT NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+              product_id BIGINT NOT NULL REFERENCES products (id),
+              qty        INTEGER NOT NULL CHECK (qty > 0),
+              PRIMARY KEY (order_id, product_id)
+            );
+            ```
+
+            | Constraint | Guarantees |
+            | --- | --- |
+            | `NOT NULL` | a value is always present |
+            | `UNIQUE` | no two rows share the value (for example, email) |
+            | `CHECK` | a condition holds for every row (`qty > 0`) |
+            | `REFERENCES` | the referenced row exists |
+            | `DEFAULT` | a value used when the insert does not give one |
+
+            Constraints are your last line of defence. Application validation can have bugs and
+            several services may write to the same table; the database checks every write.
+
+            ## What happens when a parent row is deleted?
+
+            | FK option | Deleting a referenced order... |
+            | --- | --- |
+            | `NO ACTION` / `RESTRICT` (default behaviour) | fails while items still reference it |
+            | `ON DELETE CASCADE` | also deletes its order_items |
+            | `ON DELETE SET NULL` | sets the FK column to NULL (column must be nullable) |
+
+            Cascade suits rows that cannot exist without the parent, like order lines. For customers
+            and orders, `RESTRICT` is safer: deleting a customer must not silently erase sales history.
+
+            ## At work: snapshot what must not change
+
+            Our teaching tables compute line totals from `products.price`. A real shop also stores
+            `unit_price` in `order_items`, because a price change next month must not change last
+            month's invoices. The same idea applies to a job application that keeps the CV version
+            that was actually submitted.
+
+            ## Common mistakes
+
+            - A comma-separated list in one column (`skills = 'sql,java'`) instead of a junction table.
+            - No FK "for speed": orphan rows appear and joins silently lose data.
+            - In PostgreSQL, an FK does **not** create an index on the referencing column. Add one on
+              `orders(customer_id)` yourself if you query or delete by it.
+        - slug: normalization-1nf-to-3nf
+          title: Normalization from 1NF to 3NF
+          minutes: 18
+          body: |
+            # Normalization from 1NF to 3NF
+
+            **Normalization** organises columns into tables so that each fact is stored once.
+            We will start from a spreadsheet a small Dhaka shop might keep and end with the shop
+            schema from module 2.
+
+            ## The starting point
+
+            **order_sheet**
+
+            | order_id | order_date | customer | customer_city | items |
+            | --- | --- | --- | --- | --- |
+            | 101 | 2026-01-05 | Karim | Dhaka | Notebook x3 @120, Headphones x1 @1500 |
+            | 104 | 2026-01-15 | Jamal | Dhaka | Pen set x2 @80, Notebook x1 @120 |
+
+            ## Anomalies: why this hurts
+
+            - **Update anomaly**: the Notebook price is written in many rows. Change it in one row and
+              forget another, and the data contradicts itself.
+            - **Insertion anomaly**: you cannot record a new product until somebody orders it.
+            - **Deletion anomaly**: delete Jamal's only order and you lose the fact that Jamal exists.
+
+            ## First normal form (1NF): atomic values
+
+            Every column holds **one value**, and there are no repeating groups. The `items` text
+            holds a list, so split it into one row per order line:
+
+            | order_id | product_id | order_date | customer_id | customer_name | customer_city | product_name | price | qty |
+            | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+            | 101 | 1 | 2026-01-05 | 1 | Karim | Dhaka | Notebook | 120 | 3 |
+            | 101 | 3 | 2026-01-05 | 1 | Karim | Dhaka | Headphones | 1500 | 1 |
+            | 104 | 2 | 2026-01-15 | 3 | Jamal | Dhaka | Pen set | 80 | 2 |
+            | 104 | 1 | 2026-01-15 | 3 | Jamal | Dhaka | Notebook | 120 | 1 |
+
+            The key is now the pair `(order_id, product_id)`. Now you can filter and sum, but the
+            repetition is worse than before.
+
+            ## Functional dependencies
+
+            "A determines B" (written `A → B`) means: rows with the same A always have the same B.
+            Here: `order_id → order_date, customer_id`, `customer_id → customer_name, customer_city`,
+            `product_id → product_name, price`, and `(order_id, product_id) → qty`.
+
+            ## Second normal form (2NF): no partial dependency
+
+            The table is in 1NF, and every non-key column depends on the **whole** key, not just part
+            of it. Only `qty` needs both `order_id` and `product_id`. The others depend on one part:
+
+            - `order_date`, `customer_id`, `customer_name`, `customer_city` depend on `order_id` only.
+            - `product_name`, `price` depend on `product_id` only.
+
+            Move each group to its own table:
+
+            - `order_items(order_id, product_id, qty)`
+            - `orders(order_id, order_date, customer_id, customer_name, customer_city)`
+            - `products(product_id, product_name, price)`
+
+            2NF only matters when the key is composite. A table with a single-column key that is in
+            1NF is automatically in 2NF.
+
+            ## Third normal form (3NF): no transitive dependency
+
+            Non-key columns must depend on the key **directly**, not through another non-key column.
+            In `orders`, `order_id → customer_id → customer_name`. The customer's name depends on the
+            order only *through* the customer. Karim's city would still repeat on all his orders.
+
+            Move it out: `customers(customer_id, customer_name, customer_city)`, and keep only
+            `customer_id` in `orders`. The result is exactly the five-table design used in this track.
+
+            A memory aid: every non-key column depends on **the key (1NF), the whole key (2NF), and
+            nothing but the key (3NF)**.
+
+            ## Beyond 3NF
+
+            **Boyce-Codd normal form (BCNF)** tightens 3NF: for every dependency `A → B`, A must be a
+            candidate key. Most 3NF designs are already BCNF. Higher forms (4NF, 5NF) deal with
+            independent multi-valued facts and rarely come up in junior interviews.
+
+            ## Denormalization: breaking the rules on purpose
+
+            Reporting tables, search indexes and caches often repeat data on purpose to avoid joins,
+            for example storing `customer_city` on a daily sales summary. That is fine when:
+
+            - the normalized tables remain the source of truth,
+            - you know how the copy is refreshed, and
+            - a measured performance problem justified it.
+
+            ## Common mistakes
+
+            - Calling a table normalized because it has an `id` column. Normal forms are about
+              dependencies between columns, not about having a surrogate key.
+            - Storing values you can compute and that change, such as a customer's age instead of
+              their date of birth.
+        - slug: creating-tables-and-changing-data
+          title: Creating tables and changing data
+          minutes: 16
+          body: |
+            # Creating tables and changing data
+
+            SQL has two halves. **DDL** (data definition) creates and changes tables: `CREATE`,
+            `ALTER`, `DROP`. **DML** (data manipulation) changes rows: `INSERT`, `UPDATE`, `DELETE`.
+            The examples use PostgreSQL.
+
+            ## Choosing data types
+
+            | Data | Good type | Avoid |
+            | --- | --- | --- |
+            | ids | `BIGINT` identity or `UUID` | `INTEGER` for very large tables |
+            | money (taka) | `NUMERIC(12, 2)` or integer paisa | `REAL` / `DOUBLE PRECISION` |
+            | short text, names | `TEXT` or `VARCHAR(n)` with a real limit | arbitrary `VARCHAR(255)` habits |
+            | true/false | `BOOLEAN` | `'Y'`/`'N'` text |
+            | a calendar date | `DATE` | text such as `'05/01/2026'` |
+            | a moment in time | `TIMESTAMPTZ` (stored in UTC) | `TIMESTAMP` without zone for events |
+
+            Floating-point types store binary approximations: `0.1 + 0.2` is not exactly `0.3`.
+            Money must add up to the last poisha, so use `NUMERIC` or whole integers.
+
+            ## CREATE TABLE
+
+            ```sql
+            CREATE TABLE products (
+              id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+              name       TEXT NOT NULL,
+              category   TEXT NOT NULL,
+              price      NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            ```
+
+            ## INSERT
+
+            ```sql
+            INSERT INTO products (name, category, price)
+            VALUES ('Desk lamp', 'Electronics', 950),
+                   ('Water bottle', 'Bags', 350)
+            RETURNING id;
+            ```
+
+            Always list the columns. `INSERT INTO products VALUES (...)` breaks as soon as someone
+            adds a column. `RETURNING` (PostgreSQL) hands back the generated ids without a second query.
+
+            ### Upsert
+
+            ```sql
+            INSERT INTO stock (product_id, qty) VALUES (4, 10)
+            ON CONFLICT (product_id) DO UPDATE SET qty = stock.qty + EXCLUDED.qty;
+            ```
+
+            `ON CONFLICT` needs a unique constraint or primary key on the conflict columns.
+            `EXCLUDED` refers to the row you tried to insert.
+
+            ## UPDATE
+
+            ```sql
+            UPDATE products
+            SET price = price * 1.10
+            WHERE category = 'Electronics';
+            ```
+
+            **An `UPDATE` without `WHERE` changes every row.** A safe habit: write the `WHERE` first,
+            run it as a `SELECT` to see which rows match, then turn it into the `UPDATE` inside a
+            transaction, check the row count, and only then `COMMIT`.
+
+            ## DELETE, TRUNCATE and DROP
+
+            | Statement | Effect |
+            | --- | --- |
+            | `DELETE FROM t WHERE ...` | removes matching rows; fires triggers; can be filtered |
+            | `TRUNCATE t` | removes **all** rows quickly; cannot be filtered |
+            | `DROP TABLE t` | removes the table itself, structure and data |
+
+            A `DELETE` can fail because of foreign keys: deleting a customer who still has orders
+            violates `orders.customer_id REFERENCES customers` unless the FK cascades.
+
+            Many products use a **soft delete** instead: a `deleted_at TIMESTAMPTZ` column set on
+            deletion, with queries filtering `WHERE deleted_at IS NULL`. It keeps history but every
+            query must remember the filter.
+
+            ## ALTER TABLE
+
+            ```sql
+            ALTER TABLE customers ADD COLUMN phone TEXT;
+            ALTER TABLE customers ADD CONSTRAINT customers_phone_key UNIQUE (phone);
+            ALTER TABLE customers ALTER COLUMN city SET NOT NULL;   -- fails while Rakib's city is NULL
+            ```
+
+            Adding a constraint checks the existing rows. Fix the data first, then add the rule.
+            On a live system, schema changes go through migrations (module 6).
+
+            ## Common mistakes
+
+            - Building SQL text by joining strings with user input (see SQL injection in module 6).
+            - Using `DELETE` with a typo in `WHERE` outside a transaction. In production, run risky
+              changes inside `BEGIN ... COMMIT` and check the affected row count first.
+            - Storing dates as text: sorting `'05/01/2026'` as text gives the wrong order.
+    - title: Correctness and performance
+      lessons:
+        - slug: acid-and-isolation-levels
+          title: Transactions, ACID and isolation levels
+          minutes: 20
+          body: |
+            # Transactions, ACID and isolation levels
+
+            A **transaction** is a group of statements the database treats as one unit. Real systems
+            run many transactions at the same time, and this lesson explains what can go wrong.
+
+            ## ACID
+
+            | Property | Meaning | Example |
+            | --- | --- | --- |
+            | Atomicity | all statements succeed, or none do | debit and credit both happen, or neither |
+            | Consistency | each commit leaves all constraints satisfied | no order without a customer |
+            | Isolation | concurrent transactions do not see each other's half-done work | see below |
+            | Durability | once committed, data survives a crash | written to the write-ahead log first |
+
+            ```sql
+            BEGIN;
+            UPDATE wallets SET balance = balance - 500 WHERE id = 1;
+            UPDATE wallets SET balance = balance + 500 WHERE id = 2;
+            COMMIT;     -- or ROLLBACK; to undo both
+            ```
+
+            If anything fails before `COMMIT`, `ROLLBACK` undoes the whole transaction. In application
+            code, a framework usually opens and commits the transaction for you (for example,
+            `@Transactional` in Spring).
+
+            ## Concurrency anomalies
+
+            Two transactions, T1 and T2, run at the same time.
+
+            **Dirty read**: T1 reads data that T2 has written but not committed. If T2 rolls back, T1
+            used a value that never existed.
+
+            **Non-repeatable read**: T1 reads a row, T2 updates it and commits, T1 reads the same row
+            again and gets a different value.
+
+            **Phantom read**: T1 runs `SELECT COUNT(*) FROM orders WHERE status = 'PENDING'`, T2 inserts
+            a new pending order and commits, T1 runs the same query and gets a different count. The
+            existing rows did not change; a **new row** appeared.
+
+            **Lost update**: both read stock = 5, both compute 5 - 1 in application code, both write 4.
+            Two items were sold, but stock dropped by one.
+
+            **Write skew**: a rule spans several rows. The clinic rule is "at least one doctor on call".
+            Two doctors are on call. Each, in a separate transaction, checks "is someone else on call?",
+            sees yes, and removes themselves. Each transaction alone was valid; together they broke the rule.
+
+            ## Isolation levels (SQL standard)
+
+            | Level | Dirty read | Non-repeatable read | Phantom read |
+            | --- | --- | --- | --- |
+            | Read Uncommitted | possible | possible | possible |
+            | Read Committed | prevented | possible | possible |
+            | Repeatable Read | prevented | prevented | possible |
+            | Serializable | prevented | prevented | prevented |
+
+            **Serializable** guarantees the result equals *some* one-at-a-time order of the
+            transactions, so it also prevents lost updates and write skew. Stronger levels cost more
+            waiting or more aborted transactions.
+
+            ## What PostgreSQL actually does
+
+            - The default is **Read Committed**: each statement sees data committed before that
+              statement began.
+            - Read Uncommitted behaves like Read Committed: PostgreSQL never shows dirty reads.
+            - **Repeatable Read** uses one snapshot for the whole transaction, so it also prevents
+              phantoms. A conflicting concurrent update makes it fail with a serialization error
+              instead of losing the update. It still allows **write skew**.
+            - **Serializable** detects dangerous patterns, including write skew, and aborts one
+              transaction with a serialization failure.
+
+            MySQL's InnoDB engine defaults to Repeatable Read. Always check your database's documentation.
+
+            ```sql
+            BEGIN ISOLATION LEVEL SERIALIZABLE;
+            -- ...
+            COMMIT;
+            ```
+
+            ## Serialization failures are normal
+
+            At Repeatable Read and Serializable, the database may abort a transaction with
+            SQLSTATE `40001`. The application must **retry the whole transaction** a few times. Code that
+            uses these levels without a retry loop will show errors to users under load.
+
+            ## Choosing a level
+
+            - Most web requests are fine with Read Committed **plus** the right technique for each
+              hot spot: an atomic `UPDATE`, a row lock or a unique constraint (next lesson).
+            - Use Serializable for rules that span many rows, when you can retry.
+            - Keep transactions short. Never wait for user input or an external HTTP call inside one.
+
+            ## Common mistakes
+
+            - Thinking a transaction alone prevents lost updates. At Read Committed, read-then-write
+              in application code can still lose updates.
+            - Assuming every database uses the same defaults and the same anomaly rules.
+        - slug: locking-and-deadlocks
+          title: Locking, concurrency control and deadlocks
+          minutes: 16
+          body: |
+            # Locking, concurrency control and deadlocks
+
+            The previous lesson listed what can go wrong. This lesson shows the everyday tools that
+            prevent it, using the example of selling the last power banks during an Eid sale.
+
+            ## Readers and writers in PostgreSQL
+
+            PostgreSQL uses **MVCC** (multi-version concurrency control): an update writes a new
+            version of the row, and readers keep seeing the version from their snapshot. So
+            **plain reads do not block writes, and writes do not block plain reads**.
+
+            Writers do block writers on the **same row**: an `UPDATE` or `DELETE` takes a row lock that
+            is held until the transaction commits or rolls back. A second transaction updating that
+            row waits.
+
+            ## Fix 1: an atomic update
+
+            ```sql
+            UPDATE stock
+            SET qty = qty - 1
+            WHERE product_id = 4 AND qty >= 1;
+            ```
+
+            The read and the write happen in one statement on a locked row. If two buyers race, the
+            second waits, then re-checks `qty >= 1` on the new value. The application checks the
+            affected row count: 0 means "sold out". This is the simplest correct solution.
+
+            ## Fix 2: pessimistic locking with SELECT ... FOR UPDATE
+
+            When the logic needs several steps:
+
+            ```sql
+            BEGIN;
+            SELECT qty FROM stock WHERE product_id = 4 FOR UPDATE;   -- locks the row
+            -- application checks qty, creates the order...
+            UPDATE stock SET qty = qty - 1 WHERE product_id = 4;
+            COMMIT;
+            ```
+
+            Other transactions that try `FOR UPDATE` on the same row wait until this one commits.
+            Job queues use `FOR UPDATE SKIP LOCKED` so each worker takes a different job instead of waiting.
+
+            ## Fix 3: optimistic locking with a version column
+
+            ```sql
+            UPDATE profiles
+            SET bio = 'Backend learner', version = version + 1
+            WHERE id = 7 AND version = 3;
+            ```
+
+            No lock is held while the user edits. If someone else saved first, `version` is no longer 3,
+            the update matches 0 rows, and the application tells the user to reload. This suits
+            long edits with rare conflicts. JPA does this with `@Version`.
+
+            ## Fix 4: let a constraint decide
+
+            "One application per student per job" is best enforced by
+            `UNIQUE (student_id, job_id)`. Two simultaneous clicks: one insert succeeds, the other
+            gets a unique-violation error that the application turns into "already applied".
+            Checking with a `SELECT` first is not enough, because both checks can pass.
+
+            ## Deadlocks
+
+            ```text
+            T1: UPDATE wallets ... WHERE id = 1;   -- locks row 1
+            T2: UPDATE wallets ... WHERE id = 2;   -- locks row 2
+            T1: UPDATE wallets ... WHERE id = 2;   -- waits for T2
+            T2: UPDATE wallets ... WHERE id = 1;   -- waits for T1: deadlock
+            ```
+
+            Each waits for the other forever. The database detects the cycle after a short timeout
+            (about one second by default in PostgreSQL) and **aborts one transaction** with a
+            deadlock error. The other continues.
+
+            How to avoid deadlocks:
+
+            - **Lock rows in a consistent order**, for example always the lower wallet id first.
+              Then T2 would wait for row 1 before taking row 2, and no cycle can form.
+            - Keep transactions short and touch as few rows as needed.
+            - Treat a deadlock error like a serialization failure: retry the transaction.
+
+            ## Lock waits and timeouts
+
+            A long transaction holding a row lock makes everyone else wait, and connection pools fill up.
+            `SET lock_timeout = '2s'` makes a statement fail instead of waiting forever. Monitoring
+            views such as `pg_stat_activity` show who is waiting on whom.
+
+            ## Which tool when?
+
+            | Situation | Tool |
+            | --- | --- |
+            | Counter or stock change | atomic `UPDATE ... SET x = x - 1 WHERE ...` |
+            | Multi-step check then write on one row | `SELECT ... FOR UPDATE` |
+            | User edits a form for minutes | optimistic version column |
+            | "Only one per ..." rule | `UNIQUE` constraint |
+            | Rule across many rows | Serializable isolation with retry |
+        - slug: indexes-and-explain
+          title: Indexes and reading EXPLAIN
+          minutes: 20
+          body: |
+            # Indexes and reading EXPLAIN
+
+            On 10 rows every query is fast. On 10 million rows, the difference between reading the
+            whole table and reading 12 rows is the difference between seconds and milliseconds.
+
+            ## What an index is
+
+            A **B-tree index** keeps a sorted copy of one or more columns, with pointers to the rows.
+            Like the index at the back of a textbook, the database can jump to the right entries in
+            about log(n) steps instead of reading every page.
+
+            ```sql
+            CREATE INDEX idx_orders_customer ON orders (customer_id);
+            ```
+
+            A B-tree helps with `=`, `<`, `>`, `BETWEEN`, `ORDER BY` and prefix matches. Primary keys
+            and `UNIQUE` constraints create an index automatically; foreign keys do not.
+
+            ## Reading EXPLAIN
+
+            `EXPLAIN` shows the plan the database will use, without running the query.
+            Suppose `orders` has 2 million rows:
+
+            ```text
+            EXPLAIN SELECT * FROM orders WHERE customer_id = 42;
+
+            Seq Scan on orders  (cost=0.00..41250.00 rows=15 width=40)
+              Filter: (customer_id = 42)
+            ```
+
+            **Seq Scan** reads every row and throws most away. After creating the index:
+
+            ```text
+            Index Scan using idx_orders_customer on orders  (cost=0.43..62.10 rows=15 width=40)
+              Index Cond: (customer_id = 42)
+            ```
+
+            How to read a plan:
+
+            - Read from the **innermost, most indented** node outwards.
+            - `cost` is in arbitrary units: startup..total. Compare plans, not absolute numbers.
+            - `rows` is the planner's **estimate**. Wildly wrong estimates usually mean stale statistics
+              (run `ANALYZE`).
+            - `EXPLAIN ANALYZE` actually **runs** the query and adds real times and row counts. Careful
+              with `UPDATE` or `DELETE`: wrap them in `BEGIN ... ROLLBACK`.
+
+            | Node | Meaning |
+            | --- | --- |
+            | Seq Scan | read the whole table |
+            | Index Scan | walk the index, fetch each matching row |
+            | Index Only Scan | answer from the index alone |
+            | Bitmap Heap Scan | collect matches from an index, then read table pages in order |
+            | Nested Loop / Hash Join / Merge Join | ways to join two inputs |
+
+            ## Selectivity: why an index is sometimes ignored
+
+            An index pays off when the condition matches a **small fraction** of rows. If 95% of orders
+            are `DELIVERED`, `WHERE status = 'DELIVERED'` is faster as a Seq Scan, and the planner will
+            choose one even if an index exists. Small tables are also scanned directly.
+
+            ## Composite indexes and the leftmost prefix
+
+            ```sql
+            CREATE INDEX idx_orders_cust_date ON orders (customer_id, order_date);
+            ```
+
+            Entries are sorted by `customer_id`, then by `order_date` inside each customer, like a phone
+            book sorted by surname then first name.
+
+            | Query condition | Uses the index well? |
+            | --- | --- |
+            | `customer_id = 1` | yes (leftmost column) |
+            | `customer_id = 1 AND order_date >= '2026-01-01'` | yes, best case |
+            | `customer_id = 1 ORDER BY order_date` | yes, already sorted |
+            | `order_date >= '2026-01-01'` only | poorly: the dates are scattered across customers |
+
+            Put columns tested with `=` first and the range or sort column last. This one index also
+            serves queries on `customer_id` alone, so a separate index on `customer_id` is redundant.
+
+            ## Covering indexes
+
+            If the index holds every column a query needs, PostgreSQL can do an **Index Only Scan**
+            and skip the table:
+
+            ```sql
+            CREATE INDEX idx_orders_cust_status ON orders (customer_id) INCLUDE (status);
+            SELECT status FROM orders WHERE customer_id = 1;
+            ```
+
+            ## Things that stop an index from being used
+
+            - A function on the column: `WHERE LOWER(email) = 'rafi@example.com'` cannot use an index on
+              `email`. Create an **expression index** `ON users (LOWER(email))`, or store emails lowercased.
+            - A leading wildcard: `name LIKE '%bank'` cannot use a B-tree. (A prefix pattern such as
+              `'Power%'` can, in PostgreSQL with the C collation or a `text_pattern_ops` index.)
+              Full-text search or trigram indexes handle "contains" searches.
+            - Comparing with a different type than the column, which forces a conversion.
+
+            ## The cost of indexes
+
+            Every `INSERT`, `UPDATE` of an indexed column and `DELETE` must also update every index.
+            Indexes use disk and memory. So:
+
+            - index columns used in frequent `WHERE`, `JOIN` and `ORDER BY` clauses, and FK columns;
+            - do not index every column "just in case";
+            - drop unused indexes (PostgreSQL's `pg_stat_user_indexes` shows usage).
+
+            ## At work
+
+            When a page is slow: find the slow query in the logs, run `EXPLAIN ANALYZE` on a realistic
+            copy of the data, look for a Seq Scan on a large table or a big gap between estimated and
+            actual rows, add or change one index, and measure again.
+    - title: SQL on the job
+      lessons:
+        - slug: sql-from-application-code
+          title: SQL from application code
+          minutes: 18
+          body: |
+            # SQL from application code
+
+            In a backend job you rarely type SQL into a console. Your Java, Python or Node code sends it
+            through a driver. This lesson covers the rules that keep that safe and fast.
+
+            ## SQL injection
+
+            Never build SQL by joining strings with user input:
+
+            ```java
+            // DANGEROUS
+            String sql = "SELECT * FROM users WHERE email = '" + email + "'";
+            ```
+
+            If a user types `x' OR '1'='1` as the email, the database receives
+
+            ```sql
+            SELECT * FROM users WHERE email = 'x' OR '1'='1';
+            ```
+
+            and returns every user. Worse inputs can read other tables or change data. Injection has
+            been one of the most exploited web vulnerabilities for decades.
+
+            ## Parameterized queries
+
+            Send the SQL text and the values **separately**. The driver passes the value as data, so
+            it can never change the structure of the statement.
+
+            ```java
+            PreparedStatement ps = conn.prepareStatement("SELECT id, name FROM users WHERE email = ?");
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+            ```
+
+            ```python
+            cur.execute("SELECT id, name FROM users WHERE email = %s", (email,))
+            ```
+
+            Spring's `JdbcTemplate`, JPA queries with `:email` parameters, and ORMs all do this for
+            you, **as long as you do not concatenate strings yourself**.
+
+            Parameters can only replace **values**, not table names, column names or `ASC`/`DESC`.
+            For a user-chosen sort column, map the input to a fixed **allowlist**:
+            `"price"` maps to `p.price`, `"newest"` maps to `o.order_date`, anything else is rejected.
+
+            Escaping quotes by hand is not a fix: it is easy to miss a case. Also connect with a
+            **least-privilege** database user: the web application does not need `DROP TABLE` rights.
+
+            ## Connection pools
+
+            Opening a database connection takes a network round trip, authentication and memory on
+            the server. A **connection pool** (HikariCP in Spring Boot) keeps a few open connections
+            and lends them to requests.
+
+            - The pool size is small on purpose (often 10 to 20). More connections than CPU cores can
+              make the database slower, not faster.
+            - A connection is returned to the pool when the transaction ends, so long transactions
+              starve other requests.
+            - "Connection is not available, request timed out" usually means slow queries or leaked
+              connections, not a pool that is too small.
+
+            ## ORMs and the N+1 query problem
+
+            An ORM (JPA/Hibernate, Django ORM, Prisma) maps rows to objects. It is productive, but it
+            can hide how many queries run. Showing 50 orders with their customer names:
+
+            ```text
+            SELECT * FROM orders ORDER BY order_date DESC LIMIT 50;    -- 1 query
+            SELECT * FROM customers WHERE id = 1;                       -- then 1 query
+            SELECT * FROM customers WHERE id = 2;                       -- per order...
+            ...                                                         -- 50 more queries
+            ```
+
+            That is **1 + N** queries (51 here). Each is fast, but 51 network round trips add up, and
+            the page gets slower as N grows. Fixes:
+
+            - fetch in one query with a join: `JOIN FETCH o.customer` in JPQL, or a plain SQL join;
+            - batch loading: one `SELECT ... WHERE id IN (...)` for all needed customers;
+            - an entity graph or projection DTO that selects exactly the needed columns.
+
+            Detect it by logging SQL in development and counting queries per request.
+
+            ## Pagination at scale
+
+            `LIMIT 20 OFFSET 100000` still reads and discards 100000 rows. **Keyset pagination**
+            remembers the last row seen instead:
+
+            ```sql
+            SELECT id, order_date FROM orders
+            WHERE (order_date, id) < ('2026-01-15', 104)
+            ORDER BY order_date DESC, id DESC
+            LIMIT 20;
+            ```
+
+            With an index on `(order_date, id)`, each page costs the same, however deep you go.
+
+            ## At work: a checklist
+
+            - Parameters for every value; allowlists for identifiers.
+            - Transactions around multi-write operations, as short as possible.
+            - Watch the SQL log for N+1 patterns and `SELECT *` on wide tables.
+            - Never log full queries with personal data or passwords.
+        - slug: migrations-and-case-study
+          title: "Migrations and a case study: a Dhaka online shop"
+          minutes: 20
+          body: |
+            # Migrations and a case study: a Dhaka online shop
+
+            This lesson has two parts: how teams change a live schema safely, and a set of realistic
+            analytics questions on the shop tables from module 2.
+
+            ## Part 1: schema migrations
+
+            A **migration** is a versioned SQL file that moves the schema one step forward. Tools such
+            as Flyway or Liquibase run them in order and record which ones have been applied:
+
+            ```text
+            db/migration/
+              V1__create_customers_and_orders.sql
+              V2__create_products_and_items.sql
+              V3__add_customer_phone.sql
+            ```
+
+            Rules that teams follow:
+
+            - **Never edit a migration that has already run** anywhere shared. The tool stores a checksum,
+              and other databases already ran the old version. Add a new migration instead.
+            - Migrations go through code review and run automatically on deploy, in every environment.
+            - The application should not create tables itself (in Spring, use `ddl-auto=validate`).
+
+            ### Changing a table that is in use
+
+            Adding a `NOT NULL` column to a table that the running application is writing to:
+
+            1. **Expand**: add the column as nullable.
+            2. Deploy code that writes the new column.
+            3. **Backfill** old rows in small batches.
+            4. **Contract**: add `NOT NULL` once every row has a value; later remove old columns.
+
+            Each step is safe on its own while old and new code run side by side.
+            In PostgreSQL, `CREATE INDEX CONCURRENTLY` builds an index without blocking writes.
+
+            ## Part 2: case study
+
+            The shop's manager asks five questions. Assume `order_totals` is the CTE from module 2.
+
+            ### 1. Monthly revenue from delivered orders
+
+            ```sql
+            SELECT DATE_TRUNC('month', o.order_date) AS month, SUM(t.total) AS revenue
+            FROM orders o
+            JOIN order_totals t ON t.order_id = o.id
+            WHERE o.status = 'DELIVERED'
+            GROUP BY 1
+            ORDER BY 1;
+            ```
+
+            January 2026: 4340 taka. February 2026: 2280 taka.
+
+            ### 2. Cancellation rate
+
+            ```sql
+            SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'CANCELLED') / COUNT(*), 1) AS pct
+            FROM orders;
+            ```
+
+            One of six orders was cancelled: 16.7%. Note `100.0`: with `100`, the expression
+            `100 * 1 / 6` is integer division and gives 16, silently losing the decimal part.
+            Use a decimal literal.
+
+            ### 3. Repeat customers
+
+            ```sql
+            SELECT c.name, COUNT(*) AS delivered_orders
+            FROM customers c
+            JOIN orders o ON o.customer_id = c.id
+            WHERE o.status = 'DELIVERED'
+            GROUP BY c.id, c.name
+            HAVING COUNT(*) >= 2;
+            ```
+
+            Only Karim (orders 101 and 106).
+
+            ### 4. Best-selling product in each category, by delivered quantity
+
+            ```sql
+            WITH sold AS (
+              SELECT p.category, p.name, SUM(oi.qty) AS units
+              FROM order_items oi
+              JOIN orders o   ON o.id = oi.order_id AND o.status = 'DELIVERED'
+              JOIN products p ON p.id = oi.product_id
+              GROUP BY p.category, p.name
+            ), ranked AS (
+              SELECT *, RANK() OVER (PARTITION BY category ORDER BY units DESC) AS rnk FROM sold
+            )
+            SELECT category, name, units FROM ranked WHERE rnk = 1 ORDER BY category;
+            ```
+
+            | category | name | units |
+            | --- | --- | --- |
+            | Electronics | Power bank | 2 |
+            | Stationery | Notebook | 4 |
+
+            ### 5. Customers to win back: no delivered order at all
+
+            ```sql
+            SELECT c.name
+            FROM customers c
+            WHERE NOT EXISTS (
+              SELECT 1 FROM orders o
+              WHERE o.customer_id = c.id AND o.status = 'DELIVERED'
+            )
+            ORDER BY c.name;
+            ```
+
+            Result: Lima and Rakib. Shathi has a delivered order (102), so she is not included.
+
+            ## How to work on such requests
+
+            - Restate the question with exact definitions: does "revenue" include cancelled orders?
+              Which time zone defines a month?
+            - Check the grain of each table before joining.
+            - Validate with a number you can compute by hand on a small slice.
+            - Save the final query with a comment that records the definitions you agreed on.
+        - slug: sql-interview-preparation
+          title: SQL interview preparation
+          minutes: 20
+          body: |
+            # SQL interview preparation
+
+            Junior backend and data interviews in Dhaka and elsewhere reuse a small set of question
+            patterns. This lesson gives a method and worked answers using the `employees` and shop tables.
+
+            ## A method for any SQL question
+
+            1. **Clarify**: ties? NULLs? What should happen if there is no answer?
+            2. **Find the grain**: what does one row of each table mean, and what should one output row mean?
+            3. **Build in steps**: write a CTE per step and check each one.
+            4. **Check edge cases aloud**: empty tables, duplicates, NULL values, equal values.
+            5. **Mention performance**: which index would help on a large table.
+
+            Talking through these steps matters as much as the final query.
+
+            ## 1. Second-highest salary
+
+            ```sql
+            SELECT MAX(salary) AS second_highest
+            FROM employees
+            WHERE salary < (SELECT MAX(salary) FROM employees);
+            ```
+
+            Result: 90000. If only one distinct salary exists, `MAX` over no rows returns `NULL`,
+            which is usually the expected answer. `ORDER BY salary DESC LIMIT 1 OFFSET 1` is a common
+            wrong answer: it returns the second **row**, not the second distinct value. If two people
+            shared the top salary, it would return the top salary again.
+
+            ## 2. Nth-highest salary
+
+            ```sql
+            WITH ranked AS (
+              SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS dr
+              FROM employees
+            )
+            SELECT DISTINCT salary FROM ranked WHERE dr = 3;   -- 85000
+            ```
+
+            `DENSE_RANK` because "third-highest salary" means the third distinct value: 150000,
+            90000, then 85000.
+
+            ## 3. Find and remove duplicates
+
+            A sign-up table received duplicate emails:
+
+            | id | email |
+            | --- | --- |
+            | 1 | rafi@example.com |
+            | 2 | mitu@example.com |
+            | 3 | rafi@example.com |
+            | 4 | nila@example.com |
+            | 5 | mitu@example.com |
+
+            ```sql
+            SELECT email, COUNT(*) FROM signups GROUP BY email HAVING COUNT(*) > 1;
+            ```
+
+            Returns rafi@example.com and mitu@example.com, each with 2. To keep the lowest id of each
+            email and delete the rest:
+
+            ```sql
+            DELETE FROM signups s
+            WHERE EXISTS (
+              SELECT 1 FROM signups d
+              WHERE d.email = s.email AND d.id < s.id
+            );
+            ```
+
+            Rows 3 and 5 are deleted. Then add `UNIQUE (email)` so it cannot happen again.
+
+            ## 4. Employees who earn more than their manager
+
+            ```sql
+            SELECT e.name
+            FROM employees e
+            JOIN employees m ON m.id = e.manager_id
+            WHERE e.salary > m.salary;
+            ```
+
+            Result: Dipa (50000) earns more than her manager Imran (45000). A self join answers it.
+
+            ## 5. Top N per group
+
+            Highest-paid per department: rank with `PARTITION BY dept` in a CTE, filter `rnk = 1`
+            (the window functions lesson). Say which function you chose and why: should ties all appear?
+
+            ## 6. Rows with no match
+
+            Customers with no orders: `NOT EXISTS` or `LEFT JOIN ... WHERE o.id IS NULL`. Mention the
+            `NOT IN` plus `NULL` trap; interviewers love it.
+
+            ## 7. Consecutive or changed values
+
+            "Days between each customer's orders" or "month-over-month growth": `LAG` with
+            `PARTITION BY` and `ORDER BY`.
+
+            ## Theory questions to prepare
+
+            | Question | One-line answer |
+            | --- | --- |
+            | `WHERE` vs `HAVING` | rows before grouping vs groups after aggregation |
+            | `DELETE` vs `TRUNCATE` vs `DROP` | some rows vs all rows vs the whole table |
+            | `UNION` vs `UNION ALL` | removes duplicates vs keeps all rows (faster) |
+            | `RANK` vs `DENSE_RANK` | gaps after ties vs no gaps |
+            | Primary vs foreign key | identifies a row vs references a row elsewhere |
+            | What is normalization | each fact stored once; 1NF, 2NF, 3NF rules |
+            | What is an index | a sorted structure that speeds reads and slows writes |
+            | ACID | atomicity, consistency, isolation, durability |
+            | How to prevent SQL injection | parameterized queries, never string concatenation |
+            | How to find a slow query's cause | `EXPLAIN ANALYZE`, look for Seq Scans and bad estimates |
+
+            ## Practising
+
+            Re-solve each example without looking, then change it: second-lowest instead of
+            second-highest, top 2 instead of top 1, count instead of list. If you can explain why each
+            wrong variant is wrong, you are ready.
 
 practice:
   - slug: sql-p-having
@@ -298,139 +2218,1494 @@ practice:
     explanation: |
       DB101 has three grades (85, 64, 91; average 80) and ALG110 has two (58, 77; average 67.5).
       NET201 has one enrollment, so `HAVING COUNT(*) >= 2` removes it. Option (d) shows sums, not averages.
+  - slug: sql-p-distinct-scope
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      What does `DISTINCT` remove in `SELECT DISTINCT dept, year FROM students;`?
+    options:
+      - key: a
+        label: Rows whose dept already appeared, whatever the year
+      - key: b
+        label: Rows whose year already appeared, whatever the dept
+      - key: c
+        label: Rows whose (dept, year) combination already appeared
+      - key: d
+        label: Nothing, because DISTINCT needs a GROUP BY
+    answer: c
+    explanation: |
+      `DISTINCT` compares whole selected rows, so it removes only exact repeats of the (dept, year)
+      pair. It does not apply to the first column alone (a) or the last one (b), and it works
+      without `GROUP BY` (d).
+  - slug: sql-p-like-contains
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which `LIKE` pattern finds names that contain `an` anywhere, such as Tanvir and Shanta?
+    options:
+      - key: a
+        label: "'an%'"
+      - key: b
+        label: "'_an_'"
+      - key: c
+        label: "'%an'"
+      - key: d
+        label: "'%an%'"
+    answer: d
+    explanation: |
+      `%` matches any number of characters, so `'%an%'` allows text before and after. `'an%'` needs the
+      name to start with an, `'%an'` to end with an, and `'_an_'` means exactly four characters.
+  - slug: sql-p-between-inclusive
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which condition is equivalent to `grade BETWEEN 60 AND 70`?
+    options:
+      - key: a
+        label: "grade >= 60 AND grade <= 70"
+      - key: b
+        label: "grade >= 60 AND grade < 70"
+      - key: c
+        label: "grade > 60 AND grade < 70"
+      - key: d
+        label: "grade > 60 AND grade <= 70"
+    answer: a
+    explanation: |
+      `BETWEEN` includes both ends. Options (b), (c) and (d) each exclude at least one of the
+      boundary values 60 or 70.
+  - slug: sql-p-coalesce-contact
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      You want a customer's phone, or their email when the phone is NULL, or the text
+      `'no contact'` when both are NULL. Which expression does this?
+    options:
+      - key: a
+        label: "COALESCE(phone, email, 'no contact')"
+      - key: b
+        label: "NULLIF(phone, email)"
+      - key: c
+        label: "CASE WHEN phone = NULL THEN email ELSE phone END"
+      - key: d
+        label: "phone OR email OR 'no contact'"
+    answer: a
+    explanation: |
+      `COALESCE` returns its first non-NULL argument. `NULLIF` returns NULL when two values are equal,
+      which is a different job. `phone = NULL` is never true, so (c) always returns the phone.
+      `OR` combines true/false conditions, not text values.
+  - slug: sql-p-integer-division
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      In PostgreSQL, `delivered` and `total` are INTEGER columns. A report computes
+      `delivered / total * 100` and shows 0 for a customer with 2 delivered orders out of 3.
+      What is the best fix?
+    options:
+      - key: a
+        label: "Wrap it in ROUND(...)"
+      - key: b
+        label: "Write 100.0 * delivered / total"
+      - key: c
+        label: "Change the order to delivered / (total * 100)"
+      - key: d
+        label: "Use AVG(delivered / total) instead"
+    answer: b
+    explanation: |
+      Integer division truncates: 2 / 3 is 0, and 0 * 100 is 0. Starting with the decimal `100.0`
+      makes the whole calculation decimal (66.67). `ROUND` cannot recover a value that is already 0,
+      (c) is still integer division and the wrong formula, and (d) averages the same truncated zeros.
+  - slug: sql-p-case-branch-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A query labels results like this, yet no student ever gets `'Distinction'`. Why?
 
-assessment:
-  slug: sql-level-1
-  title: SQL and Databases, Level 1
-  level: 1
-  durationSeconds: 900
-  passPercent: 70
-  questions:
-    - slug: sql-a-inner-count
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        `students` has 5 rows. `enrollments` has 6 rows, and every `student_id` matches a student.
-        One student has no enrollments. How many rows does this return?
+      ```sql
+      CASE
+        WHEN grade >= 60 THEN 'Pass'
+        WHEN grade >= 90 THEN 'Distinction'
+        ELSE 'Fail'
+      END
+      ```
+    options:
+      - key: a
+        label: CASE evaluates the branches from bottom to top
+      - key: b
+        label: Only one WHEN branch is allowed per CASE
+      - key: c
+        label: The ELSE branch overrides the earlier branches
+      - key: d
+        label: CASE returns the first true branch, and grade >= 60 is already true for a grade of 90 or more
+    answer: d
+    explanation: |
+      Branches are checked top to bottom and the first true one wins, so put `grade >= 90` first.
+      Evaluation is not bottom to top (a), a CASE may have many WHEN branches (b), and ELSE applies
+      only when no branch is true (c).
+  - slug: sql-p-join-fan-out
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `orders` has a `delivery_fee` column. After joining `orders` to `order_items`,
+      `SUM(o.delivery_fee)` is much larger than the real total of fees. What happened?
+    options:
+      - key: a
+        label: SUM ignores NULL values, which inflates the result
+      - key: b
+        label: Each order row is repeated once per order item, so its fee is counted several times
+      - key: c
+        label: The join turned delivery_fee into a text column
+      - key: d
+        label: INNER JOIN always doubles the row count
+    answer: b
+    explanation: |
+      A one-to-many join repeats the "one" side for every match: order 101 has two items, so its fee
+      appears twice. Sum fees at the order grain first, then join. Ignoring NULLs makes a sum smaller,
+      not larger; joins do not change types; and an inner join does not always double rows.
+  - slug: sql-p-left-join-filter
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      You want every customer, with their delivered orders if they have any. This query drops
+      customers without delivered orders. What is the right fix?
 
-        ```sql
-        SELECT s.name, e.course
-        FROM students s
-        JOIN enrollments e ON e.student_id = s.id;
-        ```
-      options:
-        - key: a
-          label: "5"
-        - key: b
-          label: "6"
-        - key: c
-          label: "7"
-        - key: d
-          label: "30"
-      answer: b
-      explanation: |
-        An inner join produces one row per matching pair. Every enrollment matches exactly one student,
-        so there are 6 rows. The student without enrollments is dropped.
-    - slug: sql-a-left-count
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        Same tables as the previous question. How many rows does the `LEFT JOIN` version return?
+      ```sql
+      SELECT c.name, o.id
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_id = c.id
+      WHERE o.status = 'DELIVERED';
+      ```
+    options:
+      - key: a
+        label: Change LEFT JOIN to INNER JOIN
+      - key: b
+        label: "Change the WHERE to HAVING o.status = 'DELIVERED'"
+      - key: c
+        label: "Move the condition into the join: ON o.customer_id = c.id AND o.status = 'DELIVERED'"
+      - key: d
+        label: Add DISTINCT to the SELECT
+    answer: c
+    explanation: |
+      For unmatched customers `o.status` is NULL, so the `WHERE` removes them. A condition in `ON`
+      only decides which orders are attached, and every customer stays. An inner join drops them
+      explicitly, `HAVING` without grouping filters the same way, and `DISTINCT` does not bring rows back.
+  - slug: sql-p-not-exists-null
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Why is `NOT EXISTS` usually safer than `NOT IN (subquery)` for "rows with no match"?
+    options:
+      - key: a
+        label: If the subquery returns any NULL, NOT IN returns no rows at all
+      - key: b
+        label: NOT IN cannot be used with a subquery, only with a fixed list
+      - key: c
+        label: NOT EXISTS sorts the result, NOT IN does not
+      - key: d
+        label: NOT IN counts duplicates twice
+    answer: a
+    explanation: |
+      `x NOT IN (..., NULL)` includes `x <> NULL`, which is UNKNOWN, so the condition is never true.
+      `NOT EXISTS` only asks whether a matching row exists. `NOT IN` does accept subqueries, neither
+      form sorts results, and duplicates in the list do not change `NOT IN`.
+  - slug: sql-p-scalar-subquery-rows
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      In `WHERE price > (SELECT price FROM products WHERE category = 'Electronics')`, the subquery
+      returns two rows. What happens in PostgreSQL?
+    options:
+      - key: a
+        label: The query fails with an error because a scalar subquery returned more than one row
+      - key: b
+        label: The largest value is used
+      - key: c
+        label: The first row is used
+      - key: d
+        label: The query returns no rows
+    answer: a
+    explanation: |
+      A subquery used as a single value must return at most one row. With two rows the statement fails
+      at run time. The database does not pick the largest (b) or the first (c) for you, and it does not
+      silently return nothing (d). Use `MAX(price)`, `ANY` or `ALL` to state what you mean.
+  - slug: sql-p-cte-purpose
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which statement about a common table expression (`WITH name AS (...)`) is true?
+    options:
+      - key: a
+        label: It creates a permanent table that other sessions can query
+      - key: b
+        label: It must contain a GROUP BY
+      - key: c
+        label: It can only be referenced once in the main query
+      - key: d
+        label: It names an intermediate result that exists only for the statement that follows it
+    answer: d
+    explanation: |
+      A CTE is a named subquery scoped to one statement. It is not a stored table (a), it can contain
+      any query (b), and the main query can reference it several times (c).
+  - slug: sql-p-group-by-rule
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Why does PostgreSQL reject this query?
 
-        ```sql
-        SELECT s.name, e.course
-        FROM students s
-        LEFT JOIN enrollments e ON e.student_id = s.id;
-        ```
-      options:
-        - key: a
-          label: "5"
-        - key: b
-          label: "6"
-        - key: c
-          label: "7"
-        - key: d
-          label: "11"
-      answer: c
-      explanation: |
-        The 6 matched rows stay, and the student with no enrollments is added once with NULLs: 7 rows.
-    - slug: sql-a-count-star
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        After `students LEFT JOIN enrollments`, a student with no enrollments has one row with
-        `e.course = NULL`. Grouped by student, what do `COUNT(*)` and `COUNT(e.course)` give for that student?
-      options:
-        - key: a
-          label: "COUNT(*) = 0, COUNT(e.course) = 0"
-        - key: b
-          label: "COUNT(*) = 1, COUNT(e.course) = 0"
-        - key: c
-          label: "COUNT(*) = 1, COUNT(e.course) = 1"
-        - key: d
-          label: "Both are NULL"
-      answer: b
-      explanation: |
-        `COUNT(*)` counts rows, and there is one row. `COUNT(column)` ignores NULL values, so it gives 0.
-    - slug: sql-a-normalization
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        Every enrollment row stores the full course title next to the course code. What problem does
-        this design cause?
-      options:
-        - key: a
-          label: Queries cannot filter by course
-        - key: b
-          label: Changing a course title means updating many rows, and missed rows become inconsistent
-        - key: c
-          label: The table cannot have a primary key
-        - key: d
-          label: Joins stop working
-      answer: b
-      explanation: |
-        Repeating a fact in many rows causes update anomalies. Normalization moves the title to a
-        `courses` table so it is stored once.
-    - slug: sql-a-atomicity
-      kind: MCQ
-      difficulty: EASY
-      points: 1
-      prompt: |
-        A fee payment debits a student's wallet and credits the university account. Either both must
-        happen or neither. Which transaction property guarantees this?
-      options:
-        - key: a
-          label: Atomicity
-        - key: b
-          label: Isolation
-        - key: c
-          label: Durability
-        - key: d
-          label: Normalization
-      answer: a
-      explanation: |
-        Atomicity makes a transaction all-or-nothing. Isolation is about concurrent transactions, and
-        durability keeps committed data after a crash.
-    - slug: sql-a-index
-      kind: MCQ
-      difficulty: MEDIUM
-      points: 1
-      prompt: |
-        Which query benefits most from an index on `enrollments(student_id)`?
-      options:
-        - key: a
-          label: "SELECT * FROM enrollments WHERE student_id = 42;"
-        - key: b
-          label: "SELECT COUNT(*) FROM enrollments;"
-        - key: c
-          label: "SELECT * FROM enrollments WHERE grade > 80;"
-        - key: d
-          label: "INSERT INTO enrollments VALUES (4, 'DB101', 70);"
-      answer: a
-      explanation: |
-        The index lets the database jump straight to rows for one `student_id`. Counting all rows,
-        filtering on `grade` and inserting do not use it, and inserts must also update the index.
+      ```sql
+      SELECT customer_id, order_date, COUNT(*)
+      FROM orders
+      GROUP BY customer_id;
+      ```
+    options:
+      - key: a
+        label: COUNT(*) cannot be combined with GROUP BY
+      - key: b
+        label: order_date is neither grouped nor aggregated, so one group could have many dates
+      - key: c
+        label: GROUP BY must list every column of the table
+      - key: d
+        label: The SELECT list must start with the aggregate
+    answer: b
+    explanation: |
+      Each output row is a whole group. Karim's group has three dates, so the database cannot choose one.
+      Add `order_date` to `GROUP BY` or use an aggregate such as `MAX(order_date)`. COUNT works with
+      GROUP BY, only selected non-aggregated columns must be grouped, and column order does not matter.
+  - slug: sql-p-conditional-aggregation
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      For each customer you need total orders and delivered orders in the **same row**. Which
+      select list does that, with `GROUP BY c.id, c.name`?
+    options:
+      - key: a
+        label: "COUNT(*), SUM(CASE WHEN o.status = 'DELIVERED' THEN 1 ELSE 0 END)"
+      - key: b
+        label: "COUNT(*), COUNT(o.status = 'DELIVERED')"
+      - key: c
+        label: "COUNT(*) plus WHERE o.status = 'DELIVERED'"
+      - key: d
+        label: "COUNT(*), COUNT(DISTINCT o.status)"
+    answer: a
+    explanation: |
+      The CASE turns each delivered row into 1 and the rest into 0, so the sum counts delivered orders.
+      In (b), the comparison is TRUE or FALSE but never NULL, so COUNT counts every order. A `WHERE`
+      (c) would also shrink the total, and `COUNT(DISTINCT o.status)` counts statuses, not orders.
+  - slug: sql-p-window-in-where
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `WHERE ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) = 1` fails. Why, and what is
+      the usual fix?
+    options:
+      - key: a
+        label: ROW_NUMBER needs GROUP BY; add GROUP BY dept
+      - key: b
+        label: Window functions are computed after WHERE; compute the rank in a CTE or subquery, then filter outside
+      - key: c
+        label: ROW_NUMBER only works without PARTITION BY
+      - key: d
+        label: Use HAVING ROW_NUMBER() ... = 1 instead
+    answer: b
+    explanation: |
+      In the logical order, window functions run after `WHERE`, `GROUP BY` and `HAVING`, so neither
+      `WHERE` nor `HAVING` can see them (d). Wrap the ranking in a CTE and filter `rn = 1` outside.
+      Window functions do not need `GROUP BY` (a) and support `PARTITION BY` (c).
+  - slug: sql-p-row-number-ties
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A dashboard must show **exactly one** employee per department, even when two share the top salary.
+      Which ranking should the CTE use?
+    options:
+      - key: a
+        label: RANK() OVER (PARTITION BY dept ORDER BY salary DESC)
+      - key: b
+        label: DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC)
+      - key: c
+        label: ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, id)
+      - key: d
+        label: COUNT(*) OVER (PARTITION BY dept)
+    answer: c
+    explanation: |
+      `ROW_NUMBER` never repeats a number, and the tie-breaker `id` makes the choice stable. `RANK` and
+      `DENSE_RANK` give tied rows the same rank 1, so both would appear. `COUNT(*)` gives the
+      department size, not a position.
+  - slug: sql-p-lag-partition
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      A query computes `LAG(order_date) OVER (ORDER BY order_date)` to find each customer's previous
+      order date. What goes wrong?
+    options:
+      - key: a
+        label: LAG cannot read date columns
+      - key: b
+        label: Every row gets NULL
+      - key: c
+        label: The result is sorted in descending order
+      - key: d
+        label: Without PARTITION BY customer_id, a row can get the previous order of a different customer
+    answer: d
+    explanation: |
+      With no partition, all orders form one sequence, so Shathi's order 105 would get Jamal's order date.
+      Add `PARTITION BY customer_id`. LAG works on any type, only the first row of each partition gets
+      NULL, and `OVER (ORDER BY ...)` does not sort the output.
+  - slug: sql-p-many-to-many
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A student takes many courses and a course has many students. How should this relationship be stored?
+    options:
+      - key: a
+        label: A course_ids text column in students, such as '1,4,7'
+      - key: b
+        label: A junction table with student_id and course_id, both foreign keys
+      - key: c
+        label: A student_id column in courses
+      - key: d
+        label: Repeat the full student row once per course in students
+    answer: b
+    explanation: |
+      Many-to-many relationships need a junction table, like `enrollments` or `order_items`. A list in
+      one column breaks 1NF and cannot have foreign keys, a single `student_id` in courses allows only
+      one student per course, and repeating student rows duplicates facts.
+  - slug: sql-p-on-delete
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Order lines cannot exist without their order, but deleting a customer must never erase sales
+      history. Which foreign key options fit?
+    options:
+      - key: a
+        label: "order_items.order_id ON DELETE CASCADE; orders.customer_id ON DELETE RESTRICT"
+      - key: b
+        label: "Both ON DELETE CASCADE"
+      - key: c
+        label: "Both ON DELETE SET NULL"
+      - key: d
+        label: "order_items.order_id ON DELETE RESTRICT; orders.customer_id ON DELETE CASCADE"
+    answer: a
+    explanation: |
+      Cascading from orders to their lines removes rows that are meaningless alone, while RESTRICT
+      blocks deleting a customer who has orders. Cascading from customers (b, d) erases sales history,
+      and SET NULL (c) leaves order lines pointing at no order.
+  - slug: sql-p-1nf
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A `jobs` table has a column `skills` holding text such as `'java,sql,docker'`. Which normal form
+      does this break first?
+    options:
+      - key: a
+        label: Third normal form, because skills depend on another column
+      - key: b
+        label: BCNF only
+      - key: c
+        label: First normal form, because the column holds a list instead of one value
+      - key: d
+        label: None; text columns can hold anything
+    answer: c
+    explanation: |
+      1NF requires atomic values with no repeating groups. A comma-separated list cannot be indexed,
+      joined or constrained per skill. Use a `job_skills(job_id, skill_id)` table. The issue is not a
+      transitive dependency (a), and a table that fails 1NF fails BCNF too, so (b) understates it.
+  - slug: sql-p-2nf
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `order_items(order_id, product_id, qty, product_name)` has primary key `(order_id, product_id)`.
+      Which normal form does it violate, and why?
+    options:
+      - key: a
+        label: 1NF, because product_name is text
+      - key: b
+        label: 3NF, because qty depends on order_id
+      - key: c
+        label: It is fully normalized
+      - key: d
+        label: 2NF, because product_name depends on product_id alone, which is only part of the key
+    answer: d
+    explanation: |
+      `product_name` is a partial dependency: it is determined by `product_id`, half of the composite
+      key. Move it to `products`. Text values are atomic (a), `qty` needs both key columns (b), and the
+      repeated product name shows it is not fully normalized (c).
+  - slug: sql-p-3nf
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `employees(id, name, dept_id, dept_name)` has primary key `id`. What is wrong with it?
+    options:
+      - key: a
+        label: It violates 3NF, because dept_name depends on dept_id, not directly on id
+      - key: b
+        label: It violates 2NF, because the key is composite
+      - key: c
+        label: It violates 1NF, because dept_id is a number
+      - key: d
+        label: Nothing; every column depends on id
+    answer: a
+    explanation: |
+      `id → dept_id → dept_name` is a transitive dependency, so renaming a department means updating
+      many employee rows. Move `dept_name` to a `departments` table. The key is a single column, so 2NF
+      holds (b), numbers are atomic (c), and (d) ignores the transitive dependency.
+  - slug: sql-p-money-type
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      Which PostgreSQL type is best for product prices in taka with paisa?
+    options:
+      - key: a
+        label: DOUBLE PRECISION
+      - key: b
+        label: REAL
+      - key: c
+        label: TEXT
+      - key: d
+        label: NUMERIC(12, 2)
+    answer: d
+    explanation: |
+      `NUMERIC` stores exact decimals, so sums add up to the last paisa. `REAL` and `DOUBLE PRECISION`
+      are binary approximations (0.1 + 0.2 is not exactly 0.3), and `TEXT` cannot be summed or
+      compared numerically.
+  - slug: sql-p-safe-update
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      You must raise prices of one category in production. Which habit best protects against changing
+      the wrong rows?
+    options:
+      - key: a
+        label: Run the UPDATE quickly before anyone else edits the table
+      - key: b
+        label: Run the WHERE as a SELECT first, then run the UPDATE inside a transaction and check the row count before COMMIT
+      - key: c
+        label: Leave out WHERE and fix the other categories afterwards
+      - key: d
+        label: Use TRUNCATE and insert the new prices
+    answer: b
+    explanation: |
+      Previewing the rows and checking the affected count inside a transaction lets you `ROLLBACK` a
+      mistake. Speed does not prevent errors (a), an `UPDATE` without `WHERE` changes every row (c), and
+      `TRUNCATE` deletes all data (d).
+  - slug: sql-p-phantom
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Inside one transaction, `SELECT COUNT(*) FROM orders WHERE status = 'PENDING'` returns 1, then 2
+      a moment later, because another transaction inserted and committed a new pending order. What is
+      this anomaly called?
+    options:
+      - key: a
+        label: Dirty read
+      - key: b
+        label: Lost update
+      - key: c
+        label: Phantom read
+      - key: d
+        label: Deadlock
+    answer: c
+    explanation: |
+      A new row appearing in a repeated range query is a phantom. A dirty read sees **uncommitted** data,
+      but this insert was committed. A lost update overwrites another write, and a deadlock is two
+      transactions waiting for each other.
+  - slug: sql-p-stock-decrement
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Two buyers try to buy the last power bank at the same moment, at PostgreSQL's default
+      isolation level. Which approach prevents selling it twice?
+    options:
+      - key: a
+        label: "SELECT qty, check qty >= 1 in the application, then UPDATE stock SET qty = :newQty"
+      - key: b
+        label: "UPDATE stock SET qty = qty - 1 WHERE product_id = 4 AND qty >= 1, then check the affected row count"
+      - key: c
+        label: Add an index on stock(product_id)
+      - key: d
+        label: Read the quantity twice to make sure it did not change
+    answer: b
+    explanation: |
+      The single `UPDATE` locks the row, and the second buyer re-checks `qty >= 1` after the first
+      commits, so it updates 0 rows. Read-then-write in the application (a) lets both buyers read 1 and
+      both succeed. An index (c) only speeds up the lookup, and reading twice (d) still races.
+  - slug: sql-p-deadlock-order
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Transfers lock the sender's wallet row and then the receiver's. A transfer from wallet 1 to 2 and
+      another from 2 to 1 sometimes deadlock. What is the standard fix?
+    options:
+      - key: a
+        label: Lock both wallet rows in a consistent order, for example the lower id first
+      - key: b
+        label: Add more connections to the pool
+      - key: c
+        label: Remove the transaction so each UPDATE commits alone
+      - key: d
+        label: Use UNION ALL instead of two UPDATE statements
+    answer: a
+    explanation: |
+      Deadlocks need a cycle. If every transfer locks the lower id first, the second transfer waits
+      before holding anything, so no cycle forms. More connections (b) do not break the cycle, removing
+      the transaction (c) breaks atomicity, and `UNION ALL` (d) combines query results, not updates.
+  - slug: sql-p-composite-index
+    kind: MCQ
+    difficulty: HARD
+    points: 1
+    prompt: |
+      A large `orders` table has one index on `(customer_id, order_date)`. Which query can the index
+      help **least**?
+    options:
+      - key: a
+        label: "WHERE customer_id = 7"
+      - key: b
+        label: "WHERE customer_id = 7 AND order_date >= '2026-01-01'"
+      - key: c
+        label: "WHERE customer_id = 7 ORDER BY order_date"
+      - key: d
+        label: "WHERE order_date >= '2026-01-01'"
+    answer: d
+    explanation: |
+      Entries are sorted by `customer_id` first, so matching dates are scattered across every customer.
+      Queries that fix the leftmost column (a, b) can jump to a small range, and (c) also gets rows
+      already sorted by date. For (d) a separate index on `order_date` is needed.
+  - slug: sql-p-expression-index
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      `users` has an index on `email`, but `EXPLAIN` shows a Seq Scan for
+      `WHERE LOWER(email) = 'nila@example.com'`. What is the best fix?
+    options:
+      - key: a
+        label: Run the query twice so the index warms up
+      - key: b
+        label: Add a second plain index on email
+      - key: c
+        label: "Create an expression index: CREATE INDEX ON users (LOWER(email))"
+      - key: d
+        label: Use LIKE instead of =
+    answer: c
+    explanation: |
+      The index stores `email`, not `LOWER(email)`, so it cannot answer a condition on the function's
+      result. An index on the same expression can. Caching (a) does not change the plan, a duplicate
+      index (b) has the same problem, and `LIKE` (d) still applies to `LOWER(email)`.
+  - slug: sql-p-sql-injection
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      A login query is built as `"SELECT * FROM users WHERE email = '" + email + "'"`. What is the
+      correct fix?
+    options:
+      - key: a
+        label: Remove spaces from the email before concatenating
+      - key: b
+        label: Hide database error messages from users
+      - key: c
+        label: Only allow emails shorter than 50 characters
+      - key: d
+        label: Use a parameterized query with a placeholder and bind the email as a value
+    answer: d
+    explanation: |
+      With parameters, the driver sends the value separately, so input such as `x' OR '1'='1` stays data
+      and never changes the SQL. Removing spaces, hiding errors or limiting length leave the statement
+      built from user text, so injection is still possible.
+  - slug: sql-p-n-plus-one
+    kind: MCQ
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      An ORM page lists 30 orders, then loads each order's customer lazily when the template prints
+      the name. How many queries run, and what is this called?
+    options:
+      - key: a
+        label: 1 query; the ORM joins automatically
+      - key: b
+        label: 2 queries; one per table
+      - key: c
+        label: 31 queries; the N+1 query problem
+      - key: d
+        label: 60 queries; a deadlock
+    answer: c
+    explanation: |
+      One query fetches the 30 orders and lazy loading adds one per order: 1 + 30 = 31. Fix it with a
+      join fetch or batch loading. Lazy loading does not join automatically (a), two queries is what
+      batch loading achieves (b), and many queries are not a deadlock (d).
+  - slug: sql-p-edit-migration
+    kind: MCQ
+    difficulty: EASY
+    points: 1
+    prompt: |
+      `V3__add_customer_phone.sql` has already run on staging and production. You need the column to be
+      `NOT NULL`. What should you do?
+    options:
+      - key: a
+        label: Edit V3 and re-run the application
+      - key: b
+        label: Add a new migration, such as V4, that backfills values and then sets NOT NULL
+      - key: c
+        label: Delete V3 and write a new V3
+      - key: d
+        label: Change the column by hand in production only
+    answer: b
+    explanation: |
+      Applied migrations are history: the tool stores their checksums, and other databases already ran
+      them. A new migration moves every environment forward the same way. Editing or replacing V3
+      (a, c) causes checksum failures or drift, and manual changes (d) leave environments different.
+  - slug: sql-p-predict-and-or
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the `students` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT name FROM students
+      WHERE dept = 'BBA' OR dept = 'CSE' AND year >= 3
+      ORDER BY name;
+      ```
+    options:
+      - key: a
+        label: "Ayesha, Rafi"
+      - key: b
+        label: "Mitu"
+      - key: c
+        label: "Ayesha, Mitu, Rafi"
+      - key: d
+        label: "Ayesha, Mitu, Rafi, Tanvir"
+    answer: c
+    explanation: |
+      `AND` binds tighter, so the condition is `dept = 'BBA' OR (dept = 'CSE' AND year >= 3)`. That
+      gives Mitu (BBA) plus Ayesha and Rafi. Option (a) reads it as `(BBA OR CSE) AND year >= 3`,
+      and Tanvir (d) is CSE but in year 2.
+  - slug: sql-p-predict-case-bands
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the `enrollments` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT band, COUNT(*) AS n
+      FROM (
+        SELECT CASE
+                 WHEN grade >= 80 THEN 'A'
+                 WHEN grade >= 60 THEN 'B'
+                 ELSE 'C'
+               END AS band
+        FROM enrollments
+      ) t
+      GROUP BY band
+      ORDER BY band;
+      ```
+    options:
+      - key: a
+        label: "A 2; B 2; C 2"
+      - key: b
+        label: "B 5; C 1"
+      - key: c
+        label: "A 2; B 3"
+      - key: d
+        label: "A 2; B 3; C 1"
+    answer: d
+    explanation: |
+      Grades 85 and 91 are A. Of the rest, 72, 64 and 77 are at least 60 (B), and 58 falls to ELSE (C).
+      Option (a) uses the 70 threshold from the lesson, (b) wrongly lets later branches win, and (c)
+      forgets that ELSE still produces a C row.
+  - slug: sql-p-predict-left-join-where
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: HARD
+    points: 1
+    prompt: |
+      Using the shop tables from the lessons, how many rows does this query return?
+
+      ```sql
+      SELECT c.name, COUNT(o.id) AS delivered
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_id = c.id
+      WHERE o.status = 'DELIVERED'
+      GROUP BY c.id, c.name;
+      ```
+    options:
+      - key: a
+        label: "6"
+      - key: b
+        label: "5"
+      - key: c
+        label: "4"
+      - key: d
+        label: "3"
+    answer: d
+    explanation: |
+      The `WHERE` removes every row whose status is not DELIVERED, including Lima's and Rakib's NULL
+      rows, so only Karim (2), Shathi (1) and Jamal (1) remain: 3 groups. Five rows (b) would need the
+      condition in the `ON` clause, and 6 (a) is the number of orders, not customers.
+  - slug: sql-p-predict-not-in-list-null
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: HARD
+    points: 1
+    prompt: |
+      Using the `customers` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT name FROM customers
+      WHERE city NOT IN ('Dhaka', NULL);
+      ```
+    options:
+      - key: a
+        label: "Shathi, Lima"
+      - key: b
+        label: "Shathi, Lima, Rakib"
+      - key: c
+        label: No rows
+      - key: d
+        label: "Rakib"
+    answer: c
+    explanation: |
+      The condition means `city <> 'Dhaka' AND city <> NULL`. The second part is always UNKNOWN, so no
+      row can be TRUE. Without the NULL in the list, the answer would be (a); Rakib's own city is NULL,
+      so he is never returned either way.
+  - slug: sql-p-predict-rank-ascending
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: HARD
+    points: 1
+    prompt: |
+      Using the `employees` table from the lessons, what are `r` and `d` in **Farhana's** row?
+
+      ```sql
+      SELECT name,
+             RANK()       OVER (ORDER BY salary) AS r,
+             DENSE_RANK() OVER (ORDER BY salary) AS d
+      FROM employees;
+      ```
+    options:
+      - key: a
+        label: "r = 1, d = 1"
+      - key: b
+        label: "r = 7, d = 6"
+      - key: c
+        label: "r = 7, d = 7"
+      - key: d
+        label: "r = 6, d = 6"
+    answer: b
+    explanation: |
+      The order is ascending, so Farhana's 150000 comes last. Sabbir and Mehjabin tie at 90000 with
+      rank 5. `RANK` then skips to 7, while `DENSE_RANK` continues with 6. Option (a) assumes
+      descending order, and (c) and (d) ignore the gap rule of one function or the other.
+  - slug: sql-p-predict-lag-customer
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the `orders` table from the lessons, what is `previous_order` for order **105**?
+
+      ```sql
+      SELECT id,
+             LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS previous_order
+      FROM orders;
+      ```
+    options:
+      - key: a
+        label: "2026-01-06"
+      - key: b
+        label: "2026-01-15"
+      - key: c
+        label: "NULL"
+      - key: d
+        label: "2026-01-12"
+    answer: a
+    explanation: |
+      Order 105 belongs to Shathi (customer 2), whose only earlier order is 102 on 2026-01-06.
+      2026-01-15 (b) is Jamal's order, the previous date overall, which you would get without
+      `PARTITION BY`. NULL (c) is for a customer's first order, and 2026-01-12 (d) is Karim's.
+  - slug: sql-p-predict-distinct-offset
+    kind: MCQ
+    label: "Theory: SQL output prediction. No SQL is executed."
+    difficulty: MEDIUM
+    points: 1
+    prompt: |
+      Using the `employees` table from the lessons, what does this query return?
+
+      ```sql
+      SELECT DISTINCT salary
+      FROM employees
+      ORDER BY salary DESC
+      LIMIT 1 OFFSET 2;
+      ```
+    options:
+      - key: a
+        label: "90000"
+      - key: b
+        label: "85000"
+      - key: c
+        label: "70000"
+      - key: d
+        label: "150000"
+    answer: b
+    explanation: |
+      The distinct salaries in descending order are 150000, 90000, 85000, 70000, ... `OFFSET 2` skips two
+      values, so the result is 85000, the third-highest distinct salary. Without `DISTINCT` the two
+      90000 rows would both count, giving 90000 (a).
+
+assessments:
+  - slug: sql-level-1
+    title: SQL and Databases, Level 1
+    level: 1
+    durationSeconds: 900
+    passPercent: 70
+    questions:
+      - slug: sql-a-inner-count
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          `students` has 5 rows. `enrollments` has 6 rows, and every `student_id` matches a student.
+          One student has no enrollments. How many rows does this return?
+
+          ```sql
+          SELECT s.name, e.course
+          FROM students s
+          JOIN enrollments e ON e.student_id = s.id;
+          ```
+        options:
+          - key: a
+            label: "5"
+          - key: b
+            label: "6"
+          - key: c
+            label: "7"
+          - key: d
+            label: "30"
+        answer: b
+        explanation: |
+          An inner join produces one row per matching pair. Every enrollment matches exactly one student,
+          so there are 6 rows. The student without enrollments is dropped.
+      - slug: sql-a-left-count
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Same tables as the previous question. How many rows does the `LEFT JOIN` version return?
+
+          ```sql
+          SELECT s.name, e.course
+          FROM students s
+          LEFT JOIN enrollments e ON e.student_id = s.id;
+          ```
+        options:
+          - key: a
+            label: "5"
+          - key: b
+            label: "6"
+          - key: c
+            label: "7"
+          - key: d
+            label: "11"
+        answer: c
+        explanation: |
+          The 6 matched rows stay, and the student with no enrollments is added once with NULLs: 7 rows.
+      - slug: sql-a-count-star
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          After `students LEFT JOIN enrollments`, a student with no enrollments has one row with
+          `e.course = NULL`. Grouped by student, what do `COUNT(*)` and `COUNT(e.course)` give for that student?
+        options:
+          - key: a
+            label: "COUNT(*) = 0, COUNT(e.course) = 0"
+          - key: b
+            label: "COUNT(*) = 1, COUNT(e.course) = 0"
+          - key: c
+            label: "COUNT(*) = 1, COUNT(e.course) = 1"
+          - key: d
+            label: "Both are NULL"
+        answer: b
+        explanation: |
+          `COUNT(*)` counts rows, and there is one row. `COUNT(column)` ignores NULL values, so it gives 0.
+      - slug: sql-a-normalization
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          Every enrollment row stores the full course title next to the course code. What problem does
+          this design cause?
+        options:
+          - key: a
+            label: Queries cannot filter by course
+          - key: b
+            label: Changing a course title means updating many rows, and missed rows become inconsistent
+          - key: c
+            label: The table cannot have a primary key
+          - key: d
+            label: Joins stop working
+        answer: b
+        explanation: |
+          Repeating a fact in many rows causes update anomalies. Normalization moves the title to a
+          `courses` table so it is stored once.
+      - slug: sql-a-atomicity
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          A fee payment debits a student's wallet and credits the university account. Either both must
+          happen or neither. Which transaction property guarantees this?
+        options:
+          - key: a
+            label: Atomicity
+          - key: b
+            label: Isolation
+          - key: c
+            label: Durability
+          - key: d
+            label: Normalization
+        answer: a
+        explanation: |
+          Atomicity makes a transaction all-or-nothing. Isolation is about concurrent transactions, and
+          durability keeps committed data after a crash.
+      - slug: sql-a-index
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Which query benefits most from an index on `enrollments(student_id)`?
+        options:
+          - key: a
+            label: "SELECT * FROM enrollments WHERE student_id = 42;"
+          - key: b
+            label: "SELECT COUNT(*) FROM enrollments;"
+          - key: c
+            label: "SELECT * FROM enrollments WHERE grade > 80;"
+          - key: d
+            label: "INSERT INTO enrollments VALUES (4, 'DB101', 70);"
+        answer: a
+        explanation: |
+          The index lets the database jump straight to rows for one `student_id`. Counting all rows,
+          filtering on `grade` and inserting do not use it, and inserts must also update the index.
+  - slug: sql-level-2
+    title: SQL and Databases, Level 2
+    level: 2
+    durationSeconds: 1200
+    passPercent: 70
+    questions:
+      - slug: sql-a2-three-table-rows
+        kind: MCQ
+        label: "Theory: SQL output prediction. No SQL is executed."
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Using the shop tables from the lessons, how many rows does this query return?
+
+          ```sql
+          SELECT o.id, p.name
+          FROM orders o
+          JOIN order_items oi ON oi.order_id = o.id
+          JOIN products p     ON p.id = oi.product_id
+          WHERE o.status = 'DELIVERED';
+          ```
+        options:
+          - key: a
+            label: "4"
+          - key: b
+            label: "9"
+          - key: c
+            label: "7"
+          - key: d
+            label: "5"
+        answer: c
+        explanation: |
+          The grain is one row per order line. Delivered orders 101, 102, 104 and 106 have 2, 1, 2 and 2
+          lines: 7 rows. Four (a) counts orders instead of lines, and 9 (b) counts every line, including
+          the cancelled and pending orders.
+      - slug: sql-a2-exists-meaning
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          What does this condition do for each customer row `c`?
+
+          ```sql
+          WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)
+          ```
+        options:
+          - key: a
+            label: Returns the customer once for every order they placed
+          - key: b
+            label: Is true when the subquery finds at least one row; the selected value 1 does not matter
+          - key: c
+            label: Is true only when the subquery returns the number 1
+          - key: d
+            label: Keeps customers who have no orders
+        answer: b
+        explanation: |
+          `EXISTS` tests whether any row exists, so each customer appears at most once, unlike a join (a).
+          The select list is ignored (c), and keeping customers without orders needs `NOT EXISTS` (d).
+      - slug: sql-a2-correlated
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What makes a subquery **correlated**?
+        options:
+          - key: a
+            label: It appears in the FROM clause
+          - key: b
+            label: It uses an aggregate function
+          - key: c
+            label: It returns exactly one value
+          - key: d
+            label: It refers to a column of the outer query, so its result depends on the current outer row
+        answer: d
+        explanation: |
+          A correlated subquery, such as the department-average example, uses an outer column like
+          `e.dept`. A derived table in `FROM` (a), an aggregate (b) or a single-value result (c) can all
+          occur in uncorrelated subqueries.
+      - slug: sql-a2-cte-reuse
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          You need order totals twice in one report: to compute the average order value and to list orders
+          above that average. Which approach keeps the query clear and avoids writing the totals logic twice?
+        options:
+          - key: a
+            label: Define the totals once in a WITH clause and reference it twice in the main query
+          - key: b
+            label: Use UNION to join the two calculations
+          - key: c
+            label: Create a permanent table of totals for this one report
+          - key: d
+            label: Add both calculations to one GROUP BY
+        answer: a
+        explanation: |
+          A CTE names the totals once and can be referenced as often as needed. `UNION` stacks rows rather
+          than reusing a result, a permanent table goes stale and needs maintenance, and one `GROUP BY`
+          cannot both average all orders and compare each order with that average.
+      - slug: sql-a2-case-no-else
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          A `CASE` expression has no `ELSE` branch, and none of its `WHEN` conditions is true for a row.
+          What does it return for that row?
+        options:
+          - key: a
+            label: An empty string
+          - key: b
+            label: Zero
+          - key: c
+            label: "NULL"
+          - key: d
+            label: The statement fails with an error
+        answer: c
+        explanation: |
+          A missing `ELSE` behaves like `ELSE NULL`. SQL does not invent an empty string or zero, and it
+          is not an error. Add an explicit `ELSE` when NULL is not what you want.
+      - slug: sql-a2-null-equals
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          `SELECT name FROM customers WHERE city = NULL;` returns no rows, although Rakib's city is NULL.
+          Why?
+        options:
+          - key: a
+            label: city = NULL is UNKNOWN for every row, and WHERE keeps only TRUE rows; use city IS NULL
+          - key: b
+            label: NULL values are not stored in the table
+          - key: c
+            label: The query needs quotes, as in city = 'NULL'
+          - key: d
+            label: Rakib's row is hidden until the table is re-indexed
+        answer: a
+        explanation: |
+          Comparing anything with NULL gives UNKNOWN, so `= NULL` never matches. `IS NULL` is the correct
+          test. NULLs are stored (b), `'NULL'` is a four-letter text value (c), and indexes do not hide rows (d).
+      - slug: sql-a2-fk-delete
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `orders.customer_id` references `customers(id)` with the default foreign key behaviour.
+          What happens on `DELETE FROM customers WHERE id = 1;` while Karim still has orders?
+        options:
+          - key: a
+            label: Karim and his orders are deleted
+          - key: b
+            label: Karim is deleted and his orders keep customer_id = 1
+          - key: c
+            label: Karim is deleted and his orders get customer_id = NULL
+          - key: d
+            label: The DELETE fails with a foreign key violation and nothing changes
+        answer: d
+        explanation: |
+          The default (`NO ACTION`) rejects a delete that would leave orders referencing a missing customer.
+          Deleting the orders too (a) requires `ON DELETE CASCADE`, setting NULL (c) requires
+          `ON DELETE SET NULL`, and orphan rows (b) are exactly what the foreign key prevents.
+      - slug: sql-a2-check-constraint
+        kind: MCQ
+        difficulty: EASY
+        points: 1
+        prompt: |
+          Which constraint makes the database reject an order line with `qty = 0` or a negative quantity?
+        options:
+          - key: a
+            label: UNIQUE (qty)
+          - key: b
+            label: CHECK (qty > 0)
+          - key: c
+            label: NOT NULL
+          - key: d
+            label: DEFAULT 1
+        answer: b
+        explanation: |
+          `CHECK` enforces a condition on every inserted or updated row. `UNIQUE` would forbid two lines
+          with the same quantity, `NOT NULL` still allows 0, and `DEFAULT` only applies when no value is given.
+      - slug: sql-a2-2nf-enrollments
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `enrollments(student_id, course, grade, student_name)` has primary key `(student_id, course)`.
+          Which statement is correct?
+        options:
+          - key: a
+            label: It violates 1NF because the key has two columns
+          - key: b
+            label: It violates 3NF only, because grade depends on course
+          - key: c
+            label: It violates 2NF, because student_name depends on student_id alone, part of the key
+          - key: d
+            label: It is in 3NF, because every column depends on some part of the key
+        answer: c
+        explanation: |
+          `student_name` is a partial dependency on `student_id`, so it repeats for every course a student
+          takes. Composite keys are allowed in 1NF (a), `grade` needs both key columns (b), and "some part
+          of the key" is exactly what 2NF forbids (d).
+      - slug: sql-a2-3nf-city
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `orders(id, customer_id, order_date, customer_city)` has primary key `id`. What is the design
+          problem and the fix?
+        options:
+          - key: a
+            label: customer_city depends on customer_id, not directly on id (a transitive dependency); keep the city only in customers
+          - key: b
+            label: order_date should be part of the primary key
+          - key: c
+            label: The table needs a composite primary key to reach 2NF
+          - key: d
+            label: There is no problem, because every value is atomic
+        answer: a
+        explanation: |
+          `id → customer_id → customer_city` breaks 3NF: Karim's city repeats on every order and can become
+          inconsistent. Adding `order_date` to the key (b) or a composite key (c) does not remove the
+          dependency, and atomic values (d) only satisfy 1NF.
+  - slug: sql-level-3
+    title: SQL and Databases, Level 3
+    level: 3
+    durationSeconds: 1500
+    passPercent: 70
+    questions:
+      - slug: sql-a3-running-total
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          What does this expression compute for each order row?
+
+          ```sql
+          SUM(total) OVER (PARTITION BY customer_id ORDER BY order_date)
+          ```
+        options:
+          - key: a
+            label: The customer's grand total, repeated on every row
+          - key: b
+            label: The total of all customers up to this date
+          - key: c
+            label: Only this order's total
+          - key: d
+            label: The customer's cumulative total from their first order up to this row's date
+        answer: d
+        explanation: |
+          `PARTITION BY` restarts the sum for each customer, and `ORDER BY` makes the frame end at the
+          current row (by date), producing a running total. Without `ORDER BY` it would be the grand total
+          (a); without `PARTITION BY` it would mix customers (b).
+      - slug: sql-a3-dense-rank-ties
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A query keeps rows where `DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) <= 3`.
+          A department returns 5 rows. How is that possible?
+        options:
+          - key: a
+            label: DENSE_RANK ignores PARTITION BY
+          - key: b
+            label: Tied salaries share a rank, so several people can hold rank 1, 2 or 3
+          - key: c
+            label: DENSE_RANK numbers rows randomly
+          - key: d
+            label: The filter is applied before the ranking
+        answer: b
+        explanation: |
+          Ranks count distinct salary values, so ties add rows. Use `ROW_NUMBER` with a tie-breaker for
+          exactly 3 rows. The partition is respected (a), numbering is deterministic for distinct values (c),
+          and the filter must run after the ranking, in an outer query (d).
+      - slug: sql-a3-nonrepeatable
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A report reads a product's price twice in one transaction and sometimes gets two different
+          values because another transaction updated and committed in between. Under the SQL standard,
+          what is the **lowest** isolation level that prevents this?
+        options:
+          - key: a
+            label: Read Uncommitted
+          - key: b
+            label: Read Committed
+          - key: c
+            label: Repeatable Read
+          - key: d
+            label: Serializable
+        answer: c
+        explanation: |
+          This is a non-repeatable read. Read Committed prevents only dirty reads, and the change here was
+          committed. Repeatable Read prevents it, and Serializable does too but is stronger than needed.
+      - slug: sql-a3-write-skew
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          Rule: at least one doctor must stay on call. Two doctors are on call. At the same time each runs,
+          in PostgreSQL at Repeatable Read: "count on-call doctors; if more than one, set myself off call".
+          Both commit and nobody is on call. What is this, and what prevents it?
+        options:
+          - key: a
+            label: A dirty read; Read Committed prevents it
+          - key: b
+            label: A deadlock; the database aborts one transaction automatically
+          - key: c
+            label: A phantom read; Repeatable Read in PostgreSQL already prevents it
+          - key: d
+            label: Write skew; Serializable isolation (or explicitly locking the rows checked) prevents it
+        answer: d
+        explanation: |
+          Each transaction read the same snapshot and updated a **different** row, so no write conflict was
+          detected: write skew. PostgreSQL's Serializable detects the dangerous pattern and aborts one;
+          locking both rows with `FOR UPDATE` also works. No uncommitted data was read (a), nobody waited
+          for a lock (b), and Repeatable Read is exactly the level that allowed it (c).
+      - slug: sql-a3-optimistic-lock
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Profiles use optimistic locking:
+          `UPDATE profiles SET bio = ?, version = version + 1 WHERE id = ? AND version = ?`.
+          Another user saved the profile after you loaded it. What happens when you save?
+        options:
+          - key: a
+            label: The update matches 0 rows, and the application reports a conflict instead of overwriting
+          - key: b
+            label: Your save waits until the other user logs out
+          - key: c
+            label: Your save silently overwrites the other user's change
+          - key: d
+            label: The database merges both bios
+        answer: a
+        explanation: |
+          The other save incremented `version`, so your `WHERE version = ?` no longer matches. Checking the
+          affected row count reveals the conflict. Optimistic locking holds no lock while editing (b),
+          its purpose is to prevent the silent overwrite (c), and databases do not merge text (d).
+      - slug: sql-a3-deadlock-response
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          Two transactions deadlock in PostgreSQL. What does the database do, and how should the
+          application respond?
+        options:
+          - key: a
+            label: Both wait forever until an administrator restarts the server
+          - key: b
+            label: It aborts one transaction with a deadlock error; the application should retry that transaction
+          - key: c
+            label: It commits both in an arbitrary order
+          - key: d
+            label: It converts both transactions to Read Uncommitted
+        answer: b
+        explanation: |
+          PostgreSQL detects the wait cycle and aborts one victim so the other can finish. The aborted
+          work was rolled back, so retrying it is safe; locking in a consistent order makes it rare.
+          It does not wait forever (a), commit conflicting work blindly (c) or lower isolation (d).
+      - slug: sql-a3-explain-seq-scan
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          `orders` has 2 million rows. The order history page is slow, and `EXPLAIN` shows:
+
+          ```text
+          Seq Scan on orders  (cost=0.00..41250.00 rows=15 width=40)
+            Filter: (customer_id = 42)
+          ```
+
+          What is the most appropriate change?
+        options:
+          - key: a
+            label: Add an index on orders(order_date)
+          - key: b
+            label: Rewrite the query with SELECT DISTINCT
+          - key: c
+            label: Add an index on orders(customer_id)
+          - key: d
+            label: Increase the connection pool size
+        answer: c
+        explanation: |
+          The plan reads 2 million rows to find about 15. An index on the filtered column turns this into an
+          Index Scan. An index on `order_date` (a) does not match the filter, `DISTINCT` (b) adds work, and
+          more connections (d) do not make one query read fewer rows.
+      - slug: sql-a3-low-selectivity
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          95% of orders have `status = 'DELIVERED'`. There is an index on `status`, yet
+          `SELECT * FROM orders WHERE status = 'DELIVERED'` uses a Seq Scan. What is the best explanation?
+        options:
+          - key: a
+            label: The index is corrupted and must be rebuilt
+          - key: b
+            label: Text columns cannot be indexed
+          - key: c
+            label: The planner always ignores indexes for SELECT *
+          - key: d
+            label: The condition matches most rows, so reading the table directly is cheaper than jumping through the index
+        answer: d
+        explanation: |
+          Indexes help when a condition is selective. Fetching 95% of rows through the index means extra
+          random reads, so the planner correctly chooses a Seq Scan. Corruption (a) is not suggested by this,
+          text columns can be indexed (b), and `SELECT *` does not forbid index use (c).
+      - slug: sql-a3-covering-index
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A hot query is `SELECT status FROM orders WHERE customer_id = ?`. Which index allows an
+          **Index Only Scan**, answering without reading the table rows (when the table is recently vacuumed)?
+        options:
+          - key: a
+            label: CREATE INDEX ON orders (customer_id) INCLUDE (status)
+          - key: b
+            label: CREATE INDEX ON orders (status)
+          - key: c
+            label: CREATE INDEX ON orders (order_date, customer_id)
+          - key: d
+            label: CREATE INDEX ON orders (id)
+        answer: a
+        explanation: |
+          The index must support the filter on `customer_id` and also hold `status`, so the query needs
+          nothing from the table. An index on `status` (b) cannot find a customer's rows, (c) starts with
+          the wrong column, and `id` (d) is already indexed by the primary key and is not filtered on.
+      - slug: sql-a3-identifier-injection
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A product list lets users choose the sort column through a `sort` request parameter. Values
+          are already bound with placeholders. How should the ORDER BY column be handled safely?
+        options:
+          - key: a
+            label: Bind it as a placeholder, as in ORDER BY ?
+          - key: b
+            label: Map allowed inputs to fixed column names in code (an allowlist) and reject anything else
+          - key: c
+            label: Concatenate it after removing single quotes
+          - key: d
+            label: Concatenate it, because ORDER BY cannot be injected
+        answer: b
+        explanation: |
+          Placeholders bind values, not identifiers: `ORDER BY ?` sorts by a constant, not by a column (a).
+          An allowlist means user text never reaches the SQL. Removing quotes (c) does not stop input such as
+          a subquery, and any concatenated SQL fragment can be injected, including in `ORDER BY` (d).
+      - slug: sql-a3-n-plus-one-fix
+        kind: MCQ
+        difficulty: MEDIUM
+        points: 1
+        prompt: |
+          A JPA endpoint returns 100 applications with each applicant's name. The SQL log shows 1 query for
+          the applications and then 100 identical-looking queries for students. What is the right fix?
+        options:
+          - key: a
+            label: Add a database index on students(name)
+          - key: b
+            label: Increase the connection pool to 100
+          - key: c
+            label: Fetch the students in the same query with a join fetch, or batch-load them with one IN query
+          - key: d
+            label: Cache each student query result for one second
+        answer: c
+        explanation: |
+          This is the N+1 problem: lazy loading runs one query per application. A join fetch or batch loading
+          needs one or two queries in total. Each lookup is already by primary key, so an index on name (a)
+          does not help, more connections (b) do not reduce round trips, and a short cache (d) hides the
+          symptom without removing the pattern.
+      - slug: sql-a3-counter-tradeoff
+        kind: MCQ
+        difficulty: HARD
+        points: 1
+        prompt: |
+          A jobs list shows an applicant count per job, and counting `applications` for every page view is
+          slow at scale. A teammate proposes an `applicant_count` column on `jobs`. What is the main
+          trade-off?
+        options:
+          - key: a
+            label: No trade-off; denormalized columns are always better
+          - key: b
+            label: It breaks 1NF, so PostgreSQL will reject the column
+          - key: c
+            label: Reads get faster, but the count must be updated in the same transaction as each application insert or delete, and a popular job's row becomes a contended lock
+          - key: d
+            label: Reads get slower, because the jobs table gets wider
+        answer: c
+        explanation: |
+          A stored counter is denormalization: fast reads, but it can drift unless updated atomically with
+          the source rows, and many concurrent applicants all update one row. Alternatives are an index on
+          `applications(job_id)` or a periodically refreshed summary. It is not free (a), a single number is
+          atomic, so 1NF holds (b), and one integer column does not make reads slower in practice (d).

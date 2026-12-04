@@ -33,6 +33,9 @@ practice:            # immediate feedback; never creates verified evidence
 assessment:          # platform test, published on import; a pass creates verified evidence
   slug, title, level (1-3), durationSeconds, passPercent
   questions: [<question>]
+# or, for one test per level:
+assessments:
+  - <assessment>     # at most one per level
 ```
 
 A question has a globally unique `slug`, `kind`, `difficulty` (`EASY`, `MEDIUM`, `HARD`), `points`, `prompt` (Markdown) and `explanation` (Markdown).
@@ -40,7 +43,7 @@ A question has a globally unique `slug`, `kind`, `difficulty` (`EASY`, `MEDIUM`,
 - `MCQ`: `options` (list of `key` and `label`) and `answer` (one option key). Optional `label` marks theory variants, such as SQL output prediction.
 - `CODING`: `language` (`python3`), `cases` (list of `input`, `expected`, `hidden`, `weight`). At least one sample (`hidden: false`) and one hidden case, at most 10 cases.
 
-Each platform test is inserted once by slug and never changed afterwards, like questions: to change a test, give it a new slug. Its questions must be listed under the same file's `assessment`.
+Each platform test is inserted once by slug and never changed afterwards, like questions: to change a test, give it a new slug. Its questions must be listed under that test in the same file. Programming, DSA and SQL have a test for each of levels 1, 2 and 3; the other tracks have level 1.
 
 Answer keys, explanations for assessment questions and hidden cases are server-only. They must never appear in a student payload before the attempt is graded.
 

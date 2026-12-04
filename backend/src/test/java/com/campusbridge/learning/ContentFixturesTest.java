@@ -77,18 +77,23 @@ class ContentFixturesTest {
                     .as(file + " practice MCQs").isGreaterThanOrEqualTo(3);
             practice.forEach(q -> checkQuestion(q, file));
 
-            Map<String, Object> assessment = map(fixture.get("assessment"), file + " assessment");
-            String where = file + " assessment";
-            assertThat(string(assessment, "slug", where)).matches(SLUG);
-            assertThat(string(assessment, "title", where)).isNotBlank();
-            assertThat(integer(assessment, "level", where)).as(where).isBetween(1, 3);
-            assertThat(integer(assessment, "durationSeconds", where)).as(where).isPositive();
-            assertThat(integer(assessment, "passPercent", where)).as(where).isBetween(1, 100);
-            List<Map<String, Object>> questions = list(assessment.get("questions"), where + " questions");
-            assertThat(questions).as(where).hasSizeGreaterThanOrEqualTo(5);
-            for (Map<String, Object> q : questions) {
-                checkQuestion(q, file);
-                assertThat(q.get("kind")).as(where + " is theory only").isEqualTo("MCQ");
+            List<Map<String, Object>> assessments = assessments(fixture, file);
+            assertThat(assessments).as(file + " assessments").isNotEmpty();
+            assertThat(assessments.stream().map(a -> a.get("level")).distinct().count())
+                    .as(file + " one assessment per level").isEqualTo(assessments.size());
+            for (Map<String, Object> assessment : assessments) {
+                String where = file + " assessment " + assessment.get("slug");
+                assertThat(string(assessment, "slug", where)).matches(SLUG);
+                assertThat(string(assessment, "title", where)).isNotBlank();
+                assertThat(integer(assessment, "level", where)).as(where).isBetween(1, 3);
+                assertThat(integer(assessment, "durationSeconds", where)).as(where).isPositive();
+                assertThat(integer(assessment, "passPercent", where)).as(where).isBetween(1, 100);
+                List<Map<String, Object>> questions = list(assessment.get("questions"), where + " questions");
+                assertThat(questions).as(where).hasSizeGreaterThanOrEqualTo(5);
+                for (Map<String, Object> q : questions) {
+                    checkQuestion(q, file);
+                    assertThat(q.get("kind")).as(where + " is theory only").isEqualTo("MCQ");
+                }
             }
         });
     }
@@ -102,7 +107,7 @@ class ContentFixturesTest {
             List<String> slugs = new ArrayList<>();
             slugs.add("track:" + track.get("slug"));
             lessons(track, file).forEach(l -> slugs.add("lesson:" + l.get("slug")));
-            slugs.add("assessment:" + map(fixture.get("assessment"), file).get("slug"));
+            assessments(fixture, file).forEach(a -> slugs.add("assessment:" + a.get("slug")));
             allQuestions(fixture, file).forEach(q -> slugs.add("question:" + q.get("slug")));
             slugs.stream().filter(s -> !seen.add(s)).forEach(duplicates::add);
         });
@@ -116,12 +121,20 @@ class ContentFixturesTest {
             coding += list(fixtures.get(file).get("practice"), file).stream()
                     .filter(q -> "CODING".equals(q.get("kind"))).count();
         }
-        assertThat(coding).as("coding prompts").isEqualTo(5);
+        assertThat(coding).as("coding prompts").isGreaterThanOrEqualTo(5);
 
         long sqlPrediction = list(fixtures.get("sql.yml").get("practice"), "sql.yml").stream()
                 .filter(q -> String.valueOf(q.get("label")).startsWith("Theory: SQL output prediction"))
                 .count();
-        assertThat(sqlPrediction).as("labelled SQL output-prediction exercises").isEqualTo(3);
+        assertThat(sqlPrediction).as("labelled SQL output-prediction exercises").isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    void ownedTracksHaveATestForEveryLevel() {
+        for (String file : List.of("programming-fundamentals.yml", "dsa.yml", "sql.yml")) {
+            assertThat(assessments(fixtures.get(file), file).stream().map(a -> a.get("level")).toList())
+                    .as(file + " levels").containsExactly(1, 2, 3);
+        }
     }
 
     private static void checkQuestion(Map<String, Object> q, String file) {
@@ -160,6 +173,15 @@ class ContentFixturesTest {
         }
     }
 
+    /** One {@code assessment} or an {@code assessments} list, as {@code LearningContentImporter} accepts. */
+    private static List<Map<String, Object>> assessments(Map<String, Object> fixture, String file) {
+        assertThat(fixture.containsKey("assessment")).as(file + " needs either assessment or assessments")
+                .isNotEqualTo(fixture.containsKey("assessments"));
+        return fixture.containsKey("assessment")
+                ? List.of(map(fixture.get("assessment"), file + " assessment"))
+                : list(fixture.get("assessments"), file + " assessments");
+    }
+
     private static List<Map<String, Object>> lessons(Map<String, Object> track, String file) {
         List<Map<String, Object>> lessons = new ArrayList<>();
         for (Map<String, Object> module : list(track.get("modules"), file + " modules")) {
@@ -171,7 +193,7 @@ class ContentFixturesTest {
 
     private static List<Map<String, Object>> allQuestions(Map<String, Object> fixture, String file) {
         List<Map<String, Object>> questions = new ArrayList<>(list(fixture.get("practice"), file));
-        questions.addAll(list(map(fixture.get("assessment"), file).get("questions"), file));
+        assessments(fixture, file).forEach(a -> questions.addAll(list(a.get("questions"), file)));
         return questions;
     }
 

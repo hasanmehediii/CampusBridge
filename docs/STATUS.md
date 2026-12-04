@@ -19,16 +19,17 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 | Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
 | Code judge | Disabled by decision; `JudgePort` with a disabled adapter | Sojib, Akram |
 
-**Content:** 7 skills, 7 tracks, 14 lessons and 67 questions, plus 8 demo jobs. Each track has a published level-1 platform test (5 or 6 MCQs, 15 minutes, pass mark 70%).
+**Content:** 7 skills, 7 tracks, 72 lessons and 251 questions (145 practice, 106 in 13 platform tests), plus 8 demo jobs. Programming, DSA and SQL are full zero-to-job-ready tracks (20–22 lessons each, from first steps to interview preparation and working on a team) with platform tests for levels 1, 2 and 3. The other four tracks have 2 lessons and a level-1 test. Every test has a pass mark of 70%.
 
-**Latest full verification** (on `feature/assessments-v3`):
-- `sh ./mvnw clean verify`: 95 tests, 0 failures, 0 skipped, including Testcontainers PostgreSQL and the new `AssessmentIntegrationTest` (6).
-- Frontend: lint passed, 73 Vitest tests passed, and the build passed.
-- Compose with the demo seed and admin variables: Playwright 9/9 passed. The specs cover foundation, student sign-up with profile and CV, a wrong password, admin approval, declared skills, learning with the SQL lab and quick check, practice with shortcuts and next/previous, the SQL platform test from start to verified evidence, and the recruitment journey including cross-org denial.
+**Latest full verification** (on `feature/zero-to-hero-content`):
+- `sh ./mvnw clean verify`: 100 tests, 0 failures, 0 skipped, including Testcontainers PostgreSQL. New: a level-2 pass raises the verified level to 2 and a later level-1 pass does not lower it.
+- Frontend: lint passed, 86 Vitest tests passed, and the build passed.
+- Compose with the demo seed and admin variables: the import loaded 7 files, 72 lessons and 251 questions with 0 failures, and Playwright 11/11 passed (foundation, sign-up with profile and CV, a wrong password, admin approval, declared skills, learning with the SQL lab and quick check, practice, the coding workspace, the SQL platform test to verified evidence, the recruitment journey with cross-org denial, and company tests).
+- Content checks: every coding case output was generated and re-checked by running a reference solution, every predict-the-output question and shown lesson output was run in Python, and every SQL output-prediction answer was run in SQLite against the lesson tables.
 
 ## Known limitations
 
-- Only level-1 platform tests exist, so verified levels go up to 1. A job asking for level 2 or 3 stays a gap.
+- Networking, operating systems, AI/ML and backend design have only a level-1 test, so a job asking for level 2 or 3 in those skills stays a gap. Programming, DSA and SQL can be verified up to level 3.
 - Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
 - Results show the score only, by design. Retakes keep the same question order.
 - Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
