@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `70f1bd5` (PR #30, coding workspace). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
 
 ## Where things stand
 
@@ -38,7 +38,7 @@ Updated 2026-12-04. `dev` is at `70f1bd5` (PR #30, coding workspace). Agents and
 
 ## Next
 
-The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the proposal on loading content without the demo seed (Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
+The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the team decides on [loading content without the demo seed](proposals/content-without-demo-seed.md) (proposed by Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
 
 ## History
 

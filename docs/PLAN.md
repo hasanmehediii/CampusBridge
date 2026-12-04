@@ -73,7 +73,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 5. ~~A cleanup PR. It changes no behaviour.~~ Done on `chore/cleanup-shared-ui`.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.
-6. **Next:** propose whether learning content and platform tests load without the demo seed (see Open proposals), for the team to decide.
+6. ~~Propose whether learning content and platform tests load without the demo seed, for the team to decide.~~ Written: [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md). Waiting for the team's decision.
 
 **Mim**
 - The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. The invitation API is ready: `GET /organizations/{orgId}/assessments` for the published tests, `POST …/assessments/{testId}/invitations` to invite, and `GET /organizations/{orgId}/applications/{applicationId}/invitations` for the applicant page (see API.md, Company tests).
@@ -107,7 +107,7 @@ These come from the December 1 proposal and the lane plan. None of them is built
 | Applicant list sortable by match, test score or recency | CGPA is already excluded |
 | Fully blind first screen that also hides names | Open question |
 | Deriving the verified level only from `skill_evidence` | Today it is stored in `student_skills`, and `skill_evidence` is the record (see ARCHITECTURE §11) |
-| Loading catalog content in every profile, separate from demo data | Today content loads with the demo seed only |
+| Loading catalog content in every profile, separate from demo data | Today content loads with the demo seed only. Written up with a recommendation in [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md) |
 | springdoc-generated OpenAPI and `openapi-typescript` types; `.nvmrc` | OpenAPI is hand-written today |
 | Skill radar (verified vs declared) on `/skills`; a labelled "what-if" match projection on job detail | `/skills` exists with cards; the what-if needs Mim |
 | Company result visibility: score only, or score and answers? | Decide before building company results |
