@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -34,6 +35,7 @@ import java.util.UUID;
  * are skipped. Never enable it on a public deployment.
  */
 @Component
+@Profile("!cloud | cloud-seed")
 @ConditionalOnProperty(name = "campusbridge.demo.seed-enabled", havingValue = "true")
 public class RecruitmentDemoSeed {
 

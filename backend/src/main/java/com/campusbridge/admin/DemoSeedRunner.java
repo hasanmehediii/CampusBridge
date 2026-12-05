@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,10 +34,11 @@ import java.util.UUID;
 /**
  * Local demo accounts: fictional students, recruiters and organizations, all marked "(Demo)" and using the
  * {@code demo.campusbridge.local} domain. Runs only with {@code DEMO_SEED_ENABLED=true} and a {@code DEMO_PASSWORD}
- * of at least 10 characters. Idempotent: existing emails are skipped. Never enable it on a public deployment.
+ * of at least 10 characters. Existing emails are skipped. Cloud use requires the one-off seed profile.
  * Organizations are approved by the bootstrap admin, so set the admin variables too.
  */
 @Component
+@Profile("!cloud | cloud-seed")
 @Order(Ordered.LOWEST_PRECEDENCE)
 @ConditionalOnProperty(name = "campusbridge.demo.seed-enabled", havingValue = "true")
 public class DemoSeedRunner implements ApplicationRunner {

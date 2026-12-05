@@ -1,6 +1,7 @@
 package com.campusbridge.common.storage;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.regex.Pattern;
 
 /** Stores files in a private directory (a Docker volume in Compose). Never served directly by the gateway. */
 @Component
+@Profile("!cloud")
 public class LocalFileStorage implements StoragePort {
 
     private static final Pattern SAFE_KEY = Pattern.compile("[a-z0-9][a-z0-9-]{0,80}\\.[a-z]{1,5}");

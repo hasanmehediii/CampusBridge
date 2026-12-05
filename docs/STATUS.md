@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents and contributors: update this file with every change that lands. Record the commands and their actual results. Never mark work done without evidence.
+Updated 2026-12-05. Agents and contributors record changes and their verification here.
 
 ## Where things stand
 
@@ -18,6 +18,7 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
 | Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
 | Code judge | Python 3, Java and JavaScript practice through optional private Judge0. Live execution defaults to off | Sojib, Akram |
+| Hosted demo | Deployment files prepared and hosted databases seeded. Vercel and Render deployments pending | Akram |
 
 **Content:** 7 skills, 7 tracks, 72 lessons and 251 questions (145 practice, 106 in 13 platform tests), plus 8 demo jobs. Programming, DSA and SQL are full zero-to-job-ready tracks (20–22 lessons each, from first steps to interview preparation and working on a team) with platform tests for levels 1, 2 and 3. The other four tracks have 2 lessons and a level-1 test. Every test has a pass mark of 70%.
 
@@ -30,7 +31,7 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 ## Known limitations
 
 - Networking, operating systems, AI/ML and backend design have only a level-1 test, so a job asking for level 2 or 3 in those skills stays a gap. Programming, DSA and SQL can be verified up to level 3.
-- Platform tests load with the demo content only (`DEMO_SEED_ENABLED=true`).
+- The cloud profile imports platform tests and learning content by default. Local Compose loads them with `DEMO_SEED_ENABLED=true`.
 - Results show the score only, by design. Retakes keep the same question order.
 - Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
 - Coding practice requires a verified, separately hosted Judge0 CE instance for live runs. Drafts and test cases are available with execution off. SQL remains theory-only.
@@ -39,13 +40,18 @@ Updated 2026-12-04. `dev` is at `e42bbe7` (PR #31, shared UI cleanup). Agents an
 
 ## Next
 
-The "Invite to test" entry point on the applicant page and the invitation in the student's timeline (Mim, API ready). Then the team decides on [loading content without the demo seed](proposals/content-without-demo-seed.md) (proposed by Sojib). The full list is in [PLAN.md](PLAN.md#remaining-work).
+Publish the hosted demo by following the [frontend-first deployment guide](DEPLOYMENT.md). The team still needs to decide whether to [load content by default in local Compose](proposals/content-without-demo-seed.md). See [remaining work](PLAN.md#remaining-work) for feature tasks.
 
 For coding practice, verify the private judge host, then run sample, custom and official-case checks in each runtime against that instance. [Judge setup](ARCHITECTURE.md#enable-a-private-practice-judge)
 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-05 · Hosted demo setup.** Added Vercel rewrites, a Render Free Blueprint in Singapore, and a private MongoDB Atlas CV adapter. Flyway uses the direct Neon endpoint, and the app uses the pooled endpoint. Cloud learning content loads independently from the fictional demo accounts. A one-time PowerShell seed keeps demo credentials in `.env.cloud-seed.local`.
+  - The hosted seed imported 7 tracks, 72 lessons and 251 questions, including 145 practice questions and 13 published platform tests. Read-only queries confirmed 7 fictional accounts and 8 published demo jobs. All three Atlas PDF sizes and SHA-256 hashes matched their Postgres metadata.
+  - A loopback smoke test of the packaged `cloud` profile applied V7 to hosted Postgres and passed readiness, secure session cookie, CSRF, demo sign-in, catalog, jobs, and authorized Atlas PDF download checks. Vercel and Render deployment checks remain pending until the site is published.
+  - `mvnw.cmd clean verify` passed 117 tests with no skips using Testcontainers PostgreSQL. `npm ci`, frontend build, lint, and 89 Vitest tests passed. Render and OpenAPI YAML validation passed. Vercel config checks covered standalone, API-linked, and invalid-origin cases. The final Docker image started in local Compose, applied V7, and imported the content with zero failures. Local demo Compose passed all 12 Playwright smoke tests.
 
 - **2026-12-05 · README refresh.** Kept the existing introduction, architecture, features, and tech stack. Reworked the setup, demo sign-in, verification, backup, release, and team sections, and removed the roadmap from the README.
   - Verified the original opening against Git, checked all local Markdown links and the logo path, and ran `git diff --check`. Documentation only.

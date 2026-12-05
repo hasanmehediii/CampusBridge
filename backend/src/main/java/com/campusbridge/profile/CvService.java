@@ -37,14 +37,16 @@ public class CvService {
 
     private final CvFileRepository cvs;
     private final StoragePort storage;
+    private final CvStorageCleanup cleanup;
     private final AuditService audit;
     private final Clock clock;
     private final long maxBytes;
 
-    public CvService(CvFileRepository cvs, StoragePort storage, AuditService audit, Clock clock,
-                     @Value("${campusbridge.storage.max-cv-bytes}") long maxBytes) {
+    public CvService(CvFileRepository cvs, StoragePort storage, CvStorageCleanup cleanup, AuditService audit,
+                     Clock clock, @Value("${campusbridge.storage.max-cv-bytes}") long maxBytes) {
         this.cvs = cvs;
         this.storage = storage;
+        this.cleanup = cleanup;
         this.audit = audit;
         this.clock = clock;
         this.maxBytes = maxBytes;
@@ -140,13 +142,7 @@ public class CvService {
                     "This CV was sent with a job application, so it cannot be deleted");
         }
         audit.record(user.id(), "CV_DELETED", "CV_FILE", cvId, null);
-        String key = cv.getStorageKey();
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                storage.delete(key);
-            }
-        });
+        cleanup.enqueue(cv.getStorageKey());
     }
 
     private CvDownload open(CvFile cv) {
@@ -167,7 +163,7 @@ public class CvService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status != STATUS_COMMITTED) {
+                if (status == STATUS_ROLLED_BACK) {
                     action.run();
                 }
             }

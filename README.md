@@ -97,6 +97,8 @@ The first run creates a local `.env` with generated credentials and builds the c
 
 To run Compose directly, copy [`.env.example`](.env.example) to `.env`, set the local credentials, and run `docker compose up --build --wait`. Windows users can also use [`scripts/run.ps1`](scripts/run.ps1).
 
+For a hosted demo, follow the [Vercel and Render deployment guide](docs/DEPLOYMENT.md). It covers frontend-first deployment, Neon, private CV storage in MongoDB Atlas, and the one-time seed.
+
 ## Demo sign-in
 
 Run `python run.py --demo` to enable the demo seed. All demo accounts are fictional, use `DEMO_PASSWORD` from `.env`, and are intended for local use.

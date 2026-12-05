@@ -1,9 +1,12 @@
 package com.campusbridge.profile;
 
+import com.campusbridge.common.storage.StoragePort;
 import com.campusbridge.integration.ApiClient;
 import com.campusbridge.integration.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +15,7 @@ import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +25,11 @@ class CvIntegrationTest extends IntegrationTest {
 
     private static final byte[] PDF = "%PDF-1.4\n% synthetic demo CV\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
     private static final String CVS = "/api/v1/students/me/cvs";
+
+    @MockitoSpyBean
+    StoragePort storage;
+    @Autowired
+    CvStorageCleanup cleanup;
 
     @Test
     void studentUploadsListsDownloadsAndDeletesOwnCv() throws Exception {
@@ -73,6 +82,24 @@ class CvIntegrationTest extends IntegrationTest {
 
         client().get("/api/v1/cvs/" + id).andExpect(status().isUnauthorized());
         owner.get("/api/v1/cvs/" + id).andExpect(status().isOk());
+    }
+
+    @Test
+    void deletionSurvivesAnUnavailableStorageBackend() throws Exception {
+        ApiClient student = student("cv-retry@example.com");
+        String id = JsonPath.read(student.upload(CVS, "cv.pdf", "application/pdf", PDF)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        String key = id + ".pdf";
+        doThrow(new StoragePort.StorageUnavailableException()).doCallRealMethod().when(storage).delete(key);
+
+        student.delete(CVS + "/" + id).andExpect(status().isNoContent());
+        student.get("/api/v1/cvs/" + id).andExpect(status().isNotFound());
+        assertThat(Files.exists(CV_DIR.resolve(key))).isTrue();
+
+        cleanup.retryPending();
+        assertThat(Files.exists(CV_DIR.resolve(key))).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pending_cv_storage_deletions WHERE storage_key = ?",
+                Integer.class, key)).isZero();
     }
 
     @Test

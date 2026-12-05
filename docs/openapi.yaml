@@ -712,6 +712,8 @@ paths:
           $ref: '#/components/responses/Error'
         '413':
           $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/CvStorageUnavailable'
   /api/v1/students/me/cvs/{cvId}:
     delete:
       operationId: deleteOwnCv
@@ -753,6 +755,8 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/CvStorageUnavailable'
   /api/v1/organizations/{orgId}:
     get:
       operationId: getOrganization
@@ -1184,6 +1188,7 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/CvStorageUnavailable'}
   /api/v1/students/me/invitations:
     get:
       operationId: listOwnInvitations
@@ -1448,6 +1453,12 @@ components:
         type: string
         format: uuid
   responses:
+    CvStorageUnavailable:
+      description: CV storage is temporarily unavailable. The error code is CV_STORAGE_UNAVAILABLE.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
     Error:
       description: Standard error response.
       content:

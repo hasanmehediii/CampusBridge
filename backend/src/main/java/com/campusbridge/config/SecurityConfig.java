@@ -55,7 +55,7 @@ public class SecurityConfig {
                             }
                         }))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, API + "/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, API + "/auth/login", API + "/auth/logout",
                                 API + "/auth/register/student", API + "/auth/register/recruiter").permitAll()

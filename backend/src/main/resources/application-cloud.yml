@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0
+      connection-timeout: 20000
+
+server:
+  port: ${PORT:10000}
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,cvStorage
+
+logging:
+  level:
+    org.mongodb.driver: WARN
+
+campusbridge:
+  content:
+    seed-enabled: ${CONTENT_SEED_ENABLED:true}
+  storage:
+    mongo-uri: ${MONGODB_URL}
+    mongo-database: ${CV_MONGODB_DATABASE:campusbridge_cvs}

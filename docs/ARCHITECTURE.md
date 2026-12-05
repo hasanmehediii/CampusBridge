@@ -32,6 +32,8 @@ P1 also covers AI features, email, chat, gamification, video, proctoring and ric
 
 One Java 21 Spring Boot **modular monolith** and one PostgreSQL database. There are no microservices, brokers or caches, which keeps transactions and local startup simple. The React app and the API share one origin through an Nginx gateway. The optional practice judge runs on separate infrastructure and is disabled by default (§8).
 
+The optional hosted demo uses Vercel as the same-origin gateway and runs the Docker image on Render. PostgreSQL remains the primary database, including CV metadata and access rules. The cloud `StoragePort` adapter stores private PDF bytes in MongoDB Atlas. See the [deployment guide](DEPLOYMENT.md).
+
 ```mermaid
 flowchart LR
   U[Student / Recruiter / Admin] --> G[Nginx gateway: React build + /api proxy]

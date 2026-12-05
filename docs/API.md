@@ -10,6 +10,7 @@ Every `/api/v1` endpoint and its access rule. The [OpenAPI specification](openap
 - Authentication uses an HTTP-only session cookie. Every POST, PUT, PATCH and DELETE needs the CSRF header, including login and registration. Get it from `GET /api/v1/auth/csrf` as `{headerName: "X-CSRF-TOKEN", token}`. Login, registration and logout rotate the session and token, so fetch the token again afterwards.
 - Roles come from the server session, never from a request body. Organization access is a membership check; a recruiter who is not a member of an organization gets 404 for it.
 - New routes must specify authentication, ownership and organization membership requirements.
+- CV upload and download return 503 `CV_STORAGE_UNAVAILABLE` if the private storage backend is unreachable. After an authorized CV deletion, its metadata is removed immediately and failed blob deletions are retried.
 
 ## Available
 

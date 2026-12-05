@@ -74,7 +74,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 5. ~~A cleanup PR. It changes no behaviour.~~ Done on `chore/cleanup-shared-ui`.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.
-6. ~~Propose whether learning content and platform tests load without the demo seed, for the team to decide.~~ Written: [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md). Waiting for the team's decision.
+6. [Decide whether to load learning content and platform tests by default in local Compose](proposals/content-without-demo-seed.md). The Render cloud profile already imports both independently of demo accounts.
 7. ~~Zero-to-job-ready content for programming, DSA and SQL: 20–22 lessons each, about 45 practice questions each and platform tests for levels 1, 2 and 3.~~ Done on `feature/zero-to-hero-content`. The importer accepts an `assessments` list (one test per level); the other four tracks can use the same format.
 
 **Mim**
@@ -109,7 +109,7 @@ These come from the December 1 proposal and the lane plan. None of them is built
 | Applicant list sortable by match, test score or recency | CGPA is already excluded |
 | Fully blind first screen that also hides names | Open question |
 | Deriving the verified level only from `skill_evidence` | Today it is stored in `student_skills`, and `skill_evidence` is the record (see ARCHITECTURE §11) |
-| Loading catalog content in every profile, separate from demo data | Today content loads with the demo seed only. Written up with a recommendation in [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md) |
+| Loading catalog content in every profile, separate from demo data | Cloud loads bundled content by default. The [proposal](proposals/content-without-demo-seed.md) records the remaining local default decision. |
 | springdoc-generated OpenAPI and `openapi-typescript` types; `.nvmrc` | OpenAPI is hand-written today |
 | Skill radar (verified vs declared) on `/skills`; a labelled "what-if" match projection on job detail | `/skills` exists with cards; the what-if needs Mim |
 | Company result visibility: score only, or score and answers? | Decide before building company results |
