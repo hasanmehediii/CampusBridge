@@ -48,9 +48,19 @@ For coding practice, verify the private judge host, then run sample, custom and 
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
 
+- **2026-12-19 · Phase 5 job search hardening and release integration.** PR #38 fixes issue #20 by filtering, ranking, counting and paging all eligible jobs in PostgreSQL. PR #35 integrates the interactive landing badge with the current logo. The fix branch also incorporates the existing showcase commit from `main` so promotion can fast-forward.
+  - `mvnw.cmd --batch-mode verify` passed 118 tests with real PostgreSQL and no skips. The new regression covers 503 eligible jobs, match filtering and score rounding, closing-soon ordering, deep pages and exact totals for empty pages. `npm ci`, lint, build and all 89 Vitest tests passed.
+  - `docker compose up --build --wait`, `bash scripts/smoke-test.sh` and `npm run test:e2e -- --workers=2` passed all 12 Playwright tests against local Compose. A separate Chromium check verified both badge faces, the keyboard flip and the layout at 390 pixels.
+
 - **2026-12-19 · Phase 4 company test invitations.** Recruiters can choose a published test and set a start deadline on the applicant page. The deadline defaults to three days ahead and is shown in local time. Students can start or resume the test and view their own result alongside the matching application timeline. The student invitation response includes the application ID for this link.
   - `mvnw.cmd test` passed all 117 tests with Testcontainers PostgreSQL. `npm ci`, frontend build, lint and all 89 Vitest tests passed. OpenAPI YAML parsed without duplicate keys.
   - `docker compose up --build --wait` started a fresh stack with synthetic accounts. `npm run test:e2e -- --workers=2` passed all 12 Playwright smoke tests, including expiry validation, invitation from the applicant page, the timed attempt, grading, visibility for both roles and denial to a second organization.
+
+- **2026-12-15 · Hackathon showcase video.** Exported the animated project advertisement to `dist/campusbridge-ad/CampusBridge-180s-1080p60.mp4`. It covers the skills gap, student and recruiter journeys, the local architecture, the optional code judge, and roadmap ideas. The product sequences are illustrations, with English narration, captions, and a music bed.
+  - Reviewed all 12 scenes. FFmpeg decoded the final video and stereo audio without errors. Verified a 180.000-second movie duration and 10,800 frames at 1920 × 1080 and 60 fps.
+  - Exported `CampusBridge-180s-1080p60-No-Subtitles.mp4` alongside the original. Verified the same duration, frame count, and audio stream. The original file hash still matches.
+  - Added a 3840 × 2160 YouTube thumbnail and upload copy under `dist/campusbridge-ad/`. Checked thumbnail legibility at preview size and verified all 10 chapter timestamps against the final cut.
+  - Created `CampusBridge-YouTube-Thumbnail-Collage.jpg` from the supplied style references, using screenshots of the CampusBridge frontend, the project logo, and an original illustrated student. Verified the 3840 × 2160 export and checked the wordmark at preview size.
 
 - **2026-12-05 · Hosted demo setup.** Added Vercel rewrites, a Render Free Blueprint in Singapore, and a private MongoDB Atlas CV adapter. Flyway uses the direct Neon endpoint, and the app uses the pooled endpoint. Cloud learning content loads independently from the fictional demo accounts. A one-time PowerShell seed keeps demo credentials in `.env.cloud-seed.local`.
   - The hosted seed imported 7 tracks, 72 lessons and 251 questions, including 145 practice questions and 13 published platform tests. Read-only queries confirmed 7 fictional accounts and 8 published demo jobs. All three Atlas PDF sizes and SHA-256 hashes matched their Postgres metadata.

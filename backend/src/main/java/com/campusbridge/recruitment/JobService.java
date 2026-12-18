@@ -12,7 +12,7 @@ import com.campusbridge.matching.MatchResult;
 import com.campusbridge.matching.MatchService;
 import com.campusbridge.matching.dto.MatchResponse;
 import com.campusbridge.organization.OrganizationService;
-import com.campusbridge.recruitment.PublicJobQueries.Criteria;
+import com.campusbridge.recruitment.PublicJobQueries.SearchPage;
 import com.campusbridge.recruitment.PublicJobQueries.VisibleJob;
 import com.campusbridge.recruitment.dto.JobDtos.JobRequest;
 import com.campusbridge.recruitment.dto.JobDtos.JobSkillRequest;
@@ -29,10 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -171,43 +169,24 @@ public class JobService {
         if (!student && (request.minMatch() != null || request.sort() == SortOrder.MATCH)) {
             throw ApiException.badRequest("MATCH_STUDENTS_ONLY", "Match filters are available to students only");
         }
-        Instant now = clock.instant();
-        List<VisibleJob> visible = publicJobs.search(new Criteria(request.text(), request.skills(), request.type(),
-                request.mode(), request.level(), request.location(), request.organizationId()), now);
-        Map<UUID, Job> byId = jobs.findAllById(visible.stream().map(VisibleJob::jobId).toList()).stream()
+        Map<UUID, Integer> verifiedLevels = student ? matching.verifiedLevels(user.id()) : null;
+        SearchPage page = publicJobs.search(request, clock.instant(), verifiedLevels);
+        if (page.jobs().isEmpty()) {
+            return new PageResponse<>(List.of(), request.page(), request.size(), page.total());
+        }
+        Map<UUID, Job> byId = jobs.findAllById(page.jobs().stream().map(VisibleJob::jobId).toList()).stream()
                 .collect(Collectors.toMap(Job::getId, Function.identity()));
         Map<UUID, Skill> catalog = skillsOf(byId.values());
 
-        Map<UUID, MatchResult> matches = Map.of();
-        Map<UUID, Application> applied = Map.of();
-        if (student) {
-            Map<UUID, List<Requirement>> requirements = new LinkedHashMap<>();
-            byId.values().forEach(job -> requirements.put(job.getId(), requirements(job, catalog)));
-            matches = matching.matchAll(user.id(), requirements);
-            applied = applications.findByStudentIdAndJobIdIn(user.id(), byId.keySet()).stream()
-                    .collect(Collectors.toMap(Application::getJobId, Function.identity()));
-        }
-
-        List<PublicJobResponse> rows = new ArrayList<>();
-        for (VisibleJob v : visible) {
-            Job job = byId.get(v.jobId());
-            MatchResult match = matches.get(job.getId());
-            if (request.minMatch() != null && (match == null || !match.available()
-                    || match.score() < request.minMatch())) {
-                continue;
-            }
-            rows.add(toPublicResponse(job, v, catalog, match, applied.get(job.getId())));
-        }
-        rows.sort(switch (request.sort()) {
-            case RECENT -> Comparator.comparing(PublicJobResponse::publishedAt).reversed();
-            case DEADLINE -> Comparator.comparing(PublicJobResponse::deadline);
-            case MATCH -> Comparator.comparing((PublicJobResponse r) -> r.match() == null || r.match().score() == null
-                            ? -1 : r.match().score()).reversed()
-                    .thenComparing(Comparator.comparing(PublicJobResponse::publishedAt).reversed());
-        });
-        int from = Math.min(request.page() * request.size(), rows.size());
-        int to = Math.min(from + request.size(), rows.size());
-        return new PageResponse<>(List.copyOf(rows.subList(from, to)), request.page(), request.size(), rows.size());
+        Map<UUID, Application> applied = student
+                ? applications.findByStudentIdAndJobIdIn(user.id(), byId.keySet()).stream()
+                        .collect(Collectors.toMap(Application::getJobId, Function.identity()))
+                : Map.of();
+        List<PublicJobResponse> rows = page.jobs().stream()
+                .map(v -> toPublicResponse(byId.get(v.jobId()), v, catalog,
+                        student ? new MatchSummary(v.matchScore() != null, v.matchScore()) : null, applied.get(v.jobId())))
+                .toList();
+        return new PageResponse<>(rows, request.page(), request.size(), page.total());
     }
 
     @Transactional(readOnly = true)
@@ -220,7 +199,7 @@ public class JobService {
         }
         MatchResult match = matching.match(user.id(), requirements(job, catalog));
         Application application = applications.findByJobIdAndStudentId(jobId, user.id()).orElse(null);
-        return toPublicResponse(job, v, catalog, match, application);
+        return toPublicResponse(job, v, catalog, new MatchSummary(match.available(), match.score()), application);
     }
 
     @Transactional(readOnly = true)
@@ -334,12 +313,12 @@ public class JobService {
     }
 
     private static PublicJobResponse toPublicResponse(Job job, VisibleJob v, Map<UUID, Skill> catalog,
-                                                      MatchResult match, Application application) {
+                                                      MatchSummary match, Application application) {
         return new PublicJobResponse(job.getId(), job.getOrgId(), v.organizationName(), v.organizationWebsite(),
                 job.getTitle(), job.getDescription(), job.getEmploymentType(), job.getExperienceLevel(),
                 job.getWorkMode(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getDeadline(),
                 job.getPublishedAt(), skillResponses(job, catalog),
-                match == null ? null : new MatchSummary(match.available(), match.score()),
+                match,
                 application == null ? null : application.getId(),
                 application == null ? null : application.getStatus());
     }
