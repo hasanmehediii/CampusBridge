@@ -6,44 +6,6 @@ import { useMe } from '../features/auth/api';
 import { homeFor } from '../features/auth/types';
 import { useLanguage } from '../lib/i18n';
 
-const TRACK_STYLES = [
-  {
-    iconBg: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/90 dark:text-emerald-300',
-    badge: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/70',
-    hoverBorder: 'hover:border-emerald-300 dark:hover:border-emerald-700',
-  },
-  {
-    iconBg: 'bg-teal-100 text-teal-800 dark:bg-teal-950/90 dark:text-teal-300',
-    badge: 'bg-teal-50 text-teal-800 ring-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:ring-teal-800/70',
-    hoverBorder: 'hover:border-teal-300 dark:hover:border-teal-700',
-  },
-  {
-    iconBg: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/90 dark:text-cyan-300',
-    badge: 'bg-cyan-50 text-cyan-800 ring-cyan-200 dark:bg-cyan-950/70 dark:text-cyan-300 dark:ring-cyan-800/70',
-    hoverBorder: 'hover:border-cyan-300 dark:hover:border-cyan-700',
-  },
-  {
-    iconBg: 'bg-sky-100 text-sky-800 dark:bg-sky-950/90 dark:text-sky-300',
-    badge: 'bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800/70',
-    hoverBorder: 'hover:border-sky-300 dark:hover:border-sky-700',
-  },
-  {
-    iconBg: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/90 dark:text-indigo-300',
-    badge: 'bg-indigo-50 text-indigo-800 ring-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800/70',
-    hoverBorder: 'hover:border-indigo-300 dark:hover:border-indigo-700',
-  },
-  {
-    iconBg: 'bg-violet-100 text-violet-800 dark:bg-violet-950/90 dark:text-violet-300',
-    badge: 'bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-800/70',
-    hoverBorder: 'hover:border-violet-300 dark:hover:border-violet-700',
-  },
-  {
-    iconBg: 'bg-amber-100 text-amber-800 dark:bg-amber-950/90 dark:text-amber-300',
-    badge: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800/70',
-    hoverBorder: 'hover:border-amber-300 dark:hover:border-amber-700',
-  },
-] as const;
-
 export function HomePage() {
   const { t } = useLanguage();
   const me = useMe();
@@ -68,7 +30,7 @@ export function HomePage() {
       : 'bg-red-500';
 
   return (
-    <div className="overflow-x-clip">
+    <div className="overflow-x-clip bg-[#f6fbf9] dark:bg-[#061316]">
       {/* Hero Section with Grid Pattern & Mint/Teal Gradient Wash */}
       <section className="relative -mt-17 flex min-h-[100dvh] flex-col justify-between overflow-hidden border-b border-emerald-950/10 bg-gradient-to-br from-[#ebf7f3] via-[#f6fbf9] to-[#e4f3ee] pt-17 dark:border-emerald-500/15 dark:from-[#061316] dark:via-[#07191a] dark:to-[#0a211e]">
         {/* Engineering grid overlay with soft radial fade */}
@@ -80,11 +42,11 @@ export function HomePage() {
         {/* Ambient multi-shade color washes */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 size-[420px] rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-600/15"
+          className="pointer-events-none absolute -top-40 -left-40 size-[560px] bg-[radial-gradient(closest-side,rgba(110,231,183,0.22),rgba(110,231,183,0.10)_55%,transparent)] dark:bg-[radial-gradient(closest-side,rgba(5,150,105,0.18),rgba(5,150,105,0.07)_55%,transparent)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 size-[460px] rounded-full bg-teal-300/25 blur-3xl dark:bg-teal-500/15"
+          className="pointer-events-none absolute -right-16 -bottom-16 size-[600px] bg-[radial-gradient(closest-side,rgba(94,234,212,0.28),rgba(94,234,212,0.12)_55%,transparent)] dark:bg-[radial-gradient(closest-side,rgba(20,184,166,0.18),rgba(20,184,166,0.07)_55%,transparent)]"
         />
 
         {/* Subtle decorative floating geometric accents */}
@@ -200,80 +162,62 @@ export function HomePage() {
       </section>
 
       {/* Two-Sided Workflow Section */}
-      <section id="workflow" className="mx-auto max-w-[1380px] px-4 py-16 sm:px-8 lg:px-12 lg:py-20">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-            {t.landing.workflowEyebrow}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-            {t.landing.workflowTitle}
-          </h2>
-          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">{t.landing.workflowSubtitle}</p>
-        </div>
+      <section id="workflow" className="scroll-mt-20">
+        <div className={CONTAINER}>
+          <SectionHeader
+            eyebrow={t.landing.workflowEyebrow}
+            title={t.landing.workflowTitle}
+            subtitle={t.landing.workflowSubtitle}
+          />
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          {/* Student Card */}
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/40 to-teal-50/60 p-7 shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35 dark:hover:border-emerald-700">
-            <div>
-              <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                {t.landing.studentCard.badge}
-              </span>
-              <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-                {t.landing.studentCard.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {t.landing.studentCard.description}
-              </p>
-              <ul className="mt-6 space-y-3">
-                {t.landing.studentCard.points.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
-                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="mt-8">
-              <Link
-                to={user?.role === 'STUDENT' ? '/profile' : '/register'}
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
-              >
-                {user?.role === 'STUDENT' ? t.landing.ctaPrimarySignedIn : t.landing.studentCard.cta}
-                <ArrowRightIcon className="size-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Recruiter Card */}
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-teal-200/80 bg-gradient-to-br from-white via-teal-50/35 to-cyan-50/60 p-7 shadow-sm transition hover:border-teal-300 hover:shadow-md dark:border-teal-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/35 dark:hover:border-teal-700">
-            <div>
-              <span className="inline-flex rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold text-teal-900 dark:bg-teal-950 dark:text-teal-300">
-                {t.landing.recruiterCard.badge}
-              </span>
-              <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-                {t.landing.recruiterCard.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                {t.landing.recruiterCard.description}
-              </p>
-              <ul className="mt-6 space-y-3">
-                {t.landing.recruiterCard.points.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
-                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="mt-8">
-              <Link
-                to={user?.role === 'RECRUITER' ? '/recruiter' : '/register?type=recruiter'}
-                className="inline-flex items-center gap-2 rounded-full border border-teal-300 bg-white px-5 py-2.5 text-sm font-semibold text-teal-950 shadow-xs transition hover:bg-teal-50 dark:border-teal-700 dark:bg-slate-950 dark:text-teal-200 dark:hover:bg-teal-950/60"
-              >
-                {user?.role === 'RECRUITER' ? t.landing.ctaPrimarySignedIn : t.landing.recruiterCard.cta}
-                <ArrowRightIcon className="size-4" />
-              </Link>
-            </div>
+          <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            {[
+              {
+                key: 'student',
+                content: t.landing.studentCard,
+                icon: <CapIcon />,
+                to: user?.role === 'STUDENT' ? '/profile' : '/register',
+                cta: user?.role === 'STUDENT' ? t.landing.ctaPrimarySignedIn : t.landing.studentCard.cta,
+                buttonClass: BTN_PRIMARY,
+              },
+              {
+                key: 'recruiter',
+                content: t.landing.recruiterCard,
+                icon: <BriefcaseIcon />,
+                to: user?.role === 'RECRUITER' ? '/recruiter' : '/register?type=recruiter',
+                cta: user?.role === 'RECRUITER' ? t.landing.ctaPrimarySignedIn : t.landing.recruiterCard.cta,
+                buttonClass: BTN_SECONDARY,
+              },
+            ].map((card) => (
+              <article key={card.key} className={`${PANEL} flex flex-col justify-between p-7 sm:p-8`}>
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`${ICON_CHIP} size-11`}>{card.icon}</span>
+                    <span className={BADGE}>{card.content.badge}</span>
+                  </div>
+                  <h3 className="mt-6 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                    {card.content.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {card.content.description}
+                  </p>
+                  <ul className="mt-6 space-y-3 border-t border-emerald-950/10 pt-6 dark:border-emerald-400/15">
+                    {card.content.points.map((point) => (
+                      <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+                        <CheckIcon className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="mt-8">
+                  <Link to={card.to} className={card.buttonClass}>
+                    {card.cta}
+                    <ArrowRightIcon className="size-4" />
+                  </Link>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -281,143 +225,139 @@ export function HomePage() {
       {/* 7 Core CSE Tracks Section */}
       <section
         id="tracks"
-        className="border-y border-emerald-950/10 bg-gradient-to-b from-emerald-50/60 via-white/80 to-teal-50/40 py-16 sm:py-20 dark:border-emerald-500/15 dark:from-emerald-950/20 dark:via-slate-950 dark:to-teal-950/20"
+        className="relative scroll-mt-20 border-y border-emerald-950/10 bg-emerald-50/50 dark:border-emerald-400/10 dark:bg-emerald-950/15"
       >
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-8 lg:px-12">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-teal-700 uppercase dark:text-teal-300">
-                {t.landing.tracksEyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-                {t.landing.tracksTitle}
-              </h2>
-              <p className="mt-3 text-base text-slate-600 dark:text-slate-300">{t.landing.tracksSubtitle}</p>
-            </div>
+        <div
+          aria-hidden="true"
+          className="bg-cb-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_50%_0%,black_10%,transparent_70%)]"
+        />
+        <div className={`${CONTAINER} relative`}>
+          <SectionHeader eyebrow={t.landing.tracksEyebrow} title={t.landing.tracksTitle} subtitle={t.landing.tracksSubtitle} />
+
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {t.landing.tracks.map((track, idx) => (
+              <Link
+                key={track.slug}
+                to={user ? '/learn' : '/register'}
+                className={`${CARD} ${CARD_INTERACTIVE} group flex flex-col justify-between p-6`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`${ICON_CHIP} size-10 font-mono text-sm font-bold`}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className={BADGE}>{track.tag}</span>
+                  </div>
+                  <h3 className="mt-5 text-base font-semibold text-slate-950 transition group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">
+                    {track.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{track.topics}</p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                  {t.landing.trackExplore}
+                  <ArrowRightIcon className="size-3.5 transition group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+
+            {/* Eighth tile closes the grid with the call to action */}
             <Link
               to={user ? '/learn' : '/register'}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-900 shadow-xs transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#06382b] via-[#0b5241] to-[#0f766e] p-6 text-white shadow-lg shadow-emerald-950/15 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:from-[#072920] dark:via-[#0a3c32] dark:to-[#0f5b55]"
             >
-              {t.landing.trackExplore}
-              <ArrowRightIcon className="size-4" />
+              <div aria-hidden="true" className="bg-cb-grid pointer-events-none absolute inset-0 opacity-20" />
+              <div className="relative">
+                <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
+                  <DiagonalArrowIcon className="size-4" />
+                </span>
+                <h3 className="mt-5 text-base font-semibold">{t.landing.trackAllTitle}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-emerald-100/90">{t.landing.trackAllBody}</p>
+              </div>
+              <span className="relative mt-5 inline-flex items-center gap-1 text-xs font-semibold text-white">
+                {t.landing.trackExplore}
+                <ArrowRightIcon className="size-3.5 transition group-hover:translate-x-0.5" />
+              </span>
             </Link>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {t.landing.tracks.map((track, idx) => {
-              const style = TRACK_STYLES[idx % TRACK_STYLES.length];
-              return (
-                <Link
-                  key={track.slug}
-                  to={user ? '/learn' : '/register'}
-                  className={`group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-6 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-emerald-700 dark:border-slate-800 dark:bg-slate-900/95 ${style.hoverBorder}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`inline-flex size-10 items-center justify-center rounded-xl text-sm font-bold ${style.iconBg}`}>
-                        0{idx + 1}
-                      </span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${style.badge}`}>
-                        {track.tag}
-                      </span>
-                    </div>
-                    <h3 className="mt-4 text-lg font-semibold text-slate-950 transition group-hover:text-emerald-800 dark:text-white dark:group-hover:text-emerald-300">
-                      {track.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{track.topics}</p>
-                  </div>
-                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                    {t.landing.trackExplore}
-                    <ArrowRightIcon className="size-3.5 transition group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              );
-            })}
           </div>
         </div>
       </section>
 
       {/* Explainable Matching & Integrity Section */}
-      <section id="matching" className="mx-auto max-w-[1380px] px-4 py-16 sm:px-8 lg:px-12 lg:py-20">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-              {t.landing.matchingEyebrow}
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-              {t.landing.matchingTitle}
-            </h2>
-            <p className="mt-3 text-base text-slate-600 dark:text-slate-300">{t.landing.matchingSubtitle}</p>
+      <section id="matching" className="scroll-mt-20">
+        <div className={CONTAINER}>
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <SectionHeader
+                eyebrow={t.landing.matchingEyebrow}
+                title={t.landing.matchingTitle}
+                subtitle={t.landing.matchingSubtitle}
+              />
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {t.landing.pillars.map((pillar, idx) => (
-                <div
-                  key={pillar.title}
-                  className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="inline-flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/70">
-                    <PillarIcon index={idx} />
+              <div className="mt-10 grid gap-5 sm:grid-cols-2">
+                {t.landing.pillars.map((pillar, idx) => (
+                  <div key={pillar.title} className={`${CARD} p-6`}>
+                    <span className={`${ICON_CHIP} size-10`}>
+                      <PillarIcon index={idx} />
+                    </span>
+                    <h3 className="mt-5 text-base font-semibold text-slate-950 dark:text-white">{pillar.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {pillar.description}
+                    </p>
                   </div>
-                  <h3 className="mt-3.5 text-base font-semibold text-slate-950 dark:text-white">{pillar.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                    {pillar.description}
+                ))}
+              </div>
+            </div>
+
+            {/* Explainable Match Formula Card */}
+            <div className="lg:col-span-5">
+              <div className={`${PANEL} p-6 sm:p-7`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={BADGE}>{t.landing.previewBadge}</span>
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">v1 · Deterministic</span>
+                </div>
+                <h3 className="mt-5 text-lg font-bold text-slate-950 dark:text-white">{t.landing.previewTitle}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {t.landing.previewSubtitle}
+                </p>
+
+                <div className="mt-6 rounded-2xl border border-emerald-950/10 bg-[#f6fbf9] p-4 dark:border-emerald-400/15 dark:bg-[#061316]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                        {t.landing.previewSampleLabel}
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {t.landing.previewSampleRole}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#0c3b2e] px-3 py-1 text-xs font-bold text-white dark:bg-emerald-400 dark:text-slate-950">
+                      {t.landing.previewSampleScoreLabel}
+                    </span>
+                  </div>
+
+                  <ul className="mt-4 space-y-2 text-xs">
+                    {t.landing.previewSampleBreakdown.map((row) => (
+                      <li
+                        key={row.skill}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-emerald-950/10 dark:bg-[#0b1f1d] dark:ring-emerald-400/15"
+                      >
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{row.skill}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
+                            {row.req}
+                          </span>
+                          <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            {row.verified}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">{row.weight}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    {t.landing.previewNote}
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Explainable Match Formula Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/40 to-teal-50/70 p-6 shadow-lg shadow-emerald-950/5 dark:border-emerald-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40 dark:shadow-black/40">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                  {t.landing.previewBadge}
-                </span>
-                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">v1 · Deterministic</span>
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-slate-950 dark:text-white">{t.landing.previewTitle}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                {t.landing.previewSubtitle}
-              </p>
-
-              <div className="mt-5 rounded-2xl border border-slate-200/90 bg-white/95 p-4 dark:border-slate-800 dark:bg-slate-950/80">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                      {t.landing.previewSampleLabel}
-                    </p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {t.landing.previewSampleRole}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white dark:bg-emerald-500 dark:text-slate-950">
-                    {t.landing.previewSampleScoreLabel}
-                  </span>
-                </div>
-
-                <ul className="mt-4 space-y-2 text-xs">
-                  {t.landing.previewSampleBreakdown.map((row) => (
-                    <li
-                      key={row.skill}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800"
-                    >
-                      <span className="font-medium text-slate-900 dark:text-slate-100">{row.skill}</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
-                          {row.req}
-                        </span>
-                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          {row.verified}
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">{row.weight}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t.landing.previewNote}
-                </p>
               </div>
             </div>
           </div>
@@ -425,35 +365,88 @@ export function HomePage() {
       </section>
 
       {/* Bottom CTA Banner */}
-      <section className="mx-auto max-w-[1380px] px-4 pb-16 sm:px-8 lg:px-12 lg:pb-24">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06382b] via-[#0b5241] to-[#0f766e] px-6 py-12 text-white shadow-xl shadow-emerald-950/15 sm:px-12 sm:py-14 dark:from-[#072920] dark:via-[#0a3c32] dark:to-[#0f5b55]">
-          <div aria-hidden="true" className="bg-cb-grid pointer-events-none absolute inset-0 opacity-25" />
-          <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-            <div className="max-w-2xl">
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.landing.ctaBannerTitle}</h2>
-              <p className="mt-3 text-sm leading-relaxed text-emerald-100 sm:text-base">{t.landing.ctaBannerSubtitle}</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to={user ? homeFor(user.role) : '/register'}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-emerald-950 shadow-xs transition hover:bg-emerald-50"
-              >
-                {user ? t.landing.ctaPrimarySignedIn : t.landing.ctaBannerStudent}
-                <DiagonalArrowIcon className="size-4" />
-              </Link>
-              {!user && (
+      <section>
+        <div className="mx-auto max-w-[1380px] px-4 pb-20 sm:px-8 lg:px-12 lg:pb-24">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06382b] via-[#0b5241] to-[#0f766e] px-6 py-12 text-white shadow-xl shadow-emerald-950/15 sm:px-12 sm:py-14 dark:from-[#072920] dark:via-[#0a3c32] dark:to-[#0f5b55]">
+            <div aria-hidden="true" className="bg-cb-grid pointer-events-none absolute inset-0 opacity-25" />
+            <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+              <div className="max-w-2xl">
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{t.landing.ctaBannerTitle}</h2>
+                <p className="mt-3 text-sm leading-relaxed text-emerald-100 sm:text-base">{t.landing.ctaBannerSubtitle}</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
                 <Link
-                  to="/register?type=recruiter"
-                  className="inline-flex items-center justify-center rounded-full border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
+                  to={user ? homeFor(user.role) : '/register'}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-emerald-950 shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  {t.landing.ctaBannerRecruiter}
+                  {user ? t.landing.ctaPrimarySignedIn : t.landing.ctaBannerStudent}
+                  <DiagonalArrowIcon className="size-4" />
                 </Link>
-              )}
+                {!user && (
+                  <Link
+                    to="/register?type=recruiter"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    {t.landing.ctaBannerRecruiter}
+                    <ArrowRightIcon className="size-4" />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </section>
     </div>
+  );
+}
+
+/* Landing design tokens: one surface, one badge, one icon chip and two buttons for every section. */
+const CONTAINER = 'mx-auto max-w-[1380px] px-4 py-20 sm:px-8 lg:px-12 lg:py-24';
+const CARD =
+  'rounded-2xl border border-emerald-950/10 bg-white/90 shadow-[0_1px_2px_rgba(6,78,59,0.05)] dark:border-emerald-400/15 dark:bg-[#0b1f1d]/90 dark:shadow-none';
+const CARD_INTERACTIVE =
+  'transition hover:-translate-y-0.5 hover:border-emerald-600/30 hover:shadow-lg hover:shadow-emerald-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:hover:border-emerald-400/35 dark:hover:shadow-black/30';
+const PANEL =
+  'rounded-3xl border border-emerald-950/10 bg-gradient-to-br from-white via-white to-emerald-50/70 shadow-lg shadow-emerald-950/5 dark:border-emerald-400/15 dark:from-[#0b1f1d] dark:via-[#0b1f1d] dark:to-emerald-950/40 dark:shadow-black/30';
+const BADGE =
+  'inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-900/10 ring-inset dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-400/20';
+const ICON_CHIP =
+  'inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-900/10 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-400/20';
+const BTN_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700';
+const BTN_PRIMARY = `${BTN_BASE} bg-[#0c3b2e] text-white shadow-lg shadow-emerald-950/15 hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:shadow-emerald-500/20 dark:hover:bg-emerald-300`;
+const BTN_SECONDARY = `${BTN_BASE} border border-emerald-900/15 bg-white text-emerald-950 shadow-xs hover:border-emerald-700/30 hover:bg-emerald-50 dark:border-emerald-400/25 dark:bg-transparent dark:text-emerald-100 dark:hover:bg-emerald-950/60`;
+
+function SectionHeader({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) {
+  return (
+    <div className="max-w-2xl">
+      <div className="inline-flex items-center gap-2 rounded-full border border-emerald-800/15 bg-white/80 py-1 pr-3.5 pl-1.5 text-[11px] font-semibold tracking-wider text-emerald-900 uppercase shadow-xs dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-200">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950">
+          <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
+        </span>
+        {eyebrow}
+      </div>
+      <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">{title}</h2>
+      <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">{subtitle}</p>
+    </div>
+  );
+}
+
+function CapIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="size-5">
+      <path d="M12 4L2.5 9 12 14l9.5-5L12 4z" strokeLinejoin="round" />
+      <path d="M6.5 11.2V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BriefcaseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="size-5">
+      <rect x="3" y="7" width="18" height="13" rx="2.5" />
+      <path d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M3 12.5h18" strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -95,6 +95,9 @@ export interface TranslationTree {
     healthConnected: string;
     healthUnavailable: string;
     heroFloatingPill: string;
+    heroVisualLabel: string;
+    heroVisualHint: string;
+    heroTrackPill: string;
     heroQuickSteps: [
       { num: string; title: string; subtitle: string },
       { num: string; title: string; subtitle: string },
@@ -134,6 +137,8 @@ export interface TranslationTree {
     tracksTitle: string;
     tracksSubtitle: string;
     trackExplore: string;
+    trackAllTitle: string;
+    trackAllBody: string;
     tracks: [
       { slug: string; title: string; topics: string; tag: string },
       { slug: string; title: string; topics: string; tag: string },
@@ -426,6 +431,9 @@ export const translations: Record<Language, TranslationTree> = {
       healthConnected: 'Backend connected',
       healthUnavailable: 'Backend unavailable',
       heroFloatingPill: 'Verified skills. Fair careers.',
+      heroVisualLabel: 'CampusBridge verified skill badge. Drag to spin it, or press Enter to flip it.',
+      heroVisualHint: 'Drag to spin · click to flip',
+      heroTrackPill: 'Track',
       heroQuickSteps: [
         { num: '01', title: 'Master 7 CSE Tracks', subtitle: 'Structured lessons & practice' },
         { num: '02', title: 'Earn Verified Evidence', subtitle: 'Timed deterministic tests' },
@@ -477,6 +485,8 @@ export const translations: Record<Language, TranslationTree> = {
       tracksSubtitle:
         'Each track follows a structured Track → Module → Lesson → Practice flow with curated original lessons and exercises.',
       trackExplore: 'Open tracks',
+      trackAllTitle: 'Seven tracks, one path',
+      trackAllBody: 'Start with any track. Passing a platform test adds verified evidence to your profile.',
       tracks: [
         {
           slug: 'programming',
@@ -826,6 +836,9 @@ export const translations: Record<Language, TranslationTree> = {
       healthConnected: 'ব্যাকএন্ড সংযুক্ত',
       healthUnavailable: 'ব্যাকএন্ড সংযোগ বিচ্ছিন্ন',
       heroFloatingPill: 'যাচাইকৃত দক্ষতা। ন্যায্য ক্যারিয়ার।',
+      heroVisualLabel: 'CampusBridge যাচাইকৃত দক্ষতার ব্যাজ। ঘোরাতে টানুন, অথবা উল্টাতে Enter চাপুন।',
+      heroVisualHint: 'ঘোরাতে টানুন · উল্টাতে ক্লিক করুন',
+      heroTrackPill: 'ট্র্যাক',
       heroQuickSteps: [
         { num: '০১', title: '৭টি সিএসই ট্র্যাক শিখুন', subtitle: 'ধাপে ধাপে পাঠ ও অনুশীলন' },
         { num: '০২', title: 'যাচাইকৃত প্রমাণ অর্জন করুন', subtitle: 'সময়নির্ভর নির্ভুল পরীক্ষা' },
@@ -877,6 +890,8 @@ export const translations: Record<Language, TranslationTree> = {
       tracksSubtitle:
         'প্রতিটি ট্র্যাক ট্র্যাক → মডিউল → পাঠ → অনুশীলন কাঠামো অনুসরণ করে মৌলিক ও নির্ভুল বিষয়বস্তু নিয়ে সাজানো।',
       trackExplore: 'ট্র্যাকগুলো দেখুন',
+      trackAllTitle: 'সাতটি ট্র্যাক, একটি পথ',
+      trackAllBody: 'যেকোনো ট্র্যাক থেকে শুরু করুন। প্ল্যাটফর্ম টেস্টে পাস করলে আপনার প্রোফাইলে যাচাইকৃত প্রমাণ যোগ হয়।',
       tracks: [
         {
           slug: 'programming',

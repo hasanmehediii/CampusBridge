@@ -94,38 +94,12 @@
     }
   }
 
-  @keyframes cb-shield-y {
-    0% {
-      transform: rotateX(7deg) rotateY(0deg);
-    }
-    50% {
-      transform: rotateX(-4deg) rotateY(180deg);
-    }
-    100% {
-      transform: rotateX(7deg) rotateY(360deg);
-    }
-  }
-
-  @keyframes cb-shadow-y {
-    0%,
-    50%,
-    100% {
-      transform: scaleX(1) scaleY(1);
-      opacity: 0.36;
-    }
-    25%,
-    75% {
-      transform: scaleX(0.45) scaleY(0.85);
-      opacity: 0.2;
-    }
-  }
-
-  @keyframes cb-orbit-3d {
+  @keyframes cb-orbit-spin {
     from {
-      transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+      transform: rotate(0deg);
     }
     to {
-      transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg);
+      transform: rotate(360deg);
     }
   }
 
@@ -157,20 +131,58 @@
     animation: cb-float-delayed 6.5s ease-in-out 1.2s infinite;
   }
 
-  .animate-cb-shield-y {
-    animation: cb-shield-y 12s linear infinite;
-  }
-
-  .animate-cb-shadow-y {
-    animation: cb-shadow-y 12s linear infinite;
-  }
-
-  .animate-cb-orbit-3d {
-    animation: cb-orbit-3d 18s linear infinite;
+  .animate-cb-orbit-spin {
+    animation: cb-orbit-spin 18s linear infinite;
   }
 
   .animate-cb-sheen {
     animation: cb-sheen 6s ease-in-out infinite;
+  }
+
+  @keyframes cb-twinkle {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(0.85) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.15) rotate(45deg);
+    }
+  }
+
+  @keyframes cb-pulse-ring {
+    from {
+      opacity: 0.85;
+      transform: scale(0.7);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.45);
+    }
+  }
+
+  @keyframes cb-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-cb-twinkle {
+    animation: cb-twinkle 3.2s ease-in-out infinite;
+  }
+
+  .animate-cb-pulse-ring {
+    animation: cb-pulse-ring 0.7s ease-out forwards;
+  }
+
+  .animate-cb-fade-up {
+    animation: cb-fade-up 0.45s ease-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -178,10 +190,11 @@
     .animate-cb-spin-reverse,
     .animate-cb-float-slow,
     .animate-cb-float-delayed,
-    .animate-cb-shield-y,
-    .animate-cb-shadow-y,
-    .animate-cb-orbit-3d,
-    .animate-cb-sheen {
+    .animate-cb-orbit-spin,
+    .animate-cb-sheen,
+    .animate-cb-twinkle,
+    .animate-cb-pulse-ring,
+    .animate-cb-fade-up {
       animation: none;
     }
   }
