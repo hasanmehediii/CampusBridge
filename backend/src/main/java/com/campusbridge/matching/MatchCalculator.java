@@ -20,6 +20,7 @@ public final class MatchCalculator {
 
     public static final int REQUIRED_WEIGHT = 2;
     public static final int PREFERRED_WEIGHT = 1;
+    public static final int CONTRIBUTION_SCALE = 10;
 
     private MatchCalculator() {
     }
@@ -52,7 +53,7 @@ public final class MatchCalculator {
             int weight = r.required() ? REQUIRED_WEIGHT : PREFERRED_WEIGHT;
             int counted = Math.min(Math.max(level.verifiedLevel(), 0), r.minLevel());
             BigDecimal contribution = BigDecimal.valueOf(counted)
-                    .divide(BigDecimal.valueOf(r.minLevel()), 10, RoundingMode.HALF_UP);
+                    .divide(BigDecimal.valueOf(r.minLevel()), CONTRIBUTION_SCALE, RoundingMode.HALF_UP);
             earned = earned.add(contribution.multiply(BigDecimal.valueOf(weight)));
             totalWeight += weight;
             skills.add(new SkillMatch(r.skillId(), r.slug(), r.name(), r.required(), r.minLevel(), weight,

@@ -79,7 +79,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 
 **Mim**
 - ~~The "Invite to test" form on the recruiter applicant page and the matching invitation on the student's application.~~ Implemented with the existing company test routes. The end-to-end test now sends the invitation and starts the attempt in the browser.
-- Issue #20: job search considers only the newest 500 candidates (`PublicJobQueries.MAX_CANDIDATES`). Filter, sort and count over all eligible jobs.
+- ~~Issue #20: filter, sort and count over all eligible jobs.~~ Done with PostgreSQL-side pagination and a regression test covering 503 eligible jobs.
 - Point match-gap links at the matching track. `GET /tracks` now returns each track's id and slug, and the track slug equals the skill slug. Today the links go to `/learn`.
 
 **Akram**

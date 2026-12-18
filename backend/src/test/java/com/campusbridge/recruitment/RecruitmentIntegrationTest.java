@@ -241,6 +241,53 @@ class RecruitmentIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void searchesAllEligibleJobsBeforeSortingAndPaging() throws Exception {
+        Recruiter acme = recruiter("hr@acme.example", "Acme", true);
+        Student student = student("student@example.com");
+        verify(student, javaSkill, 2);
+        String older = publishedJob(acme, "Older Java role", """
+                {"skillId":"%s","required":true,"minLevel":3}
+                """.formatted(javaSkill));
+        String unverified = publishedJob(acme, "Unverified SQL role", """
+                {"skillId":"%s","required":true,"minLevel":1}
+                """.formatted(sqlSkill));
+        UUID olderId = UUID.fromString(older);
+        jdbc.update("UPDATE jobs SET published_at = now() - interval '2 days', deadline = now() + interval '1 day' "
+                + "WHERE id = ?", olderId);
+        jdbc.update("""
+                INSERT INTO jobs (id, org_id, title, description, employment_type, experience_level, work_mode,
+                                  location, deadline, status, published_at, created_by, created_at, updated_at)
+                SELECT gen_random_uuid(), org_id, 'Newer role ' || n, description, employment_type, experience_level,
+                       work_mode, location, now() + interval '7 days', 'PUBLISHED', now() - interval '1 day',
+                       created_by, now(), now()
+                FROM jobs CROSS JOIN generate_series(1, 501) n
+                WHERE id = ?
+                """, olderId);
+
+        student.client().get("/api/v1/jobs?sort=MATCH&size=2").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(503))
+                .andExpect(jsonPath("$.items[*].id", contains(older, unverified)))
+                .andExpect(jsonPath("$.items[0].match.score").value(67))
+                .andExpect(jsonPath("$.items[1].match.score").value(0));
+        student.client().get("/api/v1/jobs/" + older + "/match").andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(67));
+        student.client().get("/api/v1/jobs?minMatch=67").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[*].id", contains(older)));
+        student.client().get("/api/v1/jobs?minMatch=68").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+        student.client().get("/api/v1/jobs?sort=DEADLINE&size=1").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id", contains(older)));
+        acme.client().get("/api/v1/jobs?page=502&size=1").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(503))
+                .andExpect(jsonPath("$.items[*].id", contains(older)));
+        student.client().get("/api/v1/jobs?page=2147483647&size=100").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(503))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
     void searchFiltersByTextSkillTypeModeAndLocation() throws Exception {
         Recruiter acme = recruiter("hr@acme.example", "Acme Labs", true);
         publishedJob(acme, "Junior Backend Engineer", exampleSkills());

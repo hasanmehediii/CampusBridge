@@ -48,6 +48,9 @@ For coding practice, verify the private judge host, then run sample, custom and 
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
 
+- **2026-12-19 · Phase 5 job search hardening and release integration.** Issue #20 removes the 500-job cutoff. PostgreSQL filters, ranks, counts and pages all eligible jobs. The search response and verified-skill scoring rules stay the same. PR #35 integrates the interactive landing badge with the current logo. The fix branch also incorporates the existing showcase commit from `main` so promotion can fast-forward.
+  - `mvnw.cmd --batch-mode verify` passed 118 tests with real PostgreSQL and no skips. The new regression covers 503 eligible jobs, match filtering and score rounding, closing-soon ordering, deep pages and exact totals for empty pages. `npm ci`, lint, build and all 89 Vitest tests passed.
+
 - **2026-12-19 · Phase 4 company test invitations.** Recruiters can choose a published test and set a start deadline on the applicant page. The deadline defaults to three days ahead and is shown in local time. Students can start or resume the test and view their own result alongside the matching application timeline. The student invitation response includes the application ID for this link.
   - `mvnw.cmd test` passed all 117 tests with Testcontainers PostgreSQL. `npm ci`, frontend build, lint and all 89 Vitest tests passed. OpenAPI YAML parsed without duplicate keys.
   - `docker compose up --build --wait` started a fresh stack with synthetic accounts. `npm run test:e2e -- --workers=2` passed all 12 Playwright smoke tests, including expiry validation, invitation from the applicant page, the timed attempt, grading, visibility for both roles and denial to a second organization.

@@ -31,14 +31,12 @@ public class MatchService {
         return MatchCalculator.calculate(requirements, levelsOf(studentId));
     }
 
-    /** Matches for many jobs against one student's skills, read once. Keys are the caller's job ids. */
+    /** Match inputs for database-side job ranking. Only verified levels contribute to the score. */
     @Transactional(readOnly = true)
-    public <K> Map<K, MatchResult> matchAll(UUID studentId, Map<K, List<Requirement>> requirementsByJob) {
-        Map<UUID, StudentLevel> levels = levelsOf(studentId);
-        Map<K, MatchResult> results = new HashMap<>();
-        requirementsByJob.forEach((job, requirements) -> results.put(job,
-                MatchCalculator.calculate(requirements, levels)));
-        return results;
+    public Map<UUID, Integer> verifiedLevels(UUID studentId) {
+        Map<UUID, Integer> levels = new HashMap<>();
+        studentSkills.skillLevels(studentId).forEach((skillId, level) -> levels.put(skillId, level.verifiedLevel()));
+        return levels;
     }
 
     private Map<UUID, StudentLevel> levelsOf(UUID studentId) {
