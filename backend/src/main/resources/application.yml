@@ -52,6 +52,8 @@ campusbridge:
     # Private CV directory; a Docker volume in Compose. Never served by the gateway.
     cv-path: ${CV_STORAGE_PATH:./data/cvs}
     max-cv-bytes: ${MAX_CV_BYTES:5242880}
+  content:
+    seed-enabled: ${CONTENT_SEED_ENABLED:${DEMO_SEED_ENABLED:false}}
   demo:
     # Local demo accounts only. Never enable on a public deployment.
     seed-enabled: ${DEMO_SEED_ENABLED:false}

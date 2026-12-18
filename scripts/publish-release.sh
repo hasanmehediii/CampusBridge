@@ -18,22 +18,29 @@ publish_release() {
   local tag=$1
   if gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
     echo "$tag is already published."
-    return
+  else
+    git for-each-ref --format='%(contents)' "refs/tags/$tag" |
+      sed '/^CampusBridge-Dev-Head: /,$d' > "$notes"
+    gh release create "$tag" --repo "$repository" --verify-tag \
+      --title "CampusBridge ${tag#CampusBridge-}" --notes-file "$notes"
   fi
 
-  git for-each-ref --format='%(contents)' "refs/tags/$tag" |
-    sed '/^CampusBridge-Dev-Head: /,$d' > "$notes"
-  gh release create "$tag" --repo "$repository" --verify-tag \
-    --title "CampusBridge ${tag#CampusBridge-}" --notes-file "$notes"
+  if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+  fi
 }
 
 version=0
 excluded=("$before")
-tags=$(git tag --list 'CampusBridge-V*' --sort=-version:refname)
+tags=$(git tag --list 'CampusBridge-*')
 while IFS= read -r tag; do
-  [[ "$tag" =~ ^CampusBridge-V([1-9][0-9]*)$ ]] || continue
-  if (( version == 0 )); then
-    version=${BASH_REMATCH[1]}
+  if [[ "$tag" =~ ^CampusBridge-([1-9][0-9]*)\.0$ ]]; then
+    major=${BASH_REMATCH[1]}
+    if (( major > version )); then
+      version=$major
+    fi
+  elif [[ ! "$tag" =~ ^CampusBridge-V[1-9][0-9]*$ ]]; then
+    continue
   fi
 
   source=$(git for-each-ref --format='%(trailers:key=CampusBridge-Dev-Head,valueonly)' "refs/tags/$tag")
@@ -89,8 +96,14 @@ if [[ -z "$commits" ]]; then
   exit 0
 fi
 
-tag="CampusBridge-V$((version + 1))"
-printf '## Commits promoted from dev to main\n\n%s\n\nCampusBridge-Dev-Head: %s\n' "$commits" "$dev_head" > "$notes"
+tag="CampusBridge-$((version + 1)).0"
+{
+  if (( version == 0 )) && [[ -f docs/releases/1.0.md ]]; then
+    cat docs/releases/1.0.md
+    printf '\n'
+  fi
+  printf '## Commits promoted from dev to main\n\n%s\n\nCampusBridge-Dev-Head: %s\n' "$commits" "$dev_head"
+} > "$notes"
 git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
   tag --annotate --cleanup=verbatim --file "$notes" "$tag" "$after"
 git push origin "refs/tags/$tag"

@@ -31,12 +31,13 @@ public final class PracticeDtos {
     }
 
     /** A visible coding example. Hidden cases are never sent. */
-    public record SampleCase(String input, String expected) {
+    public record SampleCase(String input, String expected, String demoOutput) {
     }
 
     public record PracticeQuestionDetail(UUID id, String kind, String label, String difficulty, int points,
                                          SkillRef skill, String promptMarkdown, List<OptionResponse> options,
-                                         String language, List<SampleCase> sampleCases, boolean judgeAvailable) {
+                                         String language, List<SampleCase> sampleCases, boolean judgeAvailable,
+                                         List<String> availableLanguages) {
     }
 
     public record PracticeAnswerRequest(@NotBlank @Size(max = 16) String optionKey) {
@@ -54,7 +55,8 @@ public final class PracticeDtos {
     }
 
     public record CodeRunRequest(@NotBlank @Size(max = MAX_SOURCE_BYTES) String source, @NotNull CodeRunMode mode,
-                                 @Size(max = MAX_CASES) List<@NotNull @Valid CustomCase> cases) {
+                                 @Size(max = MAX_CASES) List<@NotNull @Valid CustomCase> cases,
+                                 @Size(max = 20) String language) {
     }
 
     public record CodeCaseResult(String input, String expected, SubmissionState status, String stdout, String stderr,

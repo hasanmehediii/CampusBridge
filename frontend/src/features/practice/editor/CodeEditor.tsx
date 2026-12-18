@@ -3,9 +3,12 @@
  * with React.lazy, so its chunk and worker stay out of the main bundle. It only edits text; it never runs code.
  */
 import 'monaco-editor/esm/vs/basic-languages/python/python.contribution';
+import 'monaco-editor/esm/vs/basic-languages/java/java.contribution';
+import 'monaco-editor/esm/vs/basic-languages/javascript/javascript.contribution';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import { useEffect, useRef } from 'react';
+import type { editorLanguage } from './code';
 
 // Monaco reads this global to start its worker, which Vite bundles from the same origin.
 (globalThis as typeof globalThis & { MonacoEnvironment?: monaco.Environment }).MonacoEnvironment = {
@@ -15,7 +18,7 @@ import { useEffect, useRef } from 'react';
 export interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
-  language: 'python' | 'plaintext';
+  language: ReturnType<typeof editorLanguage>;
   dark: boolean;
   ariaLabel: string;
 }
@@ -38,6 +41,7 @@ export default function CodeEditor({ value, onChange, language, dark, ariaLabel 
       automaticLayout: true,
       minimap: { enabled: false },
       fontSize: 14,
+      padding: { top: 14, bottom: 14 },
       tabSize: 4,
       insertSpaces: true,
       scrollBeyondLastLine: false,
@@ -74,5 +78,5 @@ export default function CodeEditor({ value, onChange, language, dark, ariaLabel 
     }
   }, [value]);
 
-  return <div ref={host} className="h-80 w-full" data-testid="code-editor" />;
+  return <div ref={host} className="h-72 w-full sm:h-80" data-testid="code-editor" />;
 }

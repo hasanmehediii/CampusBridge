@@ -10,6 +10,7 @@ Every `/api/v1` endpoint and its access rule. The [OpenAPI specification](openap
 - Authentication uses an HTTP-only session cookie. Every POST, PUT, PATCH and DELETE needs the CSRF header, including login and registration. Get it from `GET /api/v1/auth/csrf` as `{headerName: "X-CSRF-TOKEN", token}`. Login, registration and logout rotate the session and token, so fetch the token again afterwards.
 - Roles come from the server session, never from a request body. Organization access is a membership check; a recruiter who is not a member of an organization gets 404 for it.
 - New routes must specify authentication, ownership and organization membership requirements.
+- CV upload and download return 503 `CV_STORAGE_UNAVAILABLE` if the private storage backend is unreachable. After an authorized CV deletion, its metadata is removed immediately and failed blob deletions are retried.
 
 ## Available
 
@@ -68,11 +69,11 @@ Platform practice questions only. Assessment and company questions return 404. C
 | Method | Path | Rule |
 | --- | --- | --- |
 | GET | `/api/v1/practice/questions?skill=&page=&size=` | Student only. No answer keys, explanations or hidden cases. Paginated |
-| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options or public coding samples. `judgeAvailable` indicates whether the Python 3 question can run |
+| GET | `/api/v1/practice/questions/{questionId}` | Student only. MCQ options or public coding samples. Public samples may include `demoOutput`, a seeded reference output. For coding questions, `language` is the default, `judgeAvailable` describes the default and `availableLanguages` lists runtimes that the judge currently offers. |
 | POST | `/api/v1/practice/questions/{questionId}/answer` | Student only, CSRF required. MCQ only. Returns correctness, the correct option and the explanation |
-| POST | `/api/v1/practice/questions/{questionId}/code-runs` | Student only, CSRF required. Runs Python 3 in `SAMPLES`, `CUSTOM` or `GRADE` mode. Returns visible case results and, for `GRADE`, an overall pass/fail. `429 JUDGE_BUSY`, `503 JUDGE_DISABLED` or `503 JUDGE_UNAVAILABLE` |
+| POST | `/api/v1/practice/questions/{questionId}/code-runs` | Student only, CSRF required. Runs the selected language in `SAMPLES`, `CUSTOM` or `GRADE` mode. Returns visible case results and, for `GRADE`, an overall pass/fail. `400 UNSUPPORTED_LANGUAGE`, `429 JUDGE_BUSY`, `503 JUDGE_DISABLED`, `503 JUDGE_UNAVAILABLE` or `503 JUDGE_LANGUAGE_UNAVAILABLE`. |
 
-Send `source` and `mode`. In `CUSTOM` mode, send one to ten `cases` with `input` and optional `expected`. Omit `expected` or send `null` to view output without comparison. Send `""` to require empty output. In `GRADE` mode, CampusBridge uses the question's official cases and returns details for public samples only. Output comparison normalizes line endings, trailing whitespace on each line and trailing blank lines.
+Send `source`, `mode`, and optionally `language` (`python3`, `java`, `javascript`). Omit `language` to use the question's default. Java expects a `Main` class and JavaScript runs under Node.js. In `CUSTOM` mode, send one to ten `cases` with `input` and optional `expected`. Omit `expected` or send `null` to view output without comparison. Send `""` to require empty output. In `GRADE` mode, CampusBridge uses the question's official cases and returns details for public samples only. Output comparison normalizes line endings, trailing whitespace on each line and trailing blank lines.
 
 ## Assessments
 
@@ -88,7 +89,7 @@ Platform tests (V3) and invited company tests. Student only; anyone else's attem
 | POST | `/api/v1/attempts/{attemptId}/submit` | CSRF, idempotent. Grades; a platform pass writes evidence and raises the verified level |
 | GET | `/api/v1/attempts/{attemptId}/result` | Score, outcome, evidence and `retakeAvailableAt`. 409 `ATTEMPT_IN_PROGRESS` before the end |
 | GET | `/api/v1/students/me/evidence` | The student's evidence from passed platform tests, newest first |
-| GET | `/api/v1/students/me/invitations` | Company tests the student was invited to, newest first, with organization, job, status and their own score once graded |
+| GET | `/api/v1/students/me/invitations` | Company tests the student was invited to, newest first, with organization, job, linked application ID (if any), status and their own score once graded |
 
 `AssessmentRef` and `AssessmentDetail` carry `type` (PLATFORM or COMPANY). A company result never has evidence or `retakeAvailableAt`. Grading an invited attempt marks the invitation GRADED and moves its application from INVITED to ASSESSED.
 

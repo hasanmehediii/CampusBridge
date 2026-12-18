@@ -29,24 +29,7 @@ async function approvedRecruiter(browser: Browser, admin: Page, orgName: string)
   return page;
 }
 
-/**
- * Invites through the API: the "Invite to test" button on the applicant page is Mim's part and lands separately.
- * Uses the recruiter's own session and CSRF token, like the app does.
- */
-async function invite(recruiter: Page, testId: string, applicationId: string): Promise<void> {
-  const me = await (await recruiter.request.get('/api/v1/auth/me')).json();
-  const csrf = await (await recruiter.request.get('/api/v1/auth/csrf')).json();
-  const response = await recruiter.request.post(
-    `/api/v1/organizations/${me.organizations[0].organizationId}/assessments/${testId}/invitations`,
-    {
-      headers: { [csrf.headerName]: csrf.token },
-      data: { applicationIds: [applicationId], expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString() },
-    },
-  );
-  expect(response.status()).toBe(200);
-}
-
-test('recruiter builds and publishes a company test, an invited applicant takes it, and both see the result', async ({
+test('recruiter publishes a company test, invites from the applicant page, and both see the result', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -116,12 +99,27 @@ test('recruiter builds and publishes a company test, an invited applicant takes 
   await student.getByRole('link', { name: jobTitle }).click();
   await student.getByRole('button', { name: 'Submit application' }).click();
   await expect(student.getByRole('heading', { name: 'Your application' })).toBeVisible();
-  const applications = await (await student.request.get('/api/v1/students/me/applications')).json();
-  await invite(recruiter, testId, applications[0].id);
 
-  // The student finds the invitation on /skills, takes the test and sees a company result.
-  await student.goto('/skills');
-  const card = student.getByRole('article', { name: testTitle });
+  await recruiter.getByRole('navigation').getByRole('link', { name: 'Jobs', exact: true }).click();
+  await recruiter.getByRole('link', { name: jobTitle }).click();
+  await recruiter.getByRole('link', { name: studentName }).click();
+  const applicantUrl = recruiter.url();
+  await recruiter.getByLabel('Published test').selectOption({ label: testTitle });
+  const deadline = recruiter.getByLabel('Start deadline');
+  const future = await deadline.inputValue();
+  await deadline.fill('2020-01-01T12:00');
+  await recruiter.getByRole('button', { name: 'Invite to test' }).click();
+  await expect(recruiter.getByText('Choose a start deadline within the next 30 days.')).toBeVisible();
+  await deadline.fill(future);
+  await recruiter.getByRole('button', { name: 'Invite to test' }).click();
+  await expect(recruiter.getByRole('status').filter({ hasText: 'Invitation sent.' })).toBeVisible();
+  await expect(recruiter.getByRole('link', { name: testTitle })).toBeVisible();
+  await expect(recruiter.getByRole('button', { name: 'Invite to test' })).toHaveCount(0);
+
+  await student.getByRole('link', { name: 'View the timeline' }).click();
+  await expect(student.getByText('Invited to test', { exact: true }).first()).toBeVisible();
+  const application = student.getByRole('list', { name: 'Company test invitations' });
+  const card = application.getByRole('article', { name: testTitle });
   await expect(card.getByText(`${orgName} · ${jobTitle}`)).toBeVisible();
   await card.getByRole('button', { name: 'Start test' }).click();
   await expect(card.getByText('You get one attempt. It cannot be retaken.')).toBeVisible();
@@ -143,14 +141,15 @@ test('recruiter builds and publishes a company test, an invited applicant takes 
   await expect(student.getByText('Passed', { exact: true })).toBeVisible();
   await expect(student.getByText(/shared only with the company that invited you/)).toBeVisible();
 
-  await student.goto('/skills');
+  await student.goto('/applications');
   await expect(card.getByText('Your score: 50%')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Start test' })).toHaveCount(0);
-  await student.goto('/applications');
   await expect(student.getByText('Assessed', { exact: true }).first()).toBeVisible();
 
   // The recruiter sees the graded result.
-  await recruiter.goto(`/recruiter/tests/${testId}/results`);
+  await recruiter.reload();
+  await expect(recruiter.getByText('Score: 50%', { exact: true })).toBeVisible();
+  await recruiter.getByRole('link', { name: testTitle }).click();
   await expect(recruiter.getByText('1 invited · 1 graded · 1 passed')).toBeVisible();
   const row = recruiter.getByRole('row', { name: new RegExp(studentName) });
   await expect(row.getByText('Graded', { exact: true })).toBeVisible();
@@ -158,6 +157,9 @@ test('recruiter builds and publishes a company test, an invited applicant takes 
 
   // Another organization cannot open the test or its results.
   const rival = await approvedRecruiter(browser, admin, `E2E Test Rival ${stamp}`);
+  await rival.goto(applicantUrl);
+  await expect(rival.getByText('This could not be found. It may have been moved or unpublished.')).toBeVisible();
+  await expect(rival.getByRole('heading', { name: 'Company tests' })).toHaveCount(0);
   await rival.goto(`/recruiter/tests/${testId}`);
   await expect(rival.getByText('This could not be found. It may have been moved or unpublished.')).toBeVisible();
   const rivalOrg = await (await rival.request.get('/api/v1/auth/me')).json();

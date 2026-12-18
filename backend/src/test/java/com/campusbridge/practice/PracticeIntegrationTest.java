@@ -96,15 +96,20 @@ class PracticeIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.kind").value("CODING"))
                 .andExpect(jsonPath("$.language").value("python3"))
                 .andExpect(jsonPath("$.judgeAvailable").value(false))
+                .andExpect(jsonPath("$.availableLanguages.length()").value(0))
                 .andExpect(jsonPath("$.options.length()").value(0))
                 .andExpect(jsonPath("$.sampleCases.length()").value(samples))
                 .andReturn().getResponse().getContentAsString();
         assertThat(samples).isPositive();
-        assertThat(detail).doesNotContain("hidden").doesNotContain("weight");
+        assertThat(detail).doesNotContain("hidden", "weight", "referenceSolution", "stack.append");
         // Every case sent is a sample case, in order.
         java.util.List<String> sentInputs = com.jayway.jsonpath.JsonPath.read(detail, "$.sampleCases[*].input");
         assertThat(sentInputs).containsExactlyElementsOf(jdbc.queryForList(
                 "SELECT input FROM coding_cases WHERE question_id = ?::uuid AND NOT hidden ORDER BY position",
+                String.class, id));
+        List<String> demoOutputs = com.jayway.jsonpath.JsonPath.read(detail, "$.sampleCases[*].demoOutput");
+        assertThat(demoOutputs).containsExactlyElementsOf(jdbc.queryForList(
+                "SELECT expected FROM coding_cases WHERE question_id = ?::uuid AND NOT hidden ORDER BY position",
                 String.class, id));
 
         student.post(QUESTIONS + "/" + id + "/answer", "{\"optionKey\":\"a\"}").andExpect(status().isBadRequest())
@@ -148,6 +153,8 @@ class PracticeIntegrationTest extends IntegrationTest {
         ApiClient student = student("code-run@example.com");
         student.post(codingPath, valid).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("JUDGE_DISABLED"));
+        student.post(codingPath, "{\"source\":\"public class Main {}\",\"mode\":\"SAMPLES\",\"language\":\"java\"}")
+                .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("JUDGE_DISABLED"));
         student.post(codingPath, valid.replace("{\"input\":\"test\"}", "null")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         student.post(codingPath, valid.replace("{\"input\":\"test\"}", "{}")).andExpect(status().isBadRequest())

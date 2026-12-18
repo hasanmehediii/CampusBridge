@@ -1,6 +1,7 @@
 package com.campusbridge.common;
 
 import com.campusbridge.common.ErrorResponse.FieldErrorResponse;
+import com.campusbridge.common.storage.StoragePort.StorageUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorResponse> handleApi(ApiException ex, HttpServletRequest request) {
         return body(ex.status(), ex.code(), ex.getMessage(), List.of(), request);
+    }
+
+    @ExceptionHandler(StorageUnavailableException.class)
+    ResponseEntity<ErrorResponse> handleStorageUnavailable(StorageUnavailableException ex, HttpServletRequest request) {
+        return body(HttpStatus.SERVICE_UNAVAILABLE, "CV_STORAGE_UNAVAILABLE", ex.getMessage(), List.of(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

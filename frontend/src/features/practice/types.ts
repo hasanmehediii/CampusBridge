@@ -2,6 +2,7 @@
 import type { SkillRef } from '../learning/types';
 
 export type QuestionKind = 'MCQ' | 'CODING';
+export type CodingLanguage = 'python3' | 'java' | 'javascript';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
 export interface PracticeQuestionSummary {
@@ -22,6 +23,7 @@ export interface PracticeOption {
 export interface SampleCase {
   input: string;
   expected: string;
+  demoOutput?: string | null;
 }
 
 export interface PracticeQuestionDetail {
@@ -36,6 +38,7 @@ export interface PracticeQuestionDetail {
   language: string | null;
   sampleCases: SampleCase[];
   judgeAvailable: boolean;
+  availableLanguages: CodingLanguage[];
 }
 
 export interface PracticeAnswerResult {
@@ -56,6 +59,7 @@ export interface CustomCodeCase {
 export interface CodeRunRequest {
   source: string;
   mode: CodeRunMode;
+  language?: CodingLanguage;
   cases?: CustomCodeCase[];
 }
 

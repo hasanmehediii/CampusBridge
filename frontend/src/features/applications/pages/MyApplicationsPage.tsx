@@ -3,6 +3,9 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/feedba
 import { ConfirmButton, FormAlert, formError } from '../../../components/form';
 import { Card, Page, PageHeader } from '../../../components/layout';
 import { formatDate } from '../../../lib/format';
+import { useInvitations } from '../../assessments/api';
+import { InvitationCard } from '../../assessments/pages/InvitationsSection';
+import type { StudentInvitation } from '../../assessments/types';
 import { useMyApplications, useWithdraw } from '../api';
 import { ApplicationStatusBadge, ApplicationTimeline, statusMeaning } from '../status';
 import type { StudentApplication } from '../types';
@@ -24,17 +27,38 @@ export function MyApplicationsPage() {
           </Link>
         </EmptyState>
       ) : (
-        <ul className="space-y-4">
-          {applications.data.map((application) => (
-            <ApplicationItem key={application.id} application={application} />
-          ))}
-        </ul>
+        <ApplicationList applications={applications.data} />
       )}
     </Page>
   );
 }
 
-function ApplicationItem({ application }: { application: StudentApplication }) {
+function ApplicationList({ applications }: { applications: StudentApplication[] }) {
+  const hasInvitations = applications.some((application) => application.events.some((event) => event.toStatus === 'INVITED'));
+  const invitations = useInvitations(hasInvitations);
+
+  return (
+    <>
+      {hasInvitations && invitations.isPending && <LoadingState label="Loading company test invitations…" />}
+      {hasInvitations && invitations.isError && (
+        <div className="mb-4">
+          <ErrorState error={invitations.error} onRetry={() => void invitations.refetch()} />
+        </div>
+      )}
+      <ul className="space-y-4">
+        {applications.map((application) => (
+          <ApplicationItem
+            key={application.id}
+            application={application}
+            invitations={invitations.data?.filter((invitation) => invitation.applicationId === application.id) ?? []}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function ApplicationItem({ application, invitations }: { application: StudentApplication; invitations: StudentInvitation[] }) {
   const withdraw = useWithdraw();
   return (
     <li>
@@ -61,6 +85,15 @@ function ApplicationItem({ application }: { application: StudentApplication }) {
             <ApplicationTimeline events={application.events} viewer="student" />
           </div>
         </details>
+        {invitations.length > 0 && (
+          <ul aria-label="Company test invitations" className="mt-4 grid gap-3 md:grid-cols-2">
+            {invitations.map((invitation) => (
+              <li key={invitation.id}>
+                <InvitationCard invitation={invitation} />
+              </li>
+            ))}
+          </ul>
+        )}
         {application.withdrawable && (
           <div className="mt-4 space-y-2">
             <FormAlert message={formError(withdraw.error)} />

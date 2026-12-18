@@ -111,6 +111,7 @@ export type InvitationStatus = 'INVITED' | 'STARTED' | 'SUBMITTED' | 'EXPIRED' |
 export interface StudentInvitation {
   id: string;
   assessmentId: string;
+  applicationId: string | null;
   title: string;
   skill: SkillRef;
   organizationName: string;

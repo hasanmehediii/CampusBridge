@@ -24,13 +24,15 @@ describe('coding workspace helpers', () => {
   it('maps question languages to the bundled Monaco languages', () => {
     expect(editorLanguage('python3')).toBe('python');
     expect(editorLanguage('Python')).toBe('python');
-    expect(editorLanguage('java')).toBe('plaintext');
+    expect(editorLanguage('java')).toBe('java');
+    expect(editorLanguage('javascript')).toBe('javascript');
     expect(editorLanguage(null)).toBe('plaintext');
   });
 
-  it('starts Python with a comment header and other languages empty', () => {
+  it('uses starters for each supported runtime', () => {
     expect(starterCode('python3', 'Write here')).toBe('# Write here\n\n');
-    expect(starterCode('java', 'Write here')).toBe('');
+    expect(starterCode('java', 'Write here')).toContain('public class Main');
+    expect(starterCode('javascript', 'Write here')).toContain("readFileSync(0, 'utf8')");
   });
 
   it('saves, loads and clears drafts per question, capped in size', () => {
@@ -38,9 +40,14 @@ describe('coding workspace helpers', () => {
     expect(loadDraft(storage, 'q1')).toBeNull();
     saveDraft(storage, 'q1', 'print(1)');
     expect(loadDraft(storage, 'q1')).toBe('print(1)');
+    saveDraft(storage, 'q1', 'class Main {}', 'java');
+    expect(loadDraft(storage, 'q1', 'java')).toBe('class Main {}');
+    expect(loadDraft(storage, 'q1', 'javascript')).toBeNull();
+    expect(loadDraft(storage, 'q1', 'python3')).toBe('print(1)');
     expect(loadDraft(storage, 'q2')).toBeNull();
     saveDraft(storage, 'q1', '   ');
     expect(storage.map.has(draftKey('q1'))).toBe(false);
+    expect(loadDraft(storage, 'q1', 'java')).toBe('class Main {}');
     saveDraft(storage, 'q1', 'x'.repeat(MAX_DRAFT_LENGTH + 10));
     expect(loadDraft(storage, 'q1')).toHaveLength(MAX_DRAFT_LENGTH);
   });

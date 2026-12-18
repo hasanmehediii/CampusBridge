@@ -4,7 +4,7 @@ import java.io.InputStream;
 
 /**
  * Private file storage. Keys are server-generated; callers never pass user-supplied names as keys.
- * The local adapter is the default; a private remote adapter can replace it later.
+ * Local Compose uses the file adapter. The cloud profile stores the bytes in MongoDB.
  */
 public interface StoragePort {
 
@@ -20,6 +20,12 @@ public interface StoragePort {
     class StoredFileMissingException extends RuntimeException {
         public StoredFileMissingException(String key) {
             super("Stored file is missing: " + key);
+        }
+    }
+
+    class StorageUnavailableException extends RuntimeException {
+        public StorageUnavailableException() {
+            super("CV storage is temporarily unavailable. Please try again.");
         }
     }
 }

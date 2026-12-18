@@ -39,11 +39,12 @@ export function useEvidence() {
 }
 
 /** Company tests the student was invited to. */
-export function useInvitations() {
+export function useInvitations(enabled = true) {
   return useQuery({
     queryKey: assessmentKeys.invitations(),
     queryFn: ({ signal }) => apiGet<StudentInvitation[]>('/students/me/invitations', signal),
     retry: shouldRetry,
+    enabled,
   });
 }
 

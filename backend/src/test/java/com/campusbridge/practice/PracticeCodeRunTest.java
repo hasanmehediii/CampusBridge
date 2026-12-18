@@ -4,6 +4,7 @@ import com.campusbridge.common.ApiException;
 import com.campusbridge.identity.CurrentUser;
 import com.campusbridge.identity.Role;
 import com.campusbridge.judge.JudgePort;
+import com.campusbridge.judge.JudgePort.Language;
 import com.campusbridge.judge.SubmissionState;
 import com.campusbridge.practice.PracticeRepository.CodingCase;
 import com.campusbridge.practice.PracticeRepository.QuestionRow;
@@ -41,9 +42,9 @@ class PracticeCodeRunTest {
     @Test
     void sampleRunComparesNormalizedOutput() {
         when(repository.findCodingCases(questionId, false)).thenReturn(List.of(new CodingCase("abc", "hello\n", false)));
-        when(judge.runPython(SOURCE, List.of("abc"))).thenReturn(List.of(output("hello  \r\n\r\n")));
+        when(judge.run(Language.PYTHON3, SOURCE, List.of("abc"))).thenReturn(List.of(output("hello  \r\n\r\n")));
 
-        var result = service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.SAMPLES, null));
+        var result = service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.SAMPLES, null, null));
         assertThat(result.passed()).isNull();
         assertThat(result.cases()).singleElement().satisfies(test -> {
             assertThat(test.status()).isEqualTo(SubmissionState.ACCEPTED);
@@ -55,10 +56,10 @@ class PracticeCodeRunTest {
     void gradeUsesHiddenCasesAndOnlyReturnsPublicCaseDetails() {
         when(repository.findCodingCases(questionId, true)).thenReturn(List.of(
                 new CodingCase("secret input", "secret expected", true), new CodingCase("public input", "public output", false)));
-        when(judge.runPython(SOURCE, List.of("secret input", "public input")))
+        when(judge.run(Language.JAVA, SOURCE, List.of("secret input", "public input")))
                 .thenReturn(List.of(output("secret input"), output("public output")));
 
-        var result = service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.GRADE, null));
+        var result = service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.GRADE, null, "java"));
         assertThat(result.passed()).isFalse();
         assertThat(result.cases()).singleElement().satisfies(test -> {
             assertThat(test.input()).isEqualTo("public input");
@@ -69,9 +70,9 @@ class PracticeCodeRunTest {
 
     @Test
     void customCasesCanSkipComparisonOrRequireEmptyOutput() {
-        when(judge.runPython(SOURCE, List.of("abc", "def"))).thenReturn(List.of(output("abc"), output("def")));
+        when(judge.run(Language.JAVASCRIPT, SOURCE, List.of("abc", "def"))).thenReturn(List.of(output("abc"), output("def")));
         var request = new CodeRunRequest(SOURCE, CodeRunMode.CUSTOM,
-                List.of(new CustomCase("abc", null), new CustomCase("def", "")));
+                List.of(new CustomCase("abc", null), new CustomCase("def", "")), "javascript");
 
         assertThat(service.runCode(student, questionId, request).cases()).extracting(test -> test.status())
                 .containsExactly(SubmissionState.ACCEPTED, SubmissionState.WRONG_ANSWER);
@@ -80,18 +81,26 @@ class PracticeCodeRunTest {
     @Test
     void infrastructureFailureCannotBecomeAFailedGrade() {
         when(repository.findCodingCases(questionId, true)).thenReturn(List.of(new CodingCase("abc", "abc", true)));
-        when(judge.runPython(SOURCE, List.of("abc")))
+        when(judge.run(Language.PYTHON3, SOURCE, List.of("abc")))
                 .thenReturn(List.of(new JudgePort.Result(SubmissionState.INFRA_ERROR, "", "", "")));
 
-        assertThatThrownBy(() -> service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.GRADE, null)))
+        assertThatThrownBy(() -> service.runCode(student, questionId, new CodeRunRequest(SOURCE, CodeRunMode.GRADE, null, null)))
                 .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.code()).isEqualTo("JUDGE_UNAVAILABLE"));
     }
 
     @Test
     void rejectsOversizedUnicodeInputBeforeCallingJudge() {
-        var request = new CodeRunRequest(SOURCE, CodeRunMode.CUSTOM, List.of(new CustomCase("ক".repeat(2000), null)));
+        var request = new CodeRunRequest(SOURCE, CodeRunMode.CUSTOM, List.of(new CustomCase("ক".repeat(2000), null)), null);
         assertThatThrownBy(() -> service.runCode(student, questionId, request)).isInstanceOfSatisfying(ApiException.class,
                 error -> assertThat(error.code()).isEqualTo("CASE_TEXT_TOO_LARGE"));
+        verifyNoInteractions(judge);
+    }
+
+    @Test
+    void unsupportedLanguageCannotReachJudge() {
+        var request = new CodeRunRequest(SOURCE, CodeRunMode.SAMPLES, null, "bash");
+        assertThatThrownBy(() -> service.runCode(student, questionId, request)).isInstanceOfSatisfying(ApiException.class,
+                error -> assertThat(error.code()).isEqualTo("UNSUPPORTED_LANGUAGE"));
         verifyNoInteractions(judge);
     }
 

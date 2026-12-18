@@ -5,6 +5,7 @@ import { Card, Page, PageHeader } from '../../../components/layout';
 import { formatDate } from '../../../lib/format';
 import { ApplicationStatusBadge, ApplicationTimeline, statusLabel } from '../../applications/status';
 import { MatchBreakdown } from '../../jobs/components';
+import { ApplicantTests } from '../tests/ApplicantTests';
 import { applicantCvUrl, useChangeApplicationStatus, useOrgApplication } from './api';
 import { RequireApprovedOrg } from './RequireApprovedOrg';
 import type { ProfileForRecruiter, RecruiterApplication } from './types';
@@ -61,6 +62,7 @@ function Applicant({ orgId }: { orgId: string }) {
           </Card>
         </div>
         <div className="space-y-6">
+          <ApplicantTests key={data.id} orgId={orgId} application={data} />
           <Decision orgId={orgId} application={data} />
           <Profile applicant={data.applicant} cvUrl={applicantCvUrl(orgId, data.id)} />
         </div>

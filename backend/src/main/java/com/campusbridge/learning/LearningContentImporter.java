@@ -53,6 +53,9 @@ public class LearningContentImporter {
     private record FileResult(int lessons, int newQuestions) {
     }
 
+    private record ReferenceCase(String input, String expected, boolean hidden) {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(LearningContentImporter.class);
     private static final Pattern HTML_TAG = Pattern.compile("<[A-Za-z!/]");
     private static final Set<String> DIFFICULTIES = Set.of("EASY", "MEDIUM", "HARD");
@@ -290,9 +293,25 @@ public class LearningContentImporter {
                 """, UUID.class, id, slug, skillId, kind, purpose, optionalText(q, "label"), difficulty,
                 integer(q, "points", where), text(q, "prompt", where), text(q, "explanation", where), answerKey,
                 language, now, now);
-        if (inserted.isEmpty()) {
-            return false;
+        boolean created = !inserted.isEmpty();
+        if (created) {
+            importQuestionCases(id, options, cases, where);
         }
+        if ("PRACTICE".equals(purpose) && "CODING".equals(kind) && q.containsKey("referenceSolution")) {
+            String source = text(q, "referenceSolution", where);
+            // Backfill without changing a question's ID or its stored grading cases.
+            UUID referenceId = created ? id : jdbc.queryForList("""
+                    SELECT id FROM questions WHERE slug = ? AND owner_org_id IS NULL
+                      AND purpose = 'PRACTICE' AND kind = 'CODING' AND language = ?
+                    """, UUID.class, slug, language).stream().findFirst().orElse(null);
+            if (referenceId != null) {
+                importCodingReference(referenceId, language, source, cases, where);
+            }
+        }
+        return created;
+    }
+
+    private void importQuestionCases(UUID id, List<Map<String, Object>> options, List<Map<String, Object>> cases, String where) {
         for (int i = 0; i < options.size(); i++) {
             Map<String, Object> option = options.get(i);
             jdbc.update("INSERT INTO question_options (question_id, option_key, label, position) VALUES (?, ?, ?, ?)",
@@ -310,7 +329,29 @@ public class LearningContentImporter {
                     """, UUID.randomUUID(), id, i, rawText(c, "input", where), text(c, "expected", where), hidden,
                     integer(c, "weight", where));
         }
-        return true;
+    }
+
+    private void importCodingReference(UUID id, String language, String source, List<Map<String, Object>> cases,
+                                       String where) {
+        List<ReferenceCase> fixture = cases.stream().map(c -> new ReferenceCase(rawText(c, "input", where),
+                text(c, "expected", where), Boolean.TRUE.equals(c.get("hidden")))).toList();
+        List<ReferenceCase> stored = jdbc.query("""
+                SELECT input, expected, hidden FROM coding_cases WHERE question_id = ? ORDER BY position
+                """, (rs, i) -> new ReferenceCase(rs.getString("input"), rs.getString("expected"), rs.getBoolean("hidden")), id);
+        if (!fixture.equals(stored)) {
+            log.warn("{} reference skipped because the stored cases differ from the seed", where);
+            return;
+        }
+        jdbc.update("""
+                INSERT INTO demo_coding_references (question_id, language, source) VALUES (?, ?, ?)
+                ON CONFLICT (question_id) DO UPDATE SET language = EXCLUDED.language, source = EXCLUDED.source
+                """, id, language, source);
+        // The fixture check verifies these canonical outputs against the authored reference programs.
+        jdbc.update("""
+                INSERT INTO demo_coding_case_results (case_id, stdout)
+                SELECT id, expected FROM coding_cases WHERE question_id = ?
+                ON CONFLICT (case_id) DO UPDATE SET stdout = EXCLUDED.stdout
+                """, id);
     }
 
     private static String jsonEscape(String value) {

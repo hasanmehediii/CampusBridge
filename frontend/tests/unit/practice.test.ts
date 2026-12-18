@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRACTICE_PAGE_SIZE, practiceKeys, practiceListPath } from '../../src/features/practice/api';
 import { learnText } from '../../src/features/learning/text';
 import { optionForKey } from '../../src/hooks/useAnswerKeys';
+import { normalizeOutput } from '../../src/features/practice/editor/code';
 import { difficultyLabel, kindLabel, listContext, positionInPage } from '../../src/features/practice/labels';
 
 describe('practice API paths', () => {
@@ -51,5 +52,17 @@ describe('practice list context', () => {
     expect(listContext(null, 0)).toBe('');
     expect(listContext('sql', 0)).toBe('?skill=sql');
     expect(listContext('sql', 2)).toBe('?skill=sql&page=2');
+  });
+});
+
+describe('manual output comparison', () => {
+  it('normalizes line endings and trailing whitespace', () => {
+    expect(normalizeOutput('1 2 \t\r\n3\r\n\r\n')).toBe('1 2\n3');
+    expect(normalizeOutput('a\rb\u001c\u3000')).toBe('a\nb');
+    expect(normalizeOutput(' \r\n\t')).toBe('');
+  });
+
+  it('preserves indentation, internal blank lines and non-breaking spaces', () => {
+    expect(normalizeOutput(' a\n\n b\u00a0\n')).toBe(' a\n\n b\u00a0');
   });
 });

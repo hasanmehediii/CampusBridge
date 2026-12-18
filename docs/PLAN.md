@@ -40,7 +40,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 | 1 Access | 2–8 | Sign-in, roles, admin approval, cross-org denial, private CVs | Done |
 | 2 Learning and jobs | 8–16 | Lesson progress persists; an approved organization's job appears in search | Done |
 | 3 Tests → evidence → match → apply | 16–24 | A real test pass changes the verified level and the match; apply once | Done (platform tests in V3) |
-| 4 Company tests and judge decision | 24–32 | Recruiter invites, student completes a timed test, recruiter sees the grade; judge decided | **Pending**. Python 3 practice can use a verified private judge. Timed coding tests are disabled |
+| 4 Company tests and judge decision | 24–32 | Recruiter invites, student completes a timed test, recruiter sees the grade; judge decided | Timed theory workflow verified in Playwright. Live coding practice requires a verified private judge |
 | 5 Hardening | 32–40 | Negative tests, responsive and empty states, restart persistence | Ongoing per feature |
 | 6 Demo packaging | 40–46 | Clean-clone run, demo seed, rehearsed script, fallback recording | Seed and backup done |
 | 7 Freeze | 46–48 | Final build, smoke run, known limitations written down | — |
@@ -53,7 +53,7 @@ Who owns what, how the team works, what is left and which proposals are still op
 - [x] Server-timed theory test, deterministic score, verified evidence, no answer keys exposed
 - [x] Job publish, search and filters, explained match with track links
 - [x] Unique application, recruiter applicant view, status visible to the student
-- [ ] Company test builder, invitation, grading and authorized results
+- [x] Company theory test builder, invitation, grading and authorized results
 - [x] Coding workspace has sample and custom cases and explains when execution is unavailable
 - [ ] Verify execution and grading against a separately hosted Judge0 CE instance
 - [x] SQL taught as labelled theory
@@ -74,12 +74,11 @@ Who owns what, how the team works, what is left and which proposals are still op
 5. ~~A cleanup PR. It changes no behaviour.~~ Done on `chore/cleanup-shared-ui`.
    - Shared `PageHero`, `OptionList` and `ButtonLink` components, and a hook for the 1–9 answer keys.
    - Remove stale `.gitkeep` files and empty folders.
-6. ~~Propose whether learning content and platform tests load without the demo seed, for the team to decide.~~ Written: [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md). Waiting for the team's decision.
+6. [Decide whether to load learning content and platform tests by default in local Compose](proposals/content-without-demo-seed.md). The Render cloud profile already imports both independently of demo accounts.
 7. ~~Zero-to-job-ready content for programming, DSA and SQL: 20–22 lessons each, about 45 practice questions each and platform tests for levels 1, 2 and 3.~~ Done on `feature/zero-to-hero-content`. The importer accepts an `assessments` list (one test per level); the other four tracks can use the same format.
 
 **Mim**
-- The "Invite to test" button and form on the recruiter applicant page, and the invitation status in the student's application timeline. The invitation API is ready: `GET /organizations/{orgId}/assessments` for the published tests, `POST …/assessments/{testId}/invitations` to invite, and `GET /organizations/{orgId}/applications/{applicationId}/invitations` for the applicant page (see API.md, Company tests).
-  - Split agreed on 2026-12-04: Sojib builds the test builder, the company results page and the student's test. Mim builds the invite entry point on the applicant page and the timeline.
+- ~~The "Invite to test" form on the recruiter applicant page and the matching invitation on the student's application.~~ Implemented with the existing company test routes. The end-to-end test now sends the invitation and starts the attempt in the browser.
 - Issue #20: job search considers only the newest 500 candidates (`PublicJobQueries.MAX_CANDIDATES`). Filter, sort and count over all eligible jobs.
 - Point match-gap links at the matching track. `GET /tracks` now returns each track's id and slug, and the track slug equals the skill slug. Today the links go to `/learn`.
 
@@ -109,7 +108,7 @@ These come from the December 1 proposal and the lane plan. None of them is built
 | Applicant list sortable by match, test score or recency | CGPA is already excluded |
 | Fully blind first screen that also hides names | Open question |
 | Deriving the verified level only from `skill_evidence` | Today it is stored in `student_skills`, and `skill_evidence` is the record (see ARCHITECTURE §11) |
-| Loading catalog content in every profile, separate from demo data | Today content loads with the demo seed only. Written up with a recommendation in [proposals/content-without-demo-seed.md](proposals/content-without-demo-seed.md) |
+| Loading catalog content in every profile, separate from demo data | Cloud loads bundled content by default. The [proposal](proposals/content-without-demo-seed.md) records the remaining local default decision. |
 | springdoc-generated OpenAPI and `openapi-typescript` types; `.nvmrc` | OpenAPI is hand-written today |
 | Skill radar (verified vs declared) on `/skills`; a labelled "what-if" match projection on job detail | `/skills` exists with cards; the what-if needs Mim |
 | Company result visibility: score only, or score and answers? | Decide before building company results |

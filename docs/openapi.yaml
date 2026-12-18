@@ -164,7 +164,8 @@ paths:
       summary: Get a practice question without its answer
       description: >-
         Student only. MCQ questions include options; coding questions include sample cases only. `judgeAvailable`
-        indicates whether execution is available for the coding question. Assessment questions return 404.
+        indicates whether the default runtime is ready. `availableLanguages` lists ready runtimes for coding questions.
+        Assessment questions return 404.
       tags: [practice]
       parameters:
         - $ref: '#/components/parameters/QuestionId'
@@ -216,7 +217,7 @@ paths:
   /api/v1/practice/questions/{questionId}/code-runs:
     post:
       operationId: runPracticeCode
-      summary: Run or grade Python 3 practice code
+      summary: Run or grade coding practice in Python 3, Java or JavaScript
       description: >-
         Student only. CSRF required. The run waits for the isolated judge and creates no skill evidence.
         GRADE uses official cases and returns public samples plus the overall pass result.
@@ -711,6 +712,8 @@ paths:
           $ref: '#/components/responses/Error'
         '413':
           $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/CvStorageUnavailable'
   /api/v1/students/me/cvs/{cvId}:
     delete:
       operationId: deleteOwnCv
@@ -752,6 +755,8 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/CvStorageUnavailable'
   /api/v1/organizations/{orgId}:
     get:
       operationId: getOrganization
@@ -1183,6 +1188,7 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/CvStorageUnavailable'}
   /api/v1/students/me/invitations:
     get:
       operationId: listOwnInvitations
@@ -1447,6 +1453,12 @@ components:
         type: string
         format: uuid
   responses:
+    CvStorageUnavailable:
+      description: CV storage is temporarily unavailable. The error code is CV_STORAGE_UNAVAILABLE.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
     Error:
       description: Standard error response.
       content:
@@ -1593,7 +1605,7 @@ components:
         total: {type: integer}
     PracticeQuestionDetail:
       type: object
-      required: [id, kind, difficulty, points, skill, promptMarkdown, options, sampleCases, judgeAvailable]
+      required: [id, kind, difficulty, points, skill, promptMarkdown, options, sampleCases, judgeAvailable, availableLanguages]
       properties:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [MCQ, CODING]}
@@ -1613,14 +1625,19 @@ components:
         language: {type: string, nullable: true}
         sampleCases:
           type: array
-          description: Visible examples only. Hidden cases are never sent.
+          description: Public examples, with optional stored demo output. Hidden cases and reference source are server-only.
           items:
             type: object
             required: [input, expected]
             properties:
               input: {type: string}
               expected: {type: string}
-        judgeAvailable: {type: boolean}
+              demoOutput: {type: [string, 'null'], description: Seeded reference output for this public sample.}
+        judgeAvailable: {type: boolean, description: Whether the default runtime is ready.}
+        availableLanguages:
+          type: array
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/PracticeCodingLanguage'}
     PracticeAnswerRequest:
       type: object
       required: [optionKey]
@@ -1637,11 +1654,18 @@ components:
     PracticeCodeRunMode:
       type: string
       enum: [SAMPLES, CUSTOM, GRADE]
+    PracticeCodingLanguage:
+      type: string
+      enum: [python3, java, javascript]
     PracticeCodeRunRequest:
       type: object
       required: [source, mode]
       properties:
-        source: {type: string, minLength: 1, maxLength: 32768, description: Nonblank Python 3 source limited to 32768 UTF-8 bytes.}
+        source: {type: string, minLength: 1, maxLength: 32768, description: Nonblank source limited to 32768 UTF-8 bytes.}
+        language:
+          description: Omit to use the coding question's default.
+          allOf:
+            - $ref: '#/components/schemas/PracticeCodingLanguage'
         mode: {$ref: '#/components/schemas/PracticeCodeRunMode'}
         cases:
           type: [array, 'null']
@@ -2361,11 +2385,12 @@ components:
         passPercent: {type: integer}
     StudentInvitation:
       type: object
-      required: [id, assessmentId, title, skill, organizationName, jobTitle, durationSeconds, passPercent,
+      required: [id, assessmentId, applicationId, title, skill, organizationName, jobTitle, durationSeconds, passPercent,
                  questionCount, status, invitedAt, expiresAt, attemptId, attemptStatus, outcome, percent]
       properties:
         id: {type: string, format: uuid}
         assessmentId: {type: string, format: uuid}
+        applicationId: {type: [string, 'null'], format: uuid}
         title: {type: string}
         skill: {$ref: '#/components/schemas/SkillRef'}
         organizationName: {type: string}

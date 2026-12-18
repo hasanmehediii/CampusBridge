@@ -1,6 +1,9 @@
 package com.campusbridge.judge;
 
 import java.util.List;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * The only way the application may run student code (docs/ARCHITECTURE.md section 8). An adapter talks to an
@@ -9,11 +12,29 @@ import java.util.List;
  */
 public interface JudgePort {
 
-    /** True only when a verified-safe judge is configured and reachable. */
-    boolean available();
+    /** Runtimes offered by a configured judge that passed the readiness checks. */
+    Set<Language> availableLanguages();
 
-    /** Runs the same Python source against each input, in order, in separate sandboxes. */
-    List<Result> runPython(String source, List<String> inputs);
+    /** Runs the same source against each input, in order, in separate sandboxes. */
+    List<Result> run(Language language, String source, List<String> inputs);
+
+    enum Language {
+        PYTHON3("python3"), JAVA("java"), JAVASCRIPT("javascript");
+
+        private final String slug;
+
+        Language(String slug) {
+            this.slug = slug;
+        }
+
+        public String slug() {
+            return slug;
+        }
+
+        public static Optional<Language> fromSlug(String slug) {
+            return Arrays.stream(values()).filter(language -> language.slug.equalsIgnoreCase(slug)).findFirst();
+        }
+    }
 
     record Result(SubmissionState state, String stdout, String stderr, String compileOutput) {
     }

@@ -181,6 +181,7 @@ class CompanyTestIntegrationTest extends IntegrationTest {
         // The student sees the invitation, but the company test is not in the platform list.
         String invitations = ana.client().get("/api/v1/students/me/invitations").andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].applicationId").value(applicationId))
                 .andExpect(jsonPath("$[0].organizationName").value("Acme Labs"))
                 .andExpect(jsonPath("$[0].jobTitle").value("Backend Intern"))
                 .andExpect(jsonPath("$[0].status").value("INVITED"))
