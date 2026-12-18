@@ -44,20 +44,19 @@ For the pitch, say “Coding practice shows a stored reference output and compar
    - After the SQL pass above, the SQL row counts verified level 1 and the match goes up. Without a pass it stays 0%.
 2. Apply with the seeded CV. **Applications** shows the status and timeline.
 3. As `hr.lumen@demo.campusbridge.local`, open **Jobs**, then the job, then the applicant. Download the submitted CV, review the match and choose **Shortlist**.
-4. As Nadia again, **Applications** shows *Shortlisted*.
-5. As `hr.padma@demo.campusbridge.local`, open the same applicant URL. It shows "not found": another organization cannot see the applicant.
-6. As Lumen, create a job with **New job**, save the draft and publish it. It appears in student search at once.
+4. As Lumen, publish a multiple-choice company test from **Tests**. Return to Nadia's applicant page, choose it under **Company tests**, set a start deadline, and select **Invite to test**.
+5. As Nadia, open **Applications** and take the test from the invitation on the job's card. After submitting, confirm the application shows *Assessed* and the invitation shows the score. As Lumen, open the test's results from the applicant page.
+6. As `hr.padma@demo.campusbridge.local`, open the same applicant URL. The app shows a not-found message.
+7. As Lumen, create a job with **New job**, save the draft and publish it. It appears in student search at once.
 
 **Admin:** sign in as the admin from `.env`, open **Organizations**, and approve the organization of `hr.pending`.
 
 ## Target MVP walkthrough
 
-Steps 1–3 work today. Step 4 needs company tests (see [PLAN.md](PLAN.md#remaining-work)).
-
 1. A student signs up, fills in the profile and uploads a synthetic CV.
 2. The student completes a lesson and passes a platform theory test. The verified skill appears, and the job match goes up.
 3. The student filters jobs and applies.
-4. The recruiter publishes a job, reviews the applicant, invites them to a timed test and reviews the server-graded result.
+4. The recruiter reviews the applicant for the published job, invites them to a timed theory test and reviews the server-graded result.
 5. The student sees the status change. A second organization is denied.
 6. After a restart, everything is still there.
 

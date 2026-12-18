@@ -89,7 +89,7 @@ Platform tests (V3) and invited company tests. Student only; anyone else's attem
 | POST | `/api/v1/attempts/{attemptId}/submit` | CSRF, idempotent. Grades; a platform pass writes evidence and raises the verified level |
 | GET | `/api/v1/attempts/{attemptId}/result` | Score, outcome, evidence and `retakeAvailableAt`. 409 `ATTEMPT_IN_PROGRESS` before the end |
 | GET | `/api/v1/students/me/evidence` | The student's evidence from passed platform tests, newest first |
-| GET | `/api/v1/students/me/invitations` | Company tests the student was invited to, newest first, with organization, job, status and their own score once graded |
+| GET | `/api/v1/students/me/invitations` | Company tests the student was invited to, newest first, with organization, job, linked application ID (if any), status and their own score once graded |
 
 `AssessmentRef` and `AssessmentDetail` carry `type` (PLATFORM or COMPANY). A company result never has evidence or `retakeAvailableAt`. Grading an invited attempt marks the invitation GRADED and moves its application from INVITED to ASSESSED.
 

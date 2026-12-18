@@ -2385,11 +2385,12 @@ components:
         passPercent: {type: integer}
     StudentInvitation:
       type: object
-      required: [id, assessmentId, title, skill, organizationName, jobTitle, durationSeconds, passPercent,
+      required: [id, assessmentId, applicationId, title, skill, organizationName, jobTitle, durationSeconds, passPercent,
                  questionCount, status, invitedAt, expiresAt, attemptId, attemptStatus, outcome, percent]
       properties:
         id: {type: string, format: uuid}
         assessmentId: {type: string, format: uuid}
+        applicationId: {type: [string, 'null'], format: uuid}
         title: {type: string}
         skill: {$ref: '#/components/schemas/SkillRef'}
         organizationName: {type: string}

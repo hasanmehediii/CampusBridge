@@ -20,6 +20,7 @@ import type { CompanyTestDetail } from '../../src/features/recruiter/tests/types
 const NOW = Date.parse('2026-12-04T10:00:00Z');
 
 const invitation = (patch: Partial<StudentInvitation> = {}): StudentInvitation => ({
+  applicationId: null,
   id: 'i1',
   assessmentId: 't1',
   title: 'SQL screen',

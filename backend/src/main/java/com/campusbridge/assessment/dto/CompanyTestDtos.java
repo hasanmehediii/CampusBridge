@@ -80,7 +80,7 @@ public final class CompanyTestDtos {
     // ---- Students ---------------------------------------------------------------------------------------------
 
     /** A company test the signed-in student was invited to. Results are their own score only. */
-    public record StudentInvitation(UUID id, UUID assessmentId, String title, SkillRef skill,
+    public record StudentInvitation(UUID id, UUID assessmentId, UUID applicationId, String title, SkillRef skill,
                                     String organizationName, String jobTitle, int durationSeconds, int passPercent,
                                     int questionCount, String status, Instant invitedAt, Instant expiresAt,
                                     UUID attemptId, String attemptStatus, String outcome, BigDecimal percent) {

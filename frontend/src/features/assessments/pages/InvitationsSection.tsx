@@ -44,7 +44,7 @@ export function InvitationsSection() {
   );
 }
 
-function InvitationCard({ invitation }: { invitation: StudentInvitation }) {
+export function InvitationCard({ invitation }: { invitation: StudentInvitation }) {
   const text = useAssessmentText();
   const { lang } = useLanguage();
   const navigate = useNavigate();

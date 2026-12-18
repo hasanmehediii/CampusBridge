@@ -1,6 +1,6 @@
 # CampusBridge status
 
-Updated 2026-12-05. Agents and contributors record changes and their verification here.
+Updated 2026-12-19. Agents and contributors record changes and their verification here.
 
 ## Where things stand
 
@@ -16,13 +16,13 @@ Updated 2026-12-05. Agents and contributors record changes and their verificatio
 | Final UI: landing page, Navbar and Footer, sign-in pages, `/docs`, Bangla/English, light/dark | Done | Mehedi |
 | Grading domain rules (`GradingService`, `EvidencePolicy`, `AttemptTiming`, `OutputNormalizer`) | Done, wired into platform tests | Sojib |
 | V3 platform tests, verified evidence, `/skills`, test workspace and result | Done | Sojib |
-| Company tests, invitations, results | Backend (PR #28) and screens (PR #29) done; invite button on the applicant page **next** | Sojib, Mim |
+| Company tests, invitations, results | Recruiter can publish a theory test, invite from the applicant page and review the grade. The student can take the test from Applications or Skills | Sojib, Mim |
 | Code judge | Python 3, Java and JavaScript practice through optional private Judge0. Live execution defaults to off | Sojib, Akram |
 | Hosted demo | Deployment files prepared and hosted databases seeded. Vercel and Render deployments pending | Akram |
 
 **Content:** 7 skills, 7 tracks, 72 lessons and 251 questions (145 practice, 106 in 13 platform tests), plus 8 demo jobs. Programming, DSA and SQL are full zero-to-job-ready tracks (20–22 lessons each, from first steps to interview preparation and working on a team) with platform tests for levels 1, 2 and 3. The other four tracks have 2 lessons and a level-1 test. Every test has a pass mark of 70%.
 
-**Latest full verification** (on `feature/zero-to-hero-content`):
+**Curriculum verification** (on `feature/zero-to-hero-content`):
 - `sh ./mvnw clean verify`: 100 tests, 0 failures, 0 skipped, including Testcontainers PostgreSQL. New: a level-2 pass raises the verified level to 2 and a later level-1 pass does not lower it.
 - Frontend: lint passed, 86 Vitest tests passed, and the build passed.
 - Compose with the demo seed and admin variables: the import loaded 7 files, 72 lessons and 251 questions with 0 failures, and Playwright 11/11 passed (foundation, sign-up with profile and CV, a wrong password, admin approval, declared skills, learning with the SQL lab and quick check, practice, the coding workspace, the SQL platform test to verified evidence, the recruitment journey with cross-org denial, and company tests).
@@ -33,7 +33,7 @@ Updated 2026-12-05. Agents and contributors record changes and their verificatio
 - Networking, operating systems, AI/ML and backend design have only a level-1 test, so a job asking for level 2 or 3 in those skills stays a gap. Programming, DSA and SQL can be verified up to level 3.
 - The cloud profile imports platform tests and learning content by default. Local Compose loads them with `DEMO_SEED_ENABLED=true`.
 - Results show the score only, by design. Retakes keep the same question order.
-- Company tests are multiple choice only. Recruiters cannot invite from the UI yet: the "Invite to test" button on the applicant page is Mim's next step (the API is ready).
+- Company tests support multiple-choice questions.
 - Coding practice requires a verified, separately hosted Judge0 CE instance for live runs. Drafts and test cases are available with execution off. SQL remains theory-only.
 - The login rate limiter is in memory and resets on restart. CVs have no malware scan; use synthetic CVs only.
 - Match-gap links go to `/learn`, not the specific track. Student sign-in lands on `/profile`.
@@ -47,6 +47,10 @@ For coding practice, verify the private judge host, then run sample, custom and 
 ## History
 
 Newest first. Each entry gives the date, branch or PR, owner, what landed and how it was verified.
+
+- **2026-12-19 · Phase 4 company test invitations.** Recruiters can choose a published test and set a start deadline on the applicant page. The deadline defaults to three days ahead and is shown in local time. Students can start or resume the test and view their own result alongside the matching application timeline. The student invitation response includes the application ID for this link.
+  - `mvnw.cmd test` passed all 117 tests with Testcontainers PostgreSQL. `npm ci`, frontend build, lint and all 89 Vitest tests passed. OpenAPI YAML parsed without duplicate keys.
+  - `docker compose up --build --wait` started a fresh stack with synthetic accounts. `npm run test:e2e -- --workers=2` passed all 12 Playwright smoke tests, including expiry validation, invitation from the applicant page, the timed attempt, grading, visibility for both roles and denial to a second organization.
 
 - **2026-12-05 · Hosted demo setup.** Added Vercel rewrites, a Render Free Blueprint in Singapore, and a private MongoDB Atlas CV adapter. Flyway uses the direct Neon endpoint, and the app uses the pooled endpoint. Cloud learning content loads independently from the fictional demo accounts. A one-time PowerShell seed keeps demo credentials in `.env.cloud-seed.local`.
   - The hosted seed imported 7 tracks, 72 lessons and 251 questions, including 145 practice questions and 13 published platform tests. Read-only queries confirmed 7 fictional accounts and 8 published demo jobs. All three Atlas PDF sizes and SHA-256 hashes matched their Postgres metadata.

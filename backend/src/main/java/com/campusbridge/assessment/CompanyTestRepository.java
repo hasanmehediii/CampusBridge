@@ -286,7 +286,7 @@ public class CompanyTestRepository {
 
     public List<StudentInvitation> invitationsOf(UUID studentId, Instant now) {
         return jdbc.query("""
-                SELECT i.id, a.id AS assessment_id, a.title, s.slug AS skill_slug, s.name AS skill_name,
+                SELECT i.id, a.id AS assessment_id, i.application_id, a.title, s.slug AS skill_slug, s.name AS skill_name,
                        o.name AS organization_name, j.title AS job_title, a.duration_seconds, a.pass_percent,
                        (SELECT count(*) FROM assessment_questions aq WHERE aq.assessment_id = a.id) AS question_count,
                        i.status, i.created_at, i.expires_at, t.id AS attempt_id, t.status AS attempt_status, t.outcome,
@@ -301,7 +301,8 @@ public class CompanyTestRepository {
                 WHERE i.student_id = ?
                 ORDER BY i.created_at DESC, i.id
                 """, (rs, i) -> new StudentInvitation(rs.getObject("id", UUID.class),
-                rs.getObject("assessment_id", UUID.class), rs.getString("title"), skill(rs),
+                rs.getObject("assessment_id", UUID.class), rs.getObject("application_id", UUID.class),
+                rs.getString("title"), skill(rs),
                 rs.getString("organization_name"), rs.getString("job_title"), rs.getInt("duration_seconds"),
                 rs.getInt("pass_percent"), rs.getInt("question_count"),
                 displayStatus(rs.getString("status"), instant(rs, "expires_at"), now), instant(rs, "created_at"),

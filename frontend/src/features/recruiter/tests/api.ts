@@ -23,11 +23,12 @@ export const companyTestKeys = {
     [...companyTestKeys.all(orgId), 'application', applicationId] as const,
 };
 
-export function useCompanyTests(orgId: string) {
+export function useCompanyTests(orgId: string, enabled = true) {
   return useQuery({
     queryKey: companyTestKeys.list(orgId),
     queryFn: ({ signal }) => apiGet<CompanyTestSummary[]>(tests(orgId), signal),
     retry: shouldRetry,
+    enabled,
   });
 }
 
@@ -98,13 +99,14 @@ export function usePublishCompanyTest(orgId: string, testId: string) {
 }
 
 /** Invites applicants; their applications move to INVITED, so applicant views are refreshed too. */
-export function useInviteToTest(orgId: string, testId: string) {
+export function useInviteToTest(orgId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: InviteInput) => apiPost<CompanyResult[]>(`${test(orgId, testId)}/invitations`, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyTestKeys.all(orgId) });
-      void queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all(orgId) });
-    },
+    mutationFn: ({ testId, ...input }: InviteInput & { testId: string }) =>
+      apiPost<CompanyResult[]>(`${test(orgId, testId)}/invitations`, input),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: companyTestKeys.all(orgId) }),
+      queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all(orgId) }),
+    ]),
   });
 }
